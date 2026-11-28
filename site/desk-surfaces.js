@@ -114,15 +114,15 @@ export function shareDeskSurfacePrograms(room,posters){
 
 // The opening view needs these programs whatever it shows first. Listing them lets the driver
 // compile while the furniture is still being built; a surface missing from the list still
-// compiles when the room first draws it. Keep one entry for each kind of surface in view.
+// compiles when the room first draws it. Keep one entry for each kind of surface in that view.
+// The wall prints are not in it, so they compile with the rest of the room once the desk rests.
 const opening=[
-  ['shared',{}],
-  ['shared',{side:T.DoubleSide}],
-  ['shared',{relief:true}],
-  ['shared',{relief:true,side:T.DoubleSide,morph:true}],
-  ['shared',{transparent:true,alphaTest:.12}],
-  ['poster',{inked:true,alphaTest:.28}],
-  ['poster',{vertexColors:true,side:T.BackSide}],
+  ['lit',{}],
+  ['lit',{side:T.DoubleSide}],
+  ['lit',{relief:true}],
+  ['lit',{relief:true,side:T.DoubleSide,morph:true}],
+  ['lit',{transparent:true,alphaTest:.12}],
+  // The cove lenses and the shadows under the shelf props glow unlit.
   ['glow',{toneMapped:false}],
   ['glow',{inked:true,transparent:true,toneMapped:false}],
 ];
@@ -141,12 +141,10 @@ export function warmDeskSurfaces(engine,scene,camera,{shadowDepth,narrow}){
   const room={shadowDepth,daylight:{value:0},night:{value:0},contactMap:null,width:deskWidth(narrow)};
   const texel=neutral(),plain=sample(false),morphing=sample(true),samples=new T.Group();
   for(const [kind,{relief,morph,inked,...look}] of opening){
-    // The cove lenses and shelf shadows glow unlit, outside the room's lighting.
-    const mat=kind==='glow'?new T.MeshBasicMaterial(look):new T.MeshStandardMaterial(look);
+    const mat=kind==='lit'?new T.MeshStandardMaterial(look):new T.MeshBasicMaterial(look);
     if(inked)mat.map=texel;
     if(relief)mat.bumpMap=texel;
-    if(kind!=='glow')lightRoomSurface(mat,room);
-    if(kind==='shared')shareDeskSurface(mat);
+    if(kind==='lit'){lightRoomSurface(mat,room);shareDeskSurface(mat);}
     samples.add(new T.Mesh(morph?morphing:plain,mat));
   }
   engine.compile(samples,camera,scene);

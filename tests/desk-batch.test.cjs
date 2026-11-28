@@ -51,7 +51,7 @@ test('wall sheets keep both print sets and release individual quads for inspecti
     root.add(face);wall.add(root);targets.set(id,{root});
   }
   wall.updateMatrixWorld(true);
-  const sync=batchWallPosters(targets),sheet=wall.children.find(node=>node.isMesh);
+  const {sync,cull}=batchWallPosters(targets),sheet=wall.children.find(node=>node.isMesh);
   const indices=sheet.geometry.index.array;
   const painted=i=>new Set(indices.slice(i*6,i*6+6)).size>1;
   const face=targets.get('first').root.children[0];
@@ -70,4 +70,15 @@ test('wall sheets keep both print sets and release individual quads for inspecti
   last.visible=false;sync(last);assert.equal(sheet.visible,false);
   last.visible=true;sync(last);assert.equal(sheet.visible,true);
   assert.deepEqual([0,1,2].map(painted),[false,false,true]);
+  // A sheet is drawn only while one of the prints showing on it is in view.
+  const camera=new T.PerspectiveCamera(30,1,.1,50),frustum=new T.Frustum();
+  const look=x=>{
+    camera.position.set(x,0,5);camera.lookAt(x,0,0);camera.updateMatrixWorld();
+    cull(frustum.setFromProjectionMatrix(new T.Matrix4().multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse)));
+  };
+  look(0);assert.equal(sheet.visible,false,'only prints that are put away are in view');
+  look(6);assert.equal(sheet.visible,true);
+  last.visible=false;sync(last);assert.equal(sheet.visible,false);
+  targets.get('first').root.visible=true;sync();look(6);assert.equal(sheet.visible,false,'the print now showing is out of view');
+  look(0);assert.equal(sheet.visible,true);
 });

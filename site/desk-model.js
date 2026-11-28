@@ -8,7 +8,7 @@ import { batchDeskMeshes } from './desk-batch.js?v=1';
 import { decorateRoom, posterSheet } from './desk-room.js?v=31';
 import { clockHands, setClock } from './shelf-clock.js?v=1';
 import { corkMaterial, curledPrint, scopeScale } from './desk-finishes.js?v=1';
-import { batchWallPosters } from './desk-poster-batch.js?v=1';
+import { batchWallPosters } from './desk-poster-batch.js?v=2';
 import { deskBox } from './desk-box.js?v=2';
 
 import { prepareDeskLighting } from './desk-lighting.js?v=2';
@@ -1242,8 +1242,8 @@ export async function furnish(scene, narrow, repaint, software=false, posterMode
   const flexCable=followProbe(cableWire.children[0],cableTip,probeRest);
   scene.add(room);
   room.updateMatrixWorld(true);
-  const syncPosters=batchWallPosters(targets);
+  const {sync:syncPosters,cull:cullPosters}=batchWallPosters(targets);
   if(!software)shareDeskSurfacePrograms(room,targets);
   function showPosters(name){displayPosters(name);syncPosters();}
-  return {syncPosters,outdoors,windowBounds,shelfGardens,world:room,desk:world,deskScale,targets,roomProps,roomClocks,details,occluders,drawer,drawerInterior,flap,cover,lamp,bulbGlass:fastMaterials.get(bulbGlass)||bulbGlass,scopeScreen:fastMaterials.get(scopeScreen)||scopeScreen,tuneScope,contactMap,daylight,night,coves,showPosters,posterCap,poseHover,projectLampShadow,flexCable,titleLooseFile,pencilBounds:{book:book.position.x+(narrow?.24:.43),mat:matRight-.10},sketchTexture:sketchFace.material.map,readingBulb};
+  return {syncPosters,cullPosters,outdoors,windowBounds,shelfGardens,world:room,desk:world,deskScale,targets,roomProps,roomClocks,details,occluders,drawer,drawerInterior,flap,cover,lamp,bulbGlass:fastMaterials.get(bulbGlass)||bulbGlass,scopeScreen:fastMaterials.get(scopeScreen)||scopeScreen,tuneScope,contactMap,daylight,night,coves,showPosters,posterCap,poseHover,projectLampShadow,flexCable,titleLooseFile,pencilBounds:{book:book.position.x+(narrow?.24:.43),mat:matRight-.10},sketchTexture:sketchFace.material.map,readingBulb};
 }
