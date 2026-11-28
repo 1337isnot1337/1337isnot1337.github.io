@@ -54,9 +54,9 @@ The shelf adapts the [Swiper Coverflow demo](https://github.com/nolimits4web/swi
 Run `npm ci && npm test` (Node 24 or newer) for homepage and schedule regression checks.
 They check local assets and anchors, search recovery, the complete War cycle,
 branch-predictor saturation and reset, factoring, instruction encoding, rook
-neighbors, and the actual schedule WebAssembly bundle. They also check that the page’s `desk-modules` list, which starts the 3D desk’s
-downloads with the page, matches the desk’s import graph. When a desk module changes,
-update its `?v=` in that list and in every import. The publishing workflow
+neighbors, and the actual schedule WebAssembly bundle. They also check that the module list in `site/studio.js`, which starts the 3D desk’s
+downloads together once WebGL is available, matches the desk’s import graph. When a desk
+module changes, update its `?v=` in that list and in every import. The publishing workflow
 runs these checks before deployment. Rust parser tests run with `cargo test`. After rebuilding the WebAssembly bundle, update the loader’s `?v=` to the first 12 characters of its SHA-256 digest; the test suite checks this so returning visitors receive the new parser.
 
 Browser QA should also cover the looping shelf, keyboard navigation, the reader's

@@ -696,6 +696,18 @@ async function enterDeskRoom(page) {
   }
   assert.equal(await saver.locator('.desk-start-3d').isVisible(),false);
   await saver.close();
+  const withoutWebgl=await browser.newPage({viewport:{width:1280,height:900}});
+  const rendererRequests=[];
+  withoutWebgl.on('request',req=>{if(/\/(?:furniture\.js|desk-stage\.js|vendor\/three\/|assets\/furniture\/workshop-light)/.test(req.url()))rendererRequests.push(req.url());});
+  await withoutWebgl.addInitScript(()=>{
+    const original=HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext=function(type,...args){return type==='webgl2' ? null : original.call(this,type,...args);};
+  });
+  await withoutWebgl.goto(base);
+  await withoutWebgl.locator('.graphics-warning:visible').waitFor();
+  await withoutWebgl.locator('.desk-objects a:visible').first().waitFor();
+  assert.deepEqual(rendererRequests,[],'a browser without WebGL shows the native desk without downloading the renderer');
+  await withoutWebgl.close();
   // A software renderer gets the desk's simpler materials. Mask its name once so the full
   // materials, the programs they share and the list compiled ahead of the furniture run too.
   const accelerated=await browser.newPage({viewport:{width:1440,height:1000}});

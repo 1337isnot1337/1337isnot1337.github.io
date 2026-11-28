@@ -4,6 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { JSDOM } = require('jsdom');
 const html = fs.readFileSync('site/index.html', 'utf8');
+const studio = fs.readFileSync('site/studio.js', 'utf8');
 
 // Follow static imports the way a browser does: a module is its whole address, version included.
 function importsOf(address) {
@@ -17,16 +18,9 @@ function graph(entries) {
   entries.forEach(visit);
   return seen;
 }
-function arrive(address, setup = () => {}) {
-  const { window } = new JSDOM(html, { url: 'https://itsdavis.com' + address, runScripts: 'dangerously',
-    beforeParse(window) { window.matchMedia = () => ({ matches: false, addEventListener() {} }); setup(window); } });
-  const links = rel => [...window.document.head.querySelectorAll('link[rel="' + rel + '"]')];
-  return { modules: links('modulepreload').map(link => link.getAttribute('href')), preloads: links('preload') };
-}
 
-test('the page lists each desk module once, at the version every importer uses', () => {
-  const listed = JSON.parse(new JSDOM(html).window.document.getElementById('desk-modules').textContent);
-  const studio = fs.readFileSync('site/studio.js', 'utf8');
+test('the page preloads each desk module once, at the version every importer uses', () => {
+  const listed = [...studio.match(/for\(const href of \[([^\]]+)\]\)\{\s+const preload=/)[1].matchAll(/'([^']+)'/g)].map(match => match[1]);
   const entries = [...studio.matchAll(/import\("\.(\/desk-stage\.js\?v=\d+|\/furniture\.js\?v=\d+)"\)/g)].map(match => match[1]);
   assert.equal(entries.length, 2, 'the page starts the stage and the furniture');
   const needed = graph(entries);
@@ -35,40 +29,27 @@ test('the page lists each desk module once, at the version every importer uses',
   // Two versions of one file would be two modules, each with its own state.
   const files = listed.map(address => address.split('?')[0]);
   assert.equal(new Set(files).size, files.length);
-  // The stage is listed first: shaders start compiling as soon as its three imports arrive.
+  // The stage comes first: shaders start compiling as soon as its three imports arrive.
   const stage = graph(entries.filter(address => address.includes('desk-stage')));
   assert.deepEqual(new Set(listed.slice(0, stage.size)), stage);
 });
 
-test('arriving at the desk fetches its modules with the page', () => {
-  const listed = JSON.parse(new JSDOM(html).window.document.getElementById('desk-modules').textContent);
-  const desk = arrive('/');
-  assert.deepEqual(desk.modules, listed);
-  const [reflections] = desk.preloads;
-  assert.equal(desk.preloads.length, 1);
-  assert.equal(reflections.getAttribute('href'), '/assets/furniture/workshop-light.webp');
-  assert.equal(reflections.as, 'image');
+test('the reflections are preloaded the way the stage loads them', () => {
+  const [, attributes] = studio.match(/const reflections=document\.createElement\('link'\);\s*([^\n]+)\n\s*reflections\.href='\/assets\/furniture\/workshop-light\.webp';/);
   // The renderer loads this picture with CORS; a preload in another mode would be fetched twice.
-  assert.equal(reflections.getAttribute('crossorigin'), 'anonymous');
-  assert.ok(fs.readFileSync('site/desk-stage.js', 'utf8').includes("load('assets/furniture/workshop-light.webp'"));
-
-  const quick = arrive('/', window => window.localStorage.setItem('desk-performance-mode', 'on'));
-  assert.deepEqual(quick.modules, listed);
-  assert.deepEqual(quick.preloads, [], 'performance mode has no reflections to wait for');
+  assert.match(attributes, /reflections\.rel='preload';reflections\.as='image';reflections\.crossOrigin='anonymous';/);
+  assert.ok(fs.readFileSync('site/desk-stage.js', 'utf8').includes("new T.TextureLoader().load('assets/furniture/workshop-light.webp'"));
 });
 
-test('visitors who will not see the desk at once do not download it', () => {
-  for (const connection of [{ saveData: true, effectiveType: '4g' }, { saveData: false, effectiveType: '2g' }]) {
-    const saver = arrive('/', window => Object.defineProperty(window.navigator, 'connection', { value: connection }));
-    assert.deepEqual(saver.modules, []);
-    assert.deepEqual(saver.preloads, []);
+test('nothing of the 3D desk is fetched before the page knows it can draw it', () => {
+  for (const address of ['/', '/#about', '/boring/']) {
+    const { window } = new JSDOM(html, { url: 'https://itsdavis.com' + address, runScripts: 'dangerously',
+      beforeParse(window) { window.matchMedia = () => ({ matches: false, addEventListener() {} }); } });
+    const links = [...window.document.head.querySelectorAll('link[rel="modulepreload"], link[rel="preload"]')];
+    assert.deepEqual(links.map(link => link.getAttribute('href')), address === '/boring/' ? ['/assets/fonts/bricolage.woff2'] : [], address);
   }
-  const reducedData = arrive('/', window => { window.matchMedia = query => ({ matches: query.includes('prefers-reduced-data') }); });
-  assert.deepEqual(reducedData.modules, []);
-  for (const address of ['/#about', '/#catalogue', '/boring/', '/#flyover']) {
-    assert.deepEqual(arrive(address).modules, [], address);
-  }
-  const shelf = arrive('/boring/');
-  assert.deepEqual(shelf.preloads.map(link => [link.getAttribute('href'), link.as, link.getAttribute('type'), link.getAttribute('crossorigin')]),
-    [['/assets/fonts/bricolage.woff2', 'font', 'font/woff2', 'anonymous']]);
+  // The renderer, its modules and its pictures are requested only after a WebGL 2 context exists.
+  const graphics = studio.indexOf("if(!context){showGraphicsFallback();return;}");
+  assert.ok(graphics > 0 && graphics < studio.indexOf("preload.rel='modulepreload'"));
+  assert.ok(graphics < studio.indexOf('import("./desk-stage.js') && graphics < studio.indexOf('import("./furniture.js'));
 });
