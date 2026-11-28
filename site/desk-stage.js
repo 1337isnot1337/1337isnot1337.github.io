@@ -104,7 +104,7 @@ function openDeskStage(canvas,{context,software,performanceMode}){
   let atlasRequested=false, reflectionAtlas=null, layout=null, release=null, warmed='';
   const stage={
     canvas,engine,scene,camera,daySky,sky,sun,fill,bulb,beam,readingLight,shadowDepth,fallbackWash,
-    coarsePointer,smallGraphics,performanceMode,atlasReady:false,
+    coarsePointer,smallGraphics,performanceMode,atlasReady:false,claimed:false,
     // Called when the reflections arrive and the room can be drawn.
     lit(){},
     light(mode=stage.performanceMode){

@@ -9,20 +9,32 @@ export const deskScale=.70;
 export const deskOrigin={y:-3.07*(1-deskScale),z:-1.02};
 export const deskWidth=narrow=>narrow?5.6:9.6;
 
+// A white texel and a white vertex tint are neutral. Use them to share programs
+// without adding texture branches to the lighting calculations for each pixel.
+let neutralTexel=null;
+function neutral(){
+  if(!neutralTexel){
+    neutralTexel=new T.DataTexture(new Uint8Array([255,255,255,255]),1,1);
+    neutralTexel.needsUpdate=true;
+  }
+  return neutralTexel;
+}
 // Daylight through the window, the shelf recesses and the four ceiling coves fall across every
-// surface in world space. The desktop and blotter also carry their baked contact shadows.
-export function lightRoomSurface(mat,room,workSurface=false){
+// surface in world space. The desktop and blotter also carry their baked contact shadows. They
+// have relief, so every surface with relief runs that step; all but those two read a white texel.
+export function lightRoomSurface(mat,room,worktop=false){
+  const relief=Boolean(mat.bumpMap);
   // A program is reused by key alone, so every compiled constant belongs in it.
-  const key=workSurface?'desk-contact/'+room.width:'desk-room';
+  const key=relief?'desk-relief/'+room.width:'desk-room';
   mat.customProgramCacheKey=()=>key;
   mat.onBeforeCompile=shader=>{
     prepareDeskLighting(shader,room.shadowDepth);
-    if(workSurface)shader.uniforms.deskContact={value:room.contactMap};
+    if(relief)shader.uniforms.deskContact={value:worktop?room.contactMap:neutral()};
     shader.uniforms.deskDaylight=room.daylight;
     shader.uniforms.deskNight=room.night;
     shader.vertexShader='varying vec3 vFurniturePosition;\n'+shader.vertexShader.replace('#include <project_vertex>',
       '#include <project_vertex>\n vFurniturePosition=(modelMatrix*vec4(transformed,1.0)).xyz;');
-    shader.fragmentShader=(workSurface?'uniform sampler2D deskContact;\n':'')+'uniform float deskDaylight, deskNight;\nvarying vec3 vFurniturePosition;\n'+shader.fragmentShader.replace('#include <lights_fragment_end>',`#include <lights_fragment_end>
+    shader.fragmentShader=(relief?'uniform sampler2D deskContact;\n':'')+'uniform float deskDaylight, deskNight;\nvarying vec3 vFurniturePosition;\n'+shader.fragmentShader.replace('#include <lights_fragment_end>',`#include <lights_fragment_end>
         vec3 onDesk=(vFurniturePosition-vec3(0.0,${deskOrigin.y.toFixed(3)},${deskOrigin.z.toFixed(3)}))/${deskScale.toFixed(2)};
         float u=dot(onDesk,vec3(.92,-.32,.40))-deskDaylight;
         float v=dot(onDesk,vec3(-.21,.61,1.0))-.37*deskDaylight;
@@ -45,7 +57,7 @@ export function lightRoomSurface(mat,room,workSurface=false){
         vec3 cove=coveWash.x*vec3(1.0,.45,.23)+coveWash.y*vec3(.65,.48,1.0)
           +coveWash.z*vec3(1.0,.67,.40)+coveWash.w*vec3(.47,.45,1.0);
         reflectedLight.indirectDiffuse+=diffuseColor.rgb*cove*mix(.13,1.28,deskNight)*bounce;
-        ${workSurface?`if(onDesk.y>-.02 && onDesk.y<.046){
+        ${relief?`if(onDesk.y>-.02 && onDesk.y<.046){
           vec2 deskUV=vec2(onDesk.x/${room.width.toFixed(1)}+.5,onDesk.z/4.55+.5);
           float contact=texture2D(deskContact,deskUV).r;
           reflectedLight.indirectDiffuse*=contact;reflectedLight.directDiffuse*=mix(.48,1.,contact);
@@ -53,35 +65,13 @@ export function lightRoomSurface(mat,room,workSurface=false){
   };
 }
 
-// Carry each part's surface finish with its vertex color so paint and brass can share a draw.
-export function carryDeskFinish(tint,base){
-  const light=base.onBeforeCompile,key=base.customProgramCacheKey()+'/finish';
-  tint.userData.deskFinish=true;
-  tint.customProgramCacheKey=()=>key;
-  tint.onBeforeCompile=(shader,renderer)=>{
-    light(shader,renderer);
-    shader.vertexShader='attribute vec2 deskFinish; varying vec2 vDeskFinish;\n'+shader.vertexShader
-      .replace('#include <color_vertex>','#include <color_vertex>\n vDeskFinish=deskFinish;');
-    shader.fragmentShader='varying vec2 vDeskFinish;\n'+shader.fragmentShader
-      .replace('#include <metalnessmap_fragment>','#include <metalnessmap_fragment>\n roughnessFactor=vDeskFinish.x; metalnessFactor=vDeskFinish.y;');
-  };
-}
-
-// A white texel and a white vertex tint are neutral. Use them to share programs
-// without adding texture branches to the lighting calculations for each pixel.
-let neutralTexel=null;
-function neutral(){
-  if(!neutralTexel){
-    neutralTexel=new T.DataTexture(new Uint8Array([255,255,255,255]),1,1);
-    neutralTexel.needsUpdate=true;
-  }
-  return neutralTexel;
-}
 const colorVertex=T.ShaderChunk.color_vertex.replace('vColor *= color;', 'if(deskVertexColors)vColor *= color;');
 // Blended fragments below this opacity change no 8-bit pixel, so discarding them is the same picture.
 const unseen=1e-6;
+// Merged parts that share a draw carry their finish beside their vertex color (userData.deskFinish),
+// so paint and brass differ in data and not in program.
 export function shareDeskSurface(mat){
-  const colors=mat.vertexColors;
+  const colors=mat.vertexColors,finished=Boolean(mat.userData.deskFinish);
   mat.map??=neutral();mat.vertexColors=true;
   // Cloth and plaster have relief without a roughness scan. A white one leaves their
   // roughness as it is and puts them in the program the wood trim already uses.
@@ -94,20 +84,29 @@ export function shareDeskSurface(mat){
   const original=mat.onBeforeCompile;
   const key=mat.customProgramCacheKey()+'/desk-surface';
   mat.customProgramCacheKey=()=>key;
+  // Merged parts have no relief, so only the programs without it read a finish.
+  const plain=!mat.bumpMap;
   mat.onBeforeCompile=function(shader,renderer){
     original.call(this,shader,renderer);
     shader.uniforms.deskVertexColors={value:colors};
-    shader.vertexShader='uniform bool deskVertexColors;\n'+shader.vertexShader
-      .replace('#include <color_vertex>',colorVertex);
+    shader.vertexShader='uniform bool deskVertexColors;\n'+shader.vertexShader.replace('#include <color_vertex>',colorVertex);
+    if(!plain)return;
+    shader.uniforms.deskFinished={value:finished};
+    shader.vertexShader='attribute vec2 deskFinish;\nvarying vec2 vDeskFinish;\n'+shader.vertexShader
+      .replace(colorVertex,colorVertex+'\n vDeskFinish=deskFinish;');
+    shader.fragmentShader='uniform bool deskFinished;\nvarying vec2 vDeskFinish;\n'+shader.fragmentShader
+      .replace('#include <metalnessmap_fragment>','#include <metalnessmap_fragment>\n if(deskFinished){roughnessFactor=vDeskFinish.x; metalnessFactor=vDeskFinish.y;}');
   };
 }
 export function shareDeskSurfacePrograms(room,posters){
+  // A wall print keeps its own material: holding one up copies it for the sharper picture,
+  // and a copy would keep the vertex tint set here without the program that knows to skip it.
   const seen=new Set();
   for(const {root} of posters.values())if(root.userData.roomPoster)
     for(const face of root.children)seen.add(face.material);
   room.traverse(mesh=>{
     const mat=mesh.material;
-    if(!mat?.isMeshStandardMaterial || mat.isMeshPhysicalMaterial || mat.userData.deskFinish || seen.has(mat))return;
+    if(!mat?.isMeshStandardMaterial || mat.isMeshPhysicalMaterial || seen.has(mat))return;
     seen.add(mat);
     shareDeskSurface(mat);
   });
@@ -117,12 +116,9 @@ export function shareDeskSurfacePrograms(room,posters){
 // compile while the furniture is still being built; a surface missing from the list still
 // compiles when the room first draws it. Keep one entry for each kind of surface in view.
 const opening=[
-  ['finish',{}],
-  ['finish',{side:T.DoubleSide}],
-  ['worktop',{}],
   ['shared',{}],
-  ['shared',{relief:true}],
   ['shared',{side:T.DoubleSide}],
+  ['shared',{relief:true}],
   ['shared',{relief:true,side:T.DoubleSide,morph:true}],
   ['shared',{transparent:true,alphaTest:.12}],
   ['poster',{inked:true,alphaTest:.28}],
@@ -147,12 +143,10 @@ export function warmDeskSurfaces(engine,scene,camera,{shadowDepth,narrow}){
   for(const [kind,{relief,morph,inked,...look}] of opening){
     // The cove lenses and shelf shadows glow unlit, outside the room's lighting.
     const mat=kind==='glow'?new T.MeshBasicMaterial(look):new T.MeshStandardMaterial(look);
-    if(inked || kind==='worktop')mat.map=texel;
-    if(relief || kind==='worktop')mat.bumpMap=texel;
-    if(kind==='worktop')mat.roughnessMap=texel;
-    if(kind!=='glow')lightRoomSurface(mat,room,kind==='worktop');
-    if(kind==='finish'){mat.vertexColors=true;carryDeskFinish(mat,mat);}
-    else if(kind==='shared' || kind==='worktop')shareDeskSurface(mat);
+    if(inked)mat.map=texel;
+    if(relief)mat.bumpMap=texel;
+    if(kind!=='glow')lightRoomSurface(mat,room);
+    if(kind==='shared')shareDeskSurface(mat);
     samples.add(new T.Mesh(morph?morphing:plain,mat));
   }
   engine.compile(samples,camera,scene);

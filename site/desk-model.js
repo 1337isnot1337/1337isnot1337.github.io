@@ -12,7 +12,7 @@ import { batchWallPosters } from './desk-poster-batch.js?v=1';
 import { deskBox } from './desk-box.js?v=2';
 
 import { prepareDeskLighting } from './desk-lighting.js?v=2';
-import { deskScale, deskOrigin, deskWidth, lightRoomSurface, carryDeskFinish, shareDeskSurfacePrograms } from './desk-surfaces.js?v=1';
+import { deskScale, deskOrigin, deskWidth, lightRoomSurface, shareDeskSurfacePrograms } from './desk-surfaces.js?v=1';
 
 // Let navigation and input run between the expensive stages of room construction.
 const yieldToBrowser=()=>globalThis.scheduler?.yield?.() ?? new Promise(done=>setTimeout(done,0));
@@ -1186,7 +1186,8 @@ export async function furnish(scene, narrow, repaint, software=false, posterMode
     if(!solidVariants.has(key)){
       const tint=mat.clone();tint.color.set(0xffffff);tint.vertexColors=true;
       tint.onBeforeCompile=mat.onBeforeCompile;tint.customProgramCacheKey=mat.customProgramCacheKey;
-      if(solidFinish && !software)carryDeskFinish(tint,mat);
+      // Carry each part's surface finish with its vertex color so paint and brass can share a draw.
+      if(solidFinish && !software)tint.userData.deskFinish=true;
       solidVariants.set(key,tint);
     }
     return solidVariants.get(key);
