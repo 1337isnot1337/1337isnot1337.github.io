@@ -54,7 +54,9 @@ The shelf adapts the [Swiper Coverflow demo](https://github.com/nolimits4web/swi
 Run `npm ci && npm test` (Node 24 or newer) for homepage and schedule regression checks.
 They check local assets and anchors, search recovery, the complete War cycle,
 branch-predictor saturation and reset, factoring, instruction encoding, rook
-neighbors, and the actual schedule WebAssembly bundle. The publishing workflow
+neighbors, and the actual schedule WebAssembly bundle. They also check that the page’s `desk-modules` list, which starts the 3D desk’s
+downloads with the page, matches the desk’s import graph. When a desk module changes,
+update its `?v=` in that list and in every import. The publishing workflow
 runs these checks before deployment. Rust parser tests run with `cargo test`. After rebuilding the WebAssembly bundle, update the loader’s `?v=` to the first 12 characters of its SHA-256 digest; the test suite checks this so returning visitors receive the new parser.
 
 Browser QA should also cover the looping shelf, keyboard navigation, the reader's
@@ -65,5 +67,7 @@ For the browser suite, run `npx playwright install chromium` once, then
 `npm run test:browser`. It uses a temporary local server and captures the shelf,
 reader, missing-page recovery, and schedule at desktop, mobile, and narrow-mobile
 widths. It also checks touch swiping with normal motion, increased text spacing, reading with JavaScript disabled, and working experiments when the carousel library is unavailable. If the main enhancement script cannot download, the page explains the fallback, hides inactive controls, and retains native project reading, images, and audio. The unopened flyover must not request its spectrogram or audio; opening it supplies the media URLs. Native no-script image and audio elements keep the recording usable without JavaScript. CI keeps those screenshots in the `browser-checks` artifact for seven days.
+
+CI draws with a software renderer, which gets the desk’s simpler materials, so the suite masks the renderer’s name once to run the full ones. That pass fails if the opening view needs a shader program that `site/desk-surfaces.js` does not compile ahead of the furniture, or if that list holds one the view does not use. Add or remove an entry there when a new kind of surface appears in the opening view.
 
 For additional engine coverage, install `npx playwright install webkit firefox`, then run `BROWSER=webkit npm run test:browser` or `BROWSER=firefox npm run test:browser`. This repeats the layout, playback, navigation, schedule, and fallback checks. Real touch-drag injection and PDF export remain Chromium-only checks; this is not a substitute for testing on a physical iPhone.

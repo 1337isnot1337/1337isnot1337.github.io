@@ -696,6 +696,31 @@ async function enterDeskRoom(page) {
   }
   assert.equal(await saver.locator('.desk-start-3d').isVisible(),false);
   await saver.close();
+  // A software renderer gets the desk's simpler materials. Mask its name once so the full
+  // materials, the programs they share and the list compiled ahead of the furniture run too.
+  const accelerated=await browser.newPage({viewport:{width:1440,height:1000}});
+  const acceleratedErrors=[];
+  accelerated.on('pageerror',e=>acceleratedErrors.push(e.message));
+  await accelerated.addInitScript(()=>{
+    const original=WebGL2RenderingContext.prototype.getParameter;
+    WebGL2RenderingContext.prototype.getParameter=function(name){
+      return name===0x9246 || name===this.RENDERER ? 'Accelerated test renderer' : original.call(this,name);
+    };
+  });
+  await accelerated.goto(base);
+  await accelerated.locator('.desktop-picture.is-rendered, .graphics-warning:visible').first().waitFor({timeout:120000});
+  if(await accelerated.locator('.is-rendered').count()){
+    assert.equal(await accelerated.locator('.graphics-warning').isVisible(),false,'the full desk does not report software rendering');
+    assert.deepEqual(await accelerated.evaluate(()=>performance.getEntriesByName('desk-programs')[0].detail),{late:0,spare:0},
+      'the opening view uses every program compiled ahead of the furniture, and needs no other');
+    await accelerated.waitForFunction(()=>performance.getEntriesByName('desk-prepared').length>0,null,{timeout:120000});
+    await accelerated.locator('[data-object="plant"]').evaluate(button=>button.click());
+    await accelerated.getByRole('dialog',{name:'The windowsill cutting'}).waitFor();
+    await accelerated.keyboard.press('Escape');
+    await accelerated.waitForFunction(()=>!document.querySelector('.object-view').open);
+  }
+  assert.deepEqual(acceleratedErrors,[]);
+  await accelerated.close();
   const photos=await browser.newPage();
   let releasePhoto;
   const pending=new Promise(resolve=>releasePhoto=resolve);

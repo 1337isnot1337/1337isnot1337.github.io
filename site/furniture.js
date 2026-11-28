@@ -166,6 +166,7 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
         if(texture.isCanvasTexture || texture.isDataTexture || texture.image?.naturalWidth)engine.initTexture(texture);
         return false;
       }),
+      ()=>{performance.mark('desk-prepared');return false;},
     ]);
   }
   let building=false;

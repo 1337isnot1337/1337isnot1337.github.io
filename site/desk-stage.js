@@ -27,11 +27,12 @@ export function deskPixelRatio({width,height,software,performanceMode,coarsePoin
 // Resolve once the driver has run everything submitted so far. Linking one of the room's
 // programs can take a tenth of a second, and asking for its result any sooner stalls the page.
 export function driverIdle(gl){
-  const fence=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0);
+  const fence=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0),patience=performance.now()+20000;
   gl.flush();
   return new Promise(resolve=>{
     (function poll(){
-      if(gl.isContextLost() || gl.getSyncParameter(fence,gl.SYNC_STATUS)===gl.SIGNALED){
+      // A driver that never answers is asked directly in the end, as every driver once was.
+      if(gl.isContextLost() || gl.getSyncParameter(fence,gl.SYNC_STATUS)===gl.SIGNALED || performance.now()>patience){
         gl.deleteSync(fence);resolve();
       }else setTimeout(poll,8);
     })();
