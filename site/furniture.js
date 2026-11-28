@@ -157,15 +157,16 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
     for(const {material} of room)for(const texture of [material.map,material.bumpMap,material.roughnessMap,material.emissiveMap])
       if(texture)textures.add(texture);
     later.replace([
+      // First what a look around the room needs, then what lifting an object needs.
       ...compile(room,scene),
-      ...compile(inView,scene,softened),
-      ...compile(inHand,held),
-      ()=>{engine.compile(held,camera,held);return false;},
-      ...compile(room,scene,softened),
       ...Array.from(textures,texture=>()=>{
         if(texture.isCanvasTexture || texture.isDataTexture || texture.image?.naturalWidth)engine.initTexture(texture);
         return false;
       }),
+      ...compile(inView,scene,softened),
+      ...compile(inHand,held),
+      ()=>{engine.compile(held,camera,held);return false;},
+      ...compile(room,scene,softened),
       ()=>{performance.mark('desk-prepared');return false;},
     ]);
   }
