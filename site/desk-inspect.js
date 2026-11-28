@@ -229,6 +229,12 @@ export function inspectDeskObjects(stage,engine,room,deskCamera,getModel,redraw,
   surface.addEventListener('lostpointercapture',cancelPress);
   window.addEventListener('blur',()=>cancelPress());
   window.addEventListener('hashchange',close);
+  function shareReflections(){
+    display.environment=room.environment;display.environmentIntensity=room.environmentIntensity;
+    display.environmentRotation.copy(room.environmentRotation);
+  }
+  // The lights an object is held under, for compiling its shaders before it is picked up.
+  function lighting(){shareReflections();return display;}
   function paint(time,dt){
     if(!active || !dialog.open)return false;
     const model=getModel();
@@ -260,8 +266,7 @@ export function inspectDeskObjects(stage,engine,room,deskCamera,getModel,redraw,
         if(item.userData.roomPoster)model.syncPosters(item);
       }
       copy.visible=true;backdrop.uniforms.frame.value=snapshot.texture;
-      display.environment=room.environment;display.environmentIntensity=room.environmentIntensity;
-      display.environmentRotation.copy(room.environmentRotation);
+      shareReflections();
       camera.aspect=ratio;camera.updateProjectionMatrix();
       const halfAngle=Math.tan(T.MathUtils.degToRad(camera.fov/2));
       fitDistance=radius/Math.sin(Math.atan(halfAngle*Math.min(1,ratio)))*1.06;
@@ -294,5 +299,5 @@ export function inspectDeskObjects(stage,engine,room,deskCamera,getModel,redraw,
     if(progress<1||zoom!==zoomTarget||partMoving)redraw();
     return true;
   }
-  return {paint,close,open,active:()=>active};
+  return {paint,close,open,lighting,active:()=>active};
 }

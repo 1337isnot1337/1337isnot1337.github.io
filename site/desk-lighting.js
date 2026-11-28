@@ -61,30 +61,3 @@ export function prepareDeskLighting(shader,shadowDepth){
     .replace('#include <shadowmap_pars_fragment>','#include <shadowmap_pars_fragment>\n'+(shadowDepth?sunFilter:''))
     .replace('#include <lights_fragment_begin>',shadowDepth?hardwareSun:direct);
 }
-
-// A white texel and a white vertex tint are neutral. Use them to share programs
-// without adding texture branches to the lighting calculations for each pixel.
-export function shareDeskSurfacePrograms(room,posters){
-  const seen=new Set();
-  for(const {root} of posters.values())if(root.userData.roomPoster)
-    for(const face of root.children)seen.add(face.material);
-  const neutral=new T.DataTexture(new Uint8Array([255,255,255,255]),1,1);
-  neutral.needsUpdate=true;
-  const colorVertex=T.ShaderChunk.color_vertex.replace('vColor *= color;', 'if(deskVertexColors)vColor *= color;');
-  room.traverse(mesh=>{
-    const mat=mesh.material;
-    if(!mat?.isMeshStandardMaterial || mat.isMeshPhysicalMaterial || mat.userData.deskFinish || seen.has(mat))return;
-    seen.add(mat);
-    const colors=mat.vertexColors;
-    mat.map??=neutral;mat.vertexColors=true;
-    const original=mat.onBeforeCompile;
-    const key=mat.customProgramCacheKey()+'/desk-surface';
-    mat.customProgramCacheKey=()=>key;
-    mat.onBeforeCompile=function(shader,renderer){
-      original.call(this,shader,renderer);
-      shader.uniforms.deskVertexColors={value:colors};
-      shader.vertexShader='uniform bool deskVertexColors;\n'+shader.vertexShader
-        .replace('#include <color_vertex>',colorVertex);
-    };
-  });
-}

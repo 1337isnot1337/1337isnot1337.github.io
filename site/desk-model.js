@@ -5,28 +5,30 @@ import { lampProjection } from './desk-lamp.js?v=1';
 import { paintScope, followProbe } from './desk-scope.js?v=1';
 import { airframeGeometry, wingUnderside } from './model-plane.js?v=2';
 import { batchDeskMeshes } from './desk-batch.js?v=1';
-import { decorateRoom } from './desk-room.js?v=30';
+import { decorateRoom, posterSheet } from './desk-room.js?v=31';
 import { clockHands, setClock } from './shelf-clock.js?v=1';
 import { corkMaterial, curledPrint, scopeScale } from './desk-finishes.js?v=1';
 import { batchWallPosters } from './desk-poster-batch.js?v=1';
 import { deskBox } from './desk-box.js?v=2';
 
-import { prepareDeskLighting, shareDeskSurfacePrograms } from './desk-lighting.js?v=1';
+import { prepareDeskLighting } from './desk-lighting.js?v=2';
+import { deskScale, deskOrigin, deskWidth, lightRoomSurface, carryDeskFinish, shareDeskSurfacePrograms } from './desk-surfaces.js?v=1';
 
 // Let navigation and input run between the expensive stages of room construction.
 const yieldToBrowser=()=>globalThis.scheduler?.yield?.() ?? new Promise(done=>setTimeout(done,0));
 
 export async function furnish(scene, narrow, repaint, software=false, posterMode='professional', smallGraphics=software, shadowDepth=null) {
   const skipDarkLights=shader=>prepareDeskLighting(shader,shadowDepth);
-  const width = narrow ? 5.6 : 9.6;
+  // The walls are hung last, and their sheet of prints is the largest download. Ask for it now.
+  new Image().src=posterSheet(posterMode,smallGraphics);
+  const width = deskWidth(narrow);
   const half = width / 2;
   const room = new T.Group();
   const world = new T.Group();
-  const deskScale=.70;
   // Keep the desk built in its original local units. Seat its feet on the
   // room floor and give the hutch a small clearance against the back wall.
   world.scale.setScalar(deskScale);
-  world.position.set(0,-3.07*(1-deskScale),-1.02);
+  world.position.set(0,deskOrigin.y,deskOrigin.z);
   const night={value:0};
   room.add(world);
   const targets = new Map();
@@ -289,7 +291,8 @@ export async function furnish(scene, narrow, repaint, software=false, posterMode
       c.fillStyle=shelfShadow;c.fillRect(0,y,w,.29);
     }
   },0,1.57,-2.136);
-  backing.material.transparent=false;
+  // The paint covers the whole sheet, so nothing is cut away.
+  backing.material.transparent=false;backing.material.alphaTest=0;
   backing.material.depthWrite=true;
   for(const direction of [-1,1]){
     const x=direction*(side-.04);
@@ -1139,46 +1142,9 @@ export async function furnish(scene, narrow, repaint, software=false, posterMode
   const daylight={value:0};
   const materials=new Set();
   room.traverse(node=>{if(node.isMesh)materials.add(node.material);});
+  const lighting={shadowDepth,daylight,night,contactMap,width};
   for(const mat of materials) {
-    if(mat.isMeshBasicMaterial)continue;
-    const workSurface=mat===wood || mat===blotter;
-    mat.customProgramCacheKey=()=>workSurface?'desk-contact':'desk-room';
-    mat.onBeforeCompile=shader=>{
-      skipDarkLights(shader);
-      if(workSurface)shader.uniforms.deskContact={value:contactMap};
-      shader.uniforms.deskDaylight=daylight;
-      shader.uniforms.deskNight=night;
-      shader.vertexShader='varying vec3 vFurniturePosition;\n'+shader.vertexShader.replace('#include <project_vertex>',
-        '#include <project_vertex>\n vFurniturePosition=(modelMatrix*vec4(transformed,1.0)).xyz;');
-      shader.fragmentShader=(workSurface?'uniform sampler2D deskContact;\n':'')+'uniform float deskDaylight, deskNight;\nvarying vec3 vFurniturePosition;\n'+shader.fragmentShader.replace('#include <lights_fragment_end>',`#include <lights_fragment_end>
-        vec3 onDesk=(vFurniturePosition-vec3(0.0,${world.position.y.toFixed(3)},${world.position.z.toFixed(3)}))/${deskScale.toFixed(2)};
-        float u=dot(onDesk,vec3(.92,-.32,.40))-deskDaylight;
-        float v=dot(onDesk,vec3(-.21,.61,1.0))-.37*deskDaylight;
-        float glazing=(1.0-smoothstep(2.4,2.7,abs(u+1.46)))*(1.0-smoothstep(1.92,2.2,abs(v-.47)));
-        float panes=smoothstep(.036,.12,abs(u+.91))*smoothstep(.035,.13,abs(v-.27));
-        float daylight=mix(.31+.69*glazing*panes,1.0,deskNight);
-        reflectedLight.directDiffuse*=daylight;
-        reflectedLight.directSpecular*=daylight;
-        // The rear of each shelf receives less skylight than its open lip.
-        float recess=(1.0-smoothstep(-2.16,-1.15,onDesk.z));
-        float rim=min(abs(onDesk.y-1.51),abs(onDesk.y-.06));
-        float bounce=1.0-.27*recess-.15*recess*exp(-rim*3.0);
-        reflectedLight.indirectDiffuse*=bounce;
-        // A line source falls off across its wall and down into the room.
-        float drop=6.51-vFurniturePosition.y;
-        float roomHeight=1.0+.41*drop*drop;
-        vec4 across=vec4(vFurniturePosition.x+9.38,9.38-vFurniturePosition.x,
-          vFurniturePosition.z+2.51,10.48-vFurniturePosition.z);
-        vec4 coveWash=1.0/(roomHeight+.65*across*across);
-        vec3 cove=coveWash.x*vec3(1.0,.45,.23)+coveWash.y*vec3(.65,.48,1.0)
-          +coveWash.z*vec3(1.0,.67,.40)+coveWash.w*vec3(.47,.45,1.0);
-        reflectedLight.indirectDiffuse+=diffuseColor.rgb*cove*mix(.13,1.28,deskNight)*bounce;
-        ${workSurface?`if(onDesk.y>-.02 && onDesk.y<.046){
-          vec2 deskUV=vec2(onDesk.x/${width.toFixed(1)}+.5,onDesk.z/4.55+.5);
-          float contact=texture2D(deskContact,deskUV).r;
-          reflectedLight.indirectDiffuse*=contact;reflectedLight.directDiffuse*=mix(.48,1.,contact);
-        }`:''}`);
-    };
+    if(!mat.isMeshBasicMaterial)lightRoomSurface(mat,lighting,mat===wood || mat===blotter);
   }
   await yieldToBrowser();
   // Combine rigid geometry between joints; hinges, drawer travel and picking remain independent.
@@ -1220,18 +1186,7 @@ export async function furnish(scene, narrow, repaint, software=false, posterMode
     if(!solidVariants.has(key)){
       const tint=mat.clone();tint.color.set(0xffffff);tint.vertexColors=true;
       tint.onBeforeCompile=mat.onBeforeCompile;tint.customProgramCacheKey=mat.customProgramCacheKey;
-      if(solidFinish && !software){
-        // Carry each part's surface finish with its vertex color so paint and brass can share a draw.
-        tint.userData.deskFinish=true;
-        tint.customProgramCacheKey=()=>mat.customProgramCacheKey()+'/finish';
-        tint.onBeforeCompile=(shader,renderer)=>{
-          mat.onBeforeCompile(shader,renderer);
-          shader.vertexShader='attribute vec2 deskFinish; varying vec2 vDeskFinish;\n'+shader.vertexShader
-            .replace('#include <color_vertex>','#include <color_vertex>\n vDeskFinish=deskFinish;');
-          shader.fragmentShader='varying vec2 vDeskFinish;\n'+shader.fragmentShader
-            .replace('#include <metalnessmap_fragment>','#include <metalnessmap_fragment>\n roughnessFactor=vDeskFinish.x; metalnessFactor=vDeskFinish.y;');
-        };
-      }
+      if(solidFinish && !software)carryDeskFinish(tint,mat);
       solidVariants.set(key,tint);
     }
     return solidVariants.get(key);

@@ -1,0 +1,178 @@
+// The renderer, the room's lights and their shader programs do not depend on the furniture.
+// Opening them first lets the graphics driver compile while the room is still being built.
+import * as T from './vendor/three/three.module.min.js';
+import { makeDeskShadow } from './desk-lighting.js?v=2';
+import { warmDeskSurfaces } from './desk-surfaces.js?v=1';
+
+// The same breakpoints choose the narrow desk and the programs compiled for it.
+export function compactDesk(width,height,coarsePointer){
+  return width<=660 || width/height<=1.2 || (coarsePointer && height<=900);
+}
+
+// Sample the canvas once, in WebGL. DOM text and hit targets stay at native resolution.
+export const pixelGridQuery='(forced-colors: none) and (prefers-contrast: no-preference)';
+export function deskPixelRatio({width,height,software,performanceMode,coarsePointer,grid,moving=false,scale=1}){
+  const still=performanceMode ? (software ? .62 : .78) : grid ? (software ? .79 : 1) : (software ? .85 : 1.4);
+  const sampleMotion=moving && grid;
+  const motionLimit=performanceMode ? (software ? .28 : .52) : (software ? .36 : .8);
+  const maxPixels=performanceMode
+    ? (software ? (sampleMotion ? 80000 : 400000) : (sampleMotion ? 260000 : 800000))
+    : software ? (sampleMotion ? 140000 : 720000) : (sampleMotion ? 1000000 : 2100000);
+  const sizeLimit=Math.sqrt(maxPixels/Math.max(1,width*height));
+  const ceiling=Math.min(devicePixelRatio,sampleMotion?motionLimit:still,sizeLimit);
+  const floor=(performanceMode ? 200 : software ? 240 : coarsePointer ? 360 : 540)/Math.max(1,width,height);
+  return sampleMotion ? Math.min(ceiling,Math.max(floor,ceiling*scale)) : ceiling;
+}
+
+// Resolve once the driver has run everything submitted so far. Linking one of the room's
+// programs can take a tenth of a second, and asking for its result any sooner stalls the page.
+export function driverIdle(gl){
+  const fence=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0);
+  gl.flush();
+  return new Promise(resolve=>{
+    (function poll(){
+      if(gl.isContextLost() || gl.getSyncParameter(fence,gl.SYNC_STATUS)===gl.SIGNALED){
+        gl.deleteSync(fence);resolve();
+      }else setTimeout(poll,8);
+    })();
+  });
+}
+
+// Work for views not yet seen: the far walls, an object in the hand. Each step is a function
+// that returns true when it gave the driver a program to link. Steps run only while the desk
+// rests, and the driver finishes each program before it is given the next.
+export function restingWork(gl,resting){
+  let steps=[],running=false;
+  const pause=time=>new Promise(resolve=>setTimeout(resolve,time));
+  async function run(){
+    running=true;
+    while(steps.length && !gl.isContextLost()){
+      if(!resting()){await pause(150);continue;}
+      const started=performance.now();
+      let linking=false;
+      while(steps.length && !linking && performance.now()-started<4)linking=steps.pop()();
+      if(linking)await driverIdle(gl);
+      await pause(linking?30:0);
+    }
+    steps=[];running=false;
+  }
+  return {
+    // Later steps are for a room that is gone once the layout or the lighting changes.
+    replace(next){
+      steps=next.reverse();
+      if(steps.length && !running)run();
+    },
+  };
+}
+
+function openDeskStage(canvas,{context,software,performanceMode}){
+  const engine=new T.WebGLRenderer({canvas,context});
+  const coarsePointer=matchMedia('(pointer: coarse)').matches;
+  const smallGraphics=software || coarsePointer;
+  if(software)engine.setOpaqueSort((a,b)=>a.groupOrder-b.groupOrder || a.renderOrder-b.renderOrder || a.z-b.z || a.id-b.id);
+  engine.shadowMap.type=software ? T.BasicShadowMap : T.PCFSoftShadowMap;
+  engine.shadowMap.autoUpdate=false;
+  engine.toneMapping=T.ACESFilmicToneMapping;engine.toneMappingExposure=1.03;
+  // Questions to the driver wait their turn behind compiling shaders. Ask these now: the
+  // filtering limit, and the one the first mark on any 2D canvas asks before the labels are painted.
+  engine.capabilities.getMaxAnisotropy();
+  document.createElement('canvas').getContext('2d')?.fillRect(0,0,1,1);
+  const scene=new T.Scene();scene.matrixAutoUpdate=false;scene.background=new T.Color(0xc7bc9e);
+  const camera=new T.PerspectiveCamera(43,1,.10,62);
+  const daySky=1.68;
+  const sky=new T.HemisphereLight(0xf3f0e5,0xc6ae9d,daySky);scene.add(sky);
+  const sun=new T.DirectionalLight(0xffebd2,2.16);
+  sun.position.set(-4.7,7.7,4.6);sun.target.position.set(0,.6,-.3);sun.castShadow=true;
+  sun.shadow.mapSize.setScalar(smallGraphics?512:1024);
+  Object.assign(sun.shadow.camera,{left:-6.7,right:6.7,top:4.8,bottom:-4.8,near:.3,far:19});
+  sun.shadow.bias=-.00025;sun.shadow.normalBias=.012;sun.shadow.radius=2;
+  scene.add(sun,sun.target);
+  const fill=new T.DirectionalLight(0xcce2ef,.74);fill.position.set(5.4,6.2,-8);scene.add(fill);
+  const bulb=new T.PointLight(0xffce8a,0,8,2);
+  const beam=new T.SpotLight(0xffd39a,0,8,.72,.85,1.9);
+  const readingLight=new T.SpotLight(0xffd19a,0,5.7,.79,.76,1.75);
+  readingLight.target.position.set(-7.21,-2.3,7.60);
+  scene.add(bulb,beam,beam.target,readingLight,readingLight.target);
+  const shadowDepth=software?null:makeDeskShadow(sun.shadow);
+  const fallbackWash=[];
+  if(software)for(const [x,color] of [[-7.8,0xffb283],[7.8,0xc3a9ff]]){
+    const reflection=new T.PointLight(color,.35,0,1.15);
+    reflection.position.set(x,5.95,2.1);scene.add(reflection);fallbackWash.push(reflection);
+  }
+  // The workshop panorama is already convolved for each roughness level.
+  // The atlas stores linear radiance / 16 encoded as sRGB, with row zero at the bottom.
+  let atlasRequested=false, reflectionAtlas=null, layout=null, release=null, warmed='';
+  const stage={
+    canvas,engine,scene,camera,daySky,sky,sun,fill,bulb,beam,readingLight,shadowDepth,fallbackWash,
+    coarsePointer,smallGraphics,performanceMode,atlasReady:false,
+    // Called when the reflections arrive and the room can be drawn.
+    lit(){},
+    light(mode=stage.performanceMode){
+      stage.performanceMode=mode;
+      const fullLighting=!software && !mode;
+      engine.shadowMap.enabled=fullLighting;
+      engine.shadowMap.needsUpdate=fullLighting;
+      scene.environment=fullLighting ? reflectionAtlas : null;
+      if(!fullLighting || atlasRequested)return;
+      atlasRequested=true;
+      new T.TextureLoader().load('assets/furniture/workshop-light.webp', atlas=>{
+        atlas.mapping=T.CubeUVReflectionMapping;atlas.colorSpace=T.SRGBColorSpace;
+        atlas.flipY=false;atlas.generateMipmaps=false;atlas.minFilter=T.LinearFilter;
+        reflectionAtlas=atlas;scene.environmentRotation.y=1.20;
+        if(!stage.performanceMode)scene.environment=atlas;
+        arrived();
+      },undefined,arrived);
+    },
+    // Changing the canvas size also waits for the driver, so the opening size is set
+    // before the driver is given anything to compile.
+    frame(width,height,grid){
+      engine.setPixelRatio(deskPixelRatio({width,height,software,performanceMode:stage.performanceMode,coarsePointer,grid}));
+      engine.setSize(width,height,false);
+    },
+    // Compile the programs of the opening view for this layout. Reflections are part of
+    // every lit program, so this waits for them unless performance mode leaves them out.
+    warm(narrow){
+      if(software || context.isContextLost())return;
+      layout=narrow;
+      if(!stage.performanceMode && !stage.atlasReady)return;
+      layout=null;
+      const lighting=narrow+'/'+stage.performanceMode;
+      if(release && warmed===lighting)return;
+      warmed=lighting;
+      // Hold the new set before letting go of the last, so shared programs survive a change of layout.
+      const previous=release;
+      release=warmDeskSurfaces(engine,scene,camera,{shadowDepth,narrow});
+      previous?.();
+    },
+    // The furniture now holds the programs it uses.
+    settle(){release?.();release=null;},
+  };
+  function arrived(){
+    stage.atlasReady=true;
+    if(layout!==null)stage.warm(layout);
+    stage.lit();
+  }
+  stage.light();
+  return stage;
+}
+
+// A page that is about to show the desk can open its stage before the furniture has downloaded.
+// One canvas has one stage, whichever of the two asks first.
+const stages=new WeakMap();
+function stageOf(canvas,options){
+  if(!stages.has(canvas))stages.set(canvas,openDeskStage(canvas,options));
+  return stages.get(canvas);
+}
+export function prepareDeskStage(canvas,options){
+  const stage=stageOf(canvas,options),picture=canvas.parentElement;
+  const width=picture.clientWidth,height=picture.clientHeight;
+  if(stage.claimed || width<2 || height<2)return;
+  stage.frame(width,height,matchMedia(pixelGridQuery).matches);
+  stage.warm(compactDesk(width,height,stage.coarsePointer));
+}
+export function claimDeskStage(canvas,options){
+  const stage=stageOf(canvas,options);
+  stage.claimed=true;
+  if(stage.performanceMode!==options.performanceMode)stage.light(options.performanceMode);
+  return stage;
+}

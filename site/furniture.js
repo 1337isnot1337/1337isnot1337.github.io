@@ -1,8 +1,8 @@
 import * as T from './vendor/three/three.module.min.js';
-import { furnish } from './desk-model.js?v=59';
-import { makeDeskShadow } from './desk-lighting.js?v=1';
+import { furnish } from './desk-model.js?v=60';
+import { claimDeskStage, compactDesk, deskPixelRatio, driverIdle, pixelGridQuery, restingWork } from './desk-stage.js?v=1';
 import { posterPickLayer } from './desk-poster-batch.js?v=1';
-import { inspectDeskObjects } from './desk-inspect.js?v=21';
+import { inspectDeskObjects } from './desk-inspect.js?v=22';
 
 import { attachDeskPointer } from './desk-pointer.js?v=27';
 
@@ -39,13 +39,11 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
   const canvas = stage.querySelector('canvas');
   const navigation=stage.querySelector('.desk-objects');
   if (!document.createElement('canvas').getContext('2d'))throw new Error('Canvas drawing unavailable');
-  const engine=new T.WebGLRenderer({canvas,context});
+  const desk=claimDeskStage(canvas,{context,software,performanceMode});
+  const {engine,scene,camera,daySky,sky,sun,fill,bulb,beam,readingLight,shadowDepth,fallbackWash,coarsePointer,smallGraphics}=desk;
   const warning=stage.querySelector('.graphics-warning');
   const unavailable=warning.textContent;
-  const coarsePointer=matchMedia('(pointer: coarse)').matches;
-  const smallGraphics=software || coarsePointer;
-  if(software)engine.setOpaqueSort((a,b)=>a.groupOrder-b.groupOrder || a.renderOrder-b.renderOrder || a.z-b.z || a.id-b.id);
-  const pixelGrid=matchMedia('(forced-colors: none) and (prefers-contrast: no-preference)');
+  const pixelGrid=matchMedia(pixelGridQuery);
   const sampling=motionSampler(software);
   let resolutionDirty=false, movingPixels=false;
   let settleTimer=0, lastMovement=0;
@@ -64,67 +62,15 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
   }
   function setResolution(moving=movingPixels){
     movingPixels=moving;
-    // Sample the canvas once, in WebGL. DOM text and hit targets stay at native resolution.
-    const still=performanceMode ? (software ? .62 : .78) : pixelGrid.matches ? (software ? .79 : 1) : (software ? .85 : 1.4);
-    const sampleMotion=moving && pixelGrid.matches;
-    const motionLimit=performanceMode ? (software ? .28 : .52) : (software ? .36 : .8);
-    const maxPixels=performanceMode
-      ? (software ? (sampleMotion ? 80000 : 400000) : (sampleMotion ? 260000 : 800000))
-      : software ? (sampleMotion ? 140000 : 720000) : (sampleMotion ? 1000000 : 2100000);
-    const sizeLimit=Math.sqrt(maxPixels/Math.max(1,viewWidth*viewHeight));
-    const ceiling=Math.min(devicePixelRatio,sampleMotion?motionLimit:still,sizeLimit);
-    const floor=(performanceMode ? 200 : software ? 240 : coarsePointer ? 360 : 540)/Math.max(1,viewWidth,viewHeight);
-    const ratio=sampleMotion ? Math.min(ceiling,Math.max(floor,ceiling*sampling.scale)) : ceiling;
+    const ratio=deskPixelRatio({width:viewWidth,height:viewHeight,software,performanceMode,coarsePointer,
+      grid:pixelGrid.matches,moving,scale:sampling.scale});
     if(engine.getPixelRatio()!==ratio)engine.setPixelRatio(ratio);
   }
-  engine.shadowMap.type=software ? T.BasicShadowMap : T.PCFSoftShadowMap;
-  engine.shadowMap.autoUpdate=false;
-  engine.toneMapping=T.ACESFilmicToneMapping;engine.toneMappingExposure=1.03;
-  const scene=new T.Scene();scene.matrixAutoUpdate=false;scene.background=new T.Color(0xc7bc9e);
-  const camera=new T.PerspectiveCamera(43,1,.10,62);
   const viewFrustum=new T.Frustum(),projectionView=new T.Matrix4();
   let shaderJob=null, shadersReady=false, shaderVersion=0;
-  const daySky=1.68;
-  const sky=new T.HemisphereLight(0xf3f0e5,0xc6ae9d,daySky);scene.add(sky);
-  const sun=new T.DirectionalLight(0xffebd2,2.16);
-  sun.position.set(-4.7,7.7,4.6);sun.target.position.set(0,.6,-.3);sun.castShadow=true;
-  sun.shadow.mapSize.setScalar(smallGraphics?512:1024);
-  Object.assign(sun.shadow.camera,{left:-6.7,right:6.7,top:4.8,bottom:-4.8,near:.3,far:19});
-  sun.shadow.bias=-.00025;sun.shadow.normalBias=.012;sun.shadow.radius=2;
-  scene.add(sun,sun.target);
-  const fill=new T.DirectionalLight(0xcce2ef,.74);fill.position.set(5.4,6.2,-8);scene.add(fill);
-  const bulb=new T.PointLight(0xffce8a,0,8,2);
-  const beam=new T.SpotLight(0xffd39a,0,8,.72,.85,1.9);
-  const readingLight=new T.SpotLight(0xffd19a,0,5.7,.79,.76,1.75);
-  readingLight.target.position.set(-7.21,-2.3,7.60);
-  scene.add(bulb,beam,beam.target,readingLight,readingLight.target);
-  const shadowDepth=software?null:makeDeskShadow(sun.shadow);
   function invalidateShaders(){shaderVersion++;shadersReady=false;}
   const dayColor=sky.color.clone(),nightColor=new T.Color(0xa9bae9);
-  const fallbackWash=[];
-  if(software)for(const [x,color] of [[-7.8,0xffb283],[7.8,0xc3a9ff]]){
-    const reflection=new T.PointLight(color,.35,0,1.15);
-    reflection.position.set(x,5.95,2.1);scene.add(reflection);fallbackWash.push(reflection);
-  }
   let nightTravel=0;
-  // The workshop panorama is already convolved for each roughness level.
-  // The atlas stores linear radiance / 16 encoded as sRGB, with row zero at the bottom.
-  let atlasRequested=false, atlasReady=false, reflectionAtlas=null;
-  function configureLighting(){
-    const fullLighting=!software && !performanceMode;
-    engine.shadowMap.enabled=fullLighting;
-    engine.shadowMap.needsUpdate=fullLighting;
-    scene.environment=fullLighting ? reflectionAtlas : null;
-    if(!fullLighting || atlasRequested)return;
-    atlasRequested=true;
-    new T.TextureLoader().load('assets/furniture/workshop-light.webp', atlas=>{
-      atlas.mapping=T.CubeUVReflectionMapping;atlas.colorSpace=T.SRGBColorSpace;
-      atlas.flipY=false;atlas.generateMipmaps=false;atlas.minFilter=T.LinearFilter;
-      reflectionAtlas=atlas;scene.environmentRotation.y=1.20;
-      if(!performanceMode)scene.environment=atlas;
-      atlasReady=true;redraw();
-    },undefined,()=>{atlasReady=true;redraw();});
-  }
   const section=stage.closest('.desk-overview');
   const motion=matchMedia('(prefers-reduced-motion: reduce)');
   let narrow=false,viewWidth=0,viewHeight=0,needsLayout=true;
@@ -155,13 +101,72 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
     },1003-Date.now()%1000);
   }
   let lastPart='',pickedUp='',pickupTravel=0,centered='',centerUntil=0;
+  let stirred=0;
   function redraw() {
-    dirty=true;
+    dirty=true;stirred=performance.now();
     if (visible && !contextLost && !document.hidden && !frame) frame=requestAnimationFrame(renderFrame);
   }
   function renderFrame(time) {
     try { paint(time); }
     catch (error) { suspendDesk();console.error("Desk rendering failed",error); }
+  }
+  // Looking around the room or lifting an object for the first time needs programs and
+  // textures the opening view did not. Prepare them between gestures instead of during one.
+  const later=software?null:restingWork(engine.getContext(),()=>!frame && !shaderJob && !document.hidden && performance.now()-stirred>300);
+  if(later)for(const type of ['pointermove','pointerdown','keydown','wheel','scroll','touchmove'])
+    addEventListener(type,()=>{stirred=performance.now();},{capture:true,passive:true});
+  // An object in hand is shown against a softened picture of the room, drawn off screen.
+  const softened=later && new T.WebGLRenderTarget(1,1);
+  function prepareLater(){
+    if(!later)return;
+    const room=[],inView=[],inHand=[];
+    scene.traverse(node=>{
+      if(!node.isMesh)return;
+      room.push(node);
+      if(camera.layers.test(node.layers) && (!node.frustumCulled || viewFrustum.intersectsObject(node)))inView.push(node);
+    });
+    // A shelf prop is held as the copy made before its parts were merged with their neighbors.
+    for(const {root,preview} of model.targets.values())
+      (preview||root).traverse(node=>{if(node.isMesh)inHand.push(node);});
+    const held=inspector.lighting();
+    // A program depends on the material, on morphing, on the lights and on where its picture goes.
+    const area=new T.Vector4(),restored=new T.Vector4();
+    function compile(meshes,lights,target=null){
+      const done=new Set();
+      return meshes.map(mesh=>()=>{
+        const kind=mesh.material.id+'/'+Boolean(mesh.geometry.morphAttributes.position);
+        if(done.has(kind))return false;
+        done.add(kind);
+        const known=engine.info.programs.length;
+        if(!target)engine.compile(mesh,camera,lights);
+        else{
+          engine.getCurrentViewport(area);
+          engine.setRenderTarget(target);
+          try{engine.compile(mesh,camera,lights);}
+          finally{
+            // Returning to the canvas rounds a fractional viewport down where sizing it rounds
+            // to nearest. Leave the picture on exactly the pixels it had.
+            engine.setRenderTarget(null);
+            if(!engine.getCurrentViewport(restored).equals(area))engine.setViewport(engine.getViewport(restored));
+          }
+        }
+        return engine.info.programs.length>known;
+      });
+    }
+    const textures=new Set();
+    for(const {material} of room)for(const texture of [material.map,material.bumpMap,material.roughnessMap,material.emissiveMap])
+      if(texture)textures.add(texture);
+    later.replace([
+      ...compile(room,scene),
+      ...compile(inView,scene,softened),
+      ...compile(inHand,held),
+      ()=>{engine.compile(held,camera,held);return false;},
+      ...compile(room,scene,softened),
+      ...Array.from(textures,texture=>()=>{
+        if(texture.isCanvasTexture || texture.isDataTexture || texture.image?.naturalWidth)engine.initTexture(texture);
+        return false;
+      }),
+    ]);
   }
   let building=false;
   async function rebuild(compact) {
@@ -177,6 +182,7 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
       for(const item of model.roomProps.values())item.preview.traverse(collect);
       textures.forEach(t=>t.dispose());materials.forEach(m=>m.dispose());geometries.forEach(g=>g.dispose());
     }
+    later?.replace([]);
     viewWidth=0;narrow=compact;model=next;hitGroups.clear();extraMeshes.length=0;
     cacheRoomTransforms(model.world);lastClockSecond=-1;
     for(const group of model.shelfGardens)group.visible=!performanceMode;
@@ -220,10 +226,13 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
     const w=stage.clientWidth,h=stage.clientHeight;
     // Some browsers briefly collapse a background or captured page to a 1px viewport.
     if(w<2 || h<2 || window.innerHeight<2)return false;
-    const compact=w<=660 || w/h<=1.2 || (coarsePointer && h<=900);
+    const compact=compactDesk(w,h,coarsePointer);
     if(building)return false;
     if(!model || narrow!==compact){
       building=true;
+      // The driver can compile this layout's programs while its furniture is built.
+      if(!model)desk.frame(w,h,pixelGrid.matches);
+      desk.warm(compact);
       rebuild(compact).catch(error=>{
         suspendDesk();console.error('Desk construction failed',error);
       }).finally(()=>{building=false;needsLayout=true;redraw();});
@@ -329,7 +338,6 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
   ]);
   const peek=id=>previews.get(id)||0;
   async function prepareOpeningFrame(version){
-    // Split texture uploads across tasks so the opening frame doesn't do them all at once.
     const textures=new Set([scene.environment,model.contactMap]),materials=new Set(),opening=new T.Group();
     scene.traverseVisible(node=>{
       if(!node.isMesh || !camera.layers.test(node.layers) || (node.frustumCulled && !viewFrustum.intersectsObject(node)))return;
@@ -339,16 +347,32 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
       textures.add(node.material.map);textures.add(node.material.bumpMap);textures.add(node.material.roughnessMap);
       textures.add(node.material.emissiveMap);
     });
+    const current=()=>!contextLost && version===shaderVersion;
+    const gl=engine.getContext(),known=engine.info.programs.length;
+    // Most of these programs went to the driver before the furniture existed. Wait for it to
+    // finish without asking: a busy driver holds up whatever is sent next, textures above all.
+    const compiled=engine.compileAsync(opening,camera,scene);
+    const late=engine.info.programs.length-known;
+    desk.settle();
+    performance.mark('desk-programs',{detail:{late,spare:known+late-engine.info.programs.length}});
+    await compiled;
+    await driverIdle(gl);
+    // On a slow connection the programs can be ready before the pictures. Allow them a moment
+    // so the room does not open with bare walls. A picture that failed never arrives.
+    const arriving=texture=>texture && !texture.image, patience=performance.now()+1200;
+    while(current() && performance.now()<patience && [...textures].some(arriving))
+      await new Promise(resolve=>setTimeout(resolve,40));
+    // Split texture uploads across tasks so the opening frame doesn't do them all at once.
     let start=performance.now();
     for(const texture of textures){
-      if(contextLost || version!==shaderVersion)return;
+      if(!current())return;
       if(!texture || !(texture.isCanvasTexture || texture.isDataTexture || texture.image?.naturalWidth))continue;
       engine.initTexture(texture);
       if(performance.now()-start>5){
         await new Promise(resolve=>setTimeout(resolve,0));start=performance.now();
       }
     }
-    if(!contextLost && version===shaderVersion)await engine.compileAsync(opening,camera,scene);
+    if(current())await driverIdle(gl);
   }
   function paint(time) {
     frame=0;
@@ -356,7 +380,7 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
     // A paper dialog keeps the last canvas frame as its backdrop.
     if(paperDialogOpen())return;
     if(opened && !stage.classList.contains('is-rendered'))return;
-    if(!layout() || (!performanceMode && !software && !atlasReady))return;
+    if(!layout() || (!performanceMode && !software && !desk.atlasReady))return;
     dirty=false;
 
     const elapsed=Math.max(.001,(time-lastTime)/1000);lastTime=time;
@@ -486,12 +510,12 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
     model.outdoors.visible=viewFrustum.intersectsBox(model.windowBounds);
     if(!shadersReady){
       const version=shaderVersion;
-      // Upload first. Some laptop drivers block texture uploads behind queued shader compilation.
       const job=prepareOpeningFrame(version);
       shaderJob=job;
       job.then(()=>{
         if(shaderJob!==job)return;
         shaderJob=null;shadersReady=version===shaderVersion;redraw();
+        if(shadersReady)prepareLater();
       },error=>{
         if(shaderJob!==job)return;
         shaderJob=null;
@@ -738,11 +762,11 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
     contextLost=false;shaderJob=null;
     invalidateShaders();engine.shadowMap.needsUpdate=true;redraw();
   });
-  configureLighting();
+  desk.lit=redraw;
   redraw();
   return enabled=>{
     performanceMode=enabled;
-    configureLighting();
+    desk.light(enabled);
     if(!software)invalidateShaders();
     clearTimeout(ambientTimer);ambientTimer=0;
     clearTimeout(clockTimer);clockTimer=0;

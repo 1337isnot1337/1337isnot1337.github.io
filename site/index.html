@@ -3,17 +3,67 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <script type="application/json" id="desk-modules">[
+      "/vendor/three/three.core.min.js",
+      "/vendor/three/three.module.min.js",
+      "/desk-stage.js?v=1",
+      "/desk-lighting.js?v=2",
+      "/desk-surfaces.js?v=1",
+      "/furniture.js?v=80",
+      "/desk-model.js?v=60",
+      "/desk-botany.js?v=1",
+      "/desk-lamp.js?v=1",
+      "/desk-scope.js?v=1",
+      "/model-plane.js?v=2",
+      "/desk-batch.js?v=1",
+      "/desk-room.js?v=31",
+      "/room-objects.js?v=13",
+      "/room-print.js?v=2",
+      "/room-furnishings.js?v=4",
+      "/room-shell.js?v=18",
+      "/room-window-view.js?v=8",
+      "/room-posters.js?v=3",
+      "/shelf-clock.js?v=1",
+      "/desk-finishes.js?v=1",
+      "/desk-poster-batch.js?v=1",
+      "/desk-box.js?v=2",
+      "/vendor/three/RoundedBoxGeometry.js",
+      "/desk-inspect.js?v=22",
+      "/desk-arrows.js?v=1",
+      "/shelf-inspection.js?v=3",
+      "/shelf-gems.js?v=2",
+      "/desk-pointer.js?v=27",
+      "/desk-life.js?v=19",
+      "/desk-pencils.js?v=1",
+      "/desk-view.js?v=14",
+      "/desk-drawer.js?v=1",
+      "/room-actions.js?v=3"
+    ]</script>
     <script>
       (() => {
         const shelfView = /^\/boring(?:\/|$)/.test(location.pathname) || /^(#projects|#flyover|#cpu|#schedule|#conjectures|#factoring|#conway)$/.test(location.hash);
         document.documentElement.dataset.view = shelfView ? "shelf" : "desk";
         if (window.HTMLDialogElement && typeof HTMLDialogElement.prototype.showModal === "function")
           document.documentElement.classList.add("project-reader");
-        if (shelfView) {
-          const headline = document.createElement("link");
-          headline.rel = "preload"; headline.as = "font"; headline.type = "font/woff2"; headline.crossOrigin = "anonymous";
-          headline.href = "/assets/fonts/bricolage.woff2";
-          document.head.append(headline);
+        const fetchEarly = (rel, href, as, priority) => {
+          const link = document.createElement("link");
+          link.rel = rel; link.href = href;
+          if (as) { link.as = as; link.crossOrigin = "anonymous"; }
+          if (as === "font") link.type = "font/woff2";
+          if (priority) link.fetchPriority = priority;
+          document.head.append(link);
+        };
+        if (shelfView) fetchEarly("preload", "/assets/fonts/bricolage.woff2", "font");
+        else if (location.pathname === "/" && !location.hash) {
+          // The desk opens by itself at this address. Fetch its modules with the page, not after
+          // it, unless the visitor is saving data and has not asked for the 3D desk.
+          const connection = navigator.connection || {};
+          if (connection.saveData || /^(slow-)?2g$/.test(connection.effectiveType) || matchMedia("(prefers-reduced-data: reduce)").matches) return;
+          for (const href of JSON.parse(document.getElementById("desk-modules").textContent)) fetchEarly("modulepreload", href);
+          // Every lit shader waits for the room's reflections, except in performance mode.
+          let reflections = true;
+          try { reflections = localStorage.getItem("desk-performance-mode") !== "on"; } catch (error) {}
+          if (reflections) fetchEarly("preload", "/assets/furniture/workshop-light.webp", "image", "high");
         }
       })();
     </script>
@@ -75,7 +125,7 @@
     "></script>
     <script defer src="/rook-graph.js?v=3"></script>
     <link rel="stylesheet" href="/studio.css?v=33" />
-    <script defer src="/studio.js?v=80" onerror="if (!location.pathname.startsWith('/boring')) delete document.documentElement.dataset.view"></script>
+    <script defer src="/studio.js?v=81" onerror="if (!location.pathname.startsWith('/boring')) delete document.documentElement.dataset.view"></script>
     <script defer src="/paper-turn.js?v=5"></script>
     <script defer src="/desk-keepsakes.js?v=11"></script>
     <script defer src="/internship-card.js?v=1"></script>
