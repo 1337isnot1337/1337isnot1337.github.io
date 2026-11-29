@@ -754,6 +754,22 @@ async function enterDeskRoom(page) {
     await accelerated.getByRole('dialog',{name:'The windowsill cutting'}).waitFor();
     await accelerated.keyboard.press('Escape');
     await accelerated.waitForFunction(()=>!document.querySelector('.object-view').open);
+    // Motion draws fewer pixels without resizing the canvas: a resize stalls a frame.
+    const deskCanvas=accelerated.locator('.furniture-canvas');
+    const resting=await deskCanvas.evaluate(el=>{
+      globalThis.__canvasSizes=new Set();
+      for(const key of ['width','height']){
+        const own=Object.getOwnPropertyDescriptor(HTMLCanvasElement.prototype,key);
+        Object.defineProperty(el,key,{get(){return own.get.call(this);},set(v){globalThis.__canvasSizes.add(key+'='+v);own.set.call(this,v);},configurable:true});
+      }
+      return el.width+'x'+el.height;
+    });
+    await accelerated.mouse.move(720,560);await accelerated.mouse.down();
+    for(let i=1;i<=24;i++)await accelerated.mouse.move(720-i*8,560);
+    await accelerated.mouse.up();
+    await accelerated.waitForTimeout(400);
+    assert.deepEqual(await accelerated.evaluate(()=>[...globalThis.__canvasSizes]),[],'turning the view keeps the canvas size');
+    assert.equal(await deskCanvas.evaluate(el=>el.width+'x'+el.height),resting);
   }
   assert.deepEqual(acceleratedErrors,[]);
   await accelerated.close();

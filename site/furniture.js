@@ -60,11 +60,62 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
     lastMovement=time;clearTimeout(settleTimer);settleTimer=0;
     sampling.frame(time);setResolution(true);
   }
+  // A moving frame draws fewer pixels. Resizing the canvas for it would reallocate the drawing
+  // buffer, and stall a frame, whenever motion starts, adapts or settles. So the canvas keeps
+  // its resting size; a moving frame is drawn into its corner and enlarged pixel for pixel.
+  let motionScale=1;
   function setResolution(moving=movingPixels){
     movingPixels=moving;
-    const ratio=deskPixelRatio({width:viewWidth,height:viewHeight,software,performanceMode,coarsePointer,
-      grid:pixelGrid.matches,moving,scale:sampling.scale});
+    const view={width:viewWidth,height:viewHeight,software,performanceMode,coarsePointer,grid:pixelGrid.matches};
+    const ratio=deskPixelRatio(view);
     if(engine.getPixelRatio()!==ratio)engine.setPixelRatio(ratio);
+    motionScale=moving?Math.min(1,deskPixelRatio({...view,moving,scale:sampling.scale})/ratio):1;
+  }
+  const fullFrame=new T.Vector2(),copies=new Map();
+  let enlarger=null;
+  function makeEnlarger(){
+    const material=new T.ShaderMaterial({
+      uniforms:{frame:{value:null}},
+      vertexShader:'varying vec2 vFrame;void main(){vFrame=uv;gl_Position=vec4(position.xy,0.,1.);}',
+      // The copied pixels are already toned and encoded for the screen.
+      fragmentShader:'uniform sampler2D frame;varying vec2 vFrame;void main(){gl_FragColor=texture2D(frame,vFrame);}',
+      depthTest:false,depthWrite:false,
+    });
+    const quad=new T.Mesh(new T.PlaneGeometry(2,2),material);quad.frustumCulled=false;
+    const view=new T.Scene();view.add(quad);
+    return {material,view,camera:new T.OrthographicCamera(-1,1,1,-1,0,1)};
+  }
+  // One copy per moving size: the sampler steps through only a few.
+  function frameCopy(width,height){
+    const key=width+'x'+height;
+    let texture=copies.get(key);
+    if(!texture){
+      texture=new T.FramebufferTexture(width,height);
+      // The canvas has no alpha channel, and a copy can only keep channels its source has.
+      texture.format=T.RGBFormat;texture.internalFormat='RGB8';
+      texture.minFilter=texture.magFilter=T.NearestFilter;
+      copies.set(key,texture);
+    }
+    return texture;
+  }
+  function renderRoom(){
+    if(motionScale>=1){engine.render(scene,camera);return;}
+    enlarger??=makeEnlarger();
+    engine.getDrawingBufferSize(fullFrame);
+    const ratio=engine.getPixelRatio();
+    const width=Math.max(1,Math.round(fullFrame.x*motionScale)),height=Math.max(1,Math.round(fullFrame.y*motionScale));
+    if(copies.size>8){for(const texture of copies.values())texture.dispose();copies.clear();}
+    // The renderer rounds this viewport but floors it after a shadow pass; a quarter pixel over agrees with both.
+    engine.setViewport(0,0,(width+.25)/ratio,(height+.25)/ratio);
+    engine.render(scene,camera);
+    const texture=frameCopy(width,height);
+    engine.copyFramebufferToTexture(texture);
+    enlarger.material.uniforms.frame.value=texture;
+    engine.setViewport(0,0,viewWidth,viewHeight);
+    // The enlarged picture covers every pixel, so nothing needs clearing first.
+    const clear=engine.autoClear;engine.autoClear=false;
+    try{engine.render(enlarger.view,enlarger.camera);}
+    finally{engine.autoClear=clear;}
   }
   const viewFrustum=new T.Frustum(),projectionView=new T.Matrix4();
   let shaderJob=null, shadersReady=false, shaderVersion=0;
@@ -159,6 +210,8 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
     later.replace([
       // First what a look around the room needs, then what lifting an object needs.
       ...compile(room,scene),
+      // The pass that enlarges a moving frame.
+      ()=>{enlarger??=makeEnlarger();engine.compile(enlarger.view,enlarger.camera);return true;},
       ...Array.from(textures,texture=>()=>{
         if(texture.isCanvasTexture || texture.isDataTexture || texture.image?.naturalWidth)engine.initTexture(texture);
         return false;
@@ -529,7 +582,7 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
     }
     if(resolutionDirty){setResolution();resolutionDirty=false;}
     trackMotion(time,Boolean(posture.move||drawerMotion.moving||stage.classList.contains('looking-around')));
-    engine.render(scene,camera);projectTargets();
+    renderRoom();projectTargets();
     if(!performanceMode&&!opened){
       for(const id of model.roomClocks.keys()){
         if(!links.get(id).hidden){scheduleClock();break;}
