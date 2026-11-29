@@ -43,7 +43,7 @@
     history.replaceState(history.state, "", modeAddress("shelf")+fragment);
   }
   const qualityButton=overview.querySelector('.desk-performance');
-  let performanceMode=false, setPerformanceMode;
+  let performanceMode=false, setPerformanceMode, qualityNamed;
   try{performanceMode=localStorage.getItem('desk-performance-mode')==='on';}catch{}
   qualityButton.setAttribute('aria-pressed',String(performanceMode));
   qualityButton.addEventListener('click',()=>{
@@ -51,6 +51,10 @@
     qualityButton.setAttribute('aria-pressed',String(performanceMode));
     try{localStorage.setItem('desk-performance-mode',performanceMode?'on':'off');}catch{}
     setPerformanceMode?.(performanceMode);
+    // The switch shows no words at rest. Name it for a moment after use, for a touch that cannot hover.
+    qualityButton.dataset.named='';
+    clearTimeout(qualityNamed);
+    qualityNamed=setTimeout(()=>delete qualityButton.dataset.named,2200);
   });
   function showGraphicsFallback(message) {
     qualityButton.hidden=true;

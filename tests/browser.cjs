@@ -93,19 +93,45 @@ async function enterDeskRoom(page) {
      assert.equal(await page.locator('.desk-load-progress').getAttribute('value'),'5');
      assert.equal(await page.locator('.desk-load-progress').isVisible(),false);
      const paper=page.getByRole('dialog',{name:'Scratch paper',exact:true});
-     await page.getByRole('button',{name:'Scratch paper',exact:true}).press('Enter');
+     const sheet=page.locator('[data-object="blotter"]');
+     assert.equal(await page.locator('.desk-corner-tools button').count(),1,'the sheet on the desk is the only way to the scratch paper');
+     await sheet.press('Enter');
      await paper.getByRole('button',{name:'Stamp a doodle'}).click();
      await paper.getByRole('button',{name:'Put back'}).click();
      const quality=page.getByRole('button',{name:'Performance mode',exact:true});
+     const qualityName=quality.locator('.desk-tool-label');
      const canvas=page.locator('.furniture-canvas');
      const normalWidth=await canvas.evaluate(el=>el.width);
+     // The switch is a wordless outline until it is pointed at, focused from the keyboard or used.
+     // The pointer rests mid-desk meanwhile: near an edge it would turn the view.
+     await page.mouse.move(width/2,height/2);
+     await page.evaluate(()=>document.activeElement.blur());
+     assert.equal(await qualityName.isVisible(),false,'the performance switch shows no words at rest');
+     assert.equal(await quality.getAttribute('title'),null,'no native tooltip doubles the label');
+     assert.deepEqual(await quality.evaluate(el=>{const r=el.getBoundingClientRect();return [r.width,r.height];}),[44,44]);
+     const qualityState=()=>qualityName.evaluate(el=>getComputedStyle(el.querySelector('b'),'::after').content);
+     const boltFill=()=>quality.evaluate(el=>getComputedStyle(el.querySelector('path')).fill);
+     await quality.hover();
+     await qualityName.waitFor();
+     assert.deepEqual(await qualityName.evaluate(el=>[...el.children].map(part=>part.textContent)),
+       ['Performance mode','Reduce 3D resolution, shadows and decoration']);
+     assert.equal(await qualityState(),'" · off"');
+     assert.equal(await boltFill(),'none','the bolt is an outline while the mode is off');
+     await page.mouse.move(width/2,height/2);
+     await qualityName.waitFor({state:'hidden'});
      assert.equal(await quality.getAttribute('aria-pressed'),'false');
      await quality.press('Space');
      assert.equal(await quality.getAttribute('aria-pressed'),'true');
+     assert.equal(await qualityName.isVisible(),true,'using the switch names it');
+     assert.equal(await qualityState(),'" · on"');
+     assert.notEqual(await boltFill(),'none','the bolt fills in while the mode is on');
+     await page.waitForFunction(()=>!document.querySelector('.desk-performance').hasAttribute('data-named'));
+     assert.equal(await qualityName.isVisible(),true,'keyboard focus keeps the switch named');
+     await quality.evaluate(el=>el.blur());
+     await qualityName.waitFor({state:'hidden'});
      await page.waitForFunction(width=>document.querySelector('.furniture-canvas').width<width,normalWidth);
-     const sheet=page.locator('[data-object="blotter"]');
      await sheet.click();
-     assert.equal(await paper.locator('.sketch-paper image').count(),1,'clicking the sheet opens the same drawing in WebGL');
+     assert.equal(await paper.locator('.sketch-paper image').count(),1,'the sheet keeps its drawing between visits');
      await paper.getByRole('button',{name:'Undo'}).click();
      await paper.getByRole('button',{name:'Put back'}).click();
      await sheet.click();
@@ -645,9 +671,8 @@ async function enterDeskRoom(page) {
   releaseStudio();await rendererRequested;
   assert.equal(await cold.getByRole('button',{name:'Illustrated desk',exact:true}).count(),0);
   assert.equal(await cold.locator('.desk-start-3d').isVisible(),false,'a saved illustrated desk preference cannot prevent automatic WebGL startup');
-  await cold.getByRole('button',{name:'Scratch paper',exact:true}).tap();
-  await cold.locator('.pickup .put-down').tap();
   assert.equal(await progress.getAttribute('value'),'2');
+  assert.equal(await cold.getByRole('button',{name:'Performance mode',exact:true}).locator('.desk-tool-label').isVisible(),false,'the performance switch is wordless while the desk opens');
   for(const [width,height] of [[1280,960],[390,844],[844,390]]){
     await cold.setViewportSize({width,height});
     assert.deepEqual(await cold.locator('.desk-objects a:visible').evaluateAll(links=>links.map(link=>link.dataset.object)),
@@ -682,8 +707,7 @@ async function enterDeskRoom(page) {
   await saver.goto(base);
   await saver.locator('.desk-start-3d').waitFor();
   assert.equal(await saver.locator('.desk-load-status').isVisible(),false);
-  await saver.getByRole('button',{name:'Scratch paper',exact:true}).tap();
-  await saver.getByRole('dialog',{name:'Scratch paper'}).getByRole('button',{name:'Put back'}).tap();
+  assert.equal(await saver.locator('.desk-corner-tools button:visible').count(),0,'the data-saving desk has no corner controls');
   await saver.locator('.object-file').tap();
   await saver.locator('#catalogue:visible').waitFor();
   await saver.locator('.back-to-desk').tap();

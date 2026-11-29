@@ -74,8 +74,8 @@
       else restoreReading();
     "></script>
     <script defer src="/rook-graph.js?v=3"></script>
-    <link rel="stylesheet" href="/studio.css?v=33" />
-    <script defer src="/studio.js?v=81" onerror="if (!location.pathname.startsWith('/boring')) delete document.documentElement.dataset.view"></script>
+    <link rel="stylesheet" href="/studio.css?v=34" />
+    <script defer src="/studio.js?v=82" onerror="if (!location.pathname.startsWith('/boring')) delete document.documentElement.dataset.view"></script>
     <script defer src="/paper-turn.js?v=5"></script>
     <script defer src="/desk-keepsakes.js?v=11"></script>
     <script defer src="/internship-card.js?v=1"></script>
@@ -119,8 +119,10 @@
 
           <h1 id="studio-title" class="visually-hidden" tabindex="-1">Cinna Davis — software, mathematics and research</h1>
           <div class="desk-corner-tools">
-            <button class="desk-performance" type="button" aria-pressed="false" title="Reduce 3D resolution, shadows and decoration" hidden>Performance mode</button>
-            <button class="desk-paper-shortcut" type="button" data-object="scratch-paper" data-keepsake aria-haspopup="dialog" hidden>Scratch paper</button>
+            <button class="desk-performance" type="button" aria-label="Performance mode" aria-describedby="desk-performance-note" aria-pressed="false" hidden>
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.5 2.5 5 13.5h6.2L10 21.5l9-11h-6.2z"/></svg>
+              <span class="desk-tool-label"><b>Performance mode</b><span id="desk-performance-note">Reduce 3D resolution, shadows and decoration</span></span>
+            </button>
           </div>
           <div class="desktop-picture is-loading">
             <button type="button" class="desk-start-3d" hidden>Explore in 3D</button>
