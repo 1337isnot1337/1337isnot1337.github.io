@@ -42,8 +42,8 @@ function save(page, title, description, content, kind, parts) {
   <meta name="twitter:image" content="${socialImage}">
   <meta name="twitter:image:alt" content="Project shelf, with a selection of illustrated project prints.">
   <link rel="icon" href="/favicon.ico">
-  <link rel="stylesheet" href="/shelf.css?v=28">
-  <link rel="stylesheet" href="/projects/project-pages.css?v=2">
+  <link rel="stylesheet" href="/shelf.css?v=29">
+  <link rel="stylesheet" href="/projects/project-pages.css?v=4">
   <script type="application/ld+json">${JSON.stringify(data).replace(/</g, '\\u003c')}</script>
 </head>
 <body>
@@ -53,6 +53,7 @@ function save(page, title, description, content, kind, parts) {
     <header class="collection-intro"><h1>${escape(title)}</h1><p class="lead">${escape(description)}</p></header>
     ${content}
   </main>
+  <footer class="project-footer"><div class="page-width"><p>Cinna Davis · Software, mathematics &amp; research</p><nav aria-label="Elsewhere"><a href="https://github.com/1337isnot1337">GitHub</a><a href="https://x.com/1337isnot1337">X</a><a href="/">Project shelf</a></nav></div></footer>
 </body>
 </html>
 `);

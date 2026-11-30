@@ -47,6 +47,10 @@
   --hair: #bdabba;
   --mono: "IBM Plex Mono", monospace;
   --headline: "Bricolage Grotesque", sans-serif;
+  /* Bricolage tightens itself as it grows, so headings only need a little help. */
+  --track-display: -0.024em;
+  --track-headline: -0.02em;
+  --track-title: -0.014em;
 }
 * {
   box-sizing: border-box;
@@ -152,7 +156,7 @@ strong {
 }
 .byline {
   font: 650 22px/1 var(--headline);
-  letter-spacing: -0.045em;
+  letter-spacing: var(--track-title);
 }
 .shop {
   position: relative;
@@ -171,8 +175,8 @@ strong {
   z-index: 3;
 }
 h1 {
-  font: 680 clamp(32px, 3.3vw, 49px)/1.04 var(--headline);
-  letter-spacing: -0.055em;
+  font: 660 clamp(32px, 3.3vw, 49px)/1.06 var(--headline);
+  letter-spacing: var(--track-headline);
 }
 .shelf-heading p,
 .favorites p {
@@ -351,9 +355,9 @@ h1 {
 }
 .print-foot strong {
   display: block;
-  font-size: clamp(20px, 2.2vw, 32px);
-  font-weight: 690;
-  letter-spacing: -0.055em;
+  font-size: clamp(19px, 1.95vw, 29px);
+  font-weight: 680;
+  letter-spacing: var(--track-headline);
   line-height: 1.12;
   margin-top: 4px;
 }
@@ -436,7 +440,7 @@ h1 {
 .personal h2,
 .footer-inner h2 {
   font: 650 clamp(24px, 2.25vw, 34px)/1.1 var(--headline);
-  letter-spacing: -0.048em;
+  letter-spacing: var(--track-headline);
 }
 .intro p,
 .favorites p {
@@ -531,10 +535,11 @@ h1 {
 }
 .detail h2 {
   font-size: clamp(25px, 3vw, 39px);
-  letter-spacing: -0.033em;
+  letter-spacing: var(--track-headline);
   line-height: 1.1;
 }
 .open-project {
+  --reader-bar: 60px;
   padding: 0;
   width: min(790px, 92vw);
   max-height: 90dvh;
@@ -550,6 +555,7 @@ h1 {
 }
 .modal-top {
   justify-content: flex-end;
+  min-height: var(--reader-bar);
   padding: 10px 16px;
   border-bottom: 1px solid var(--hair);
   background: #f4e9f0;
@@ -567,14 +573,20 @@ h1 {
   grid-template-columns: 28% 1fr;
   align-items: start;
 }
+/* The print stays beside its notes. It fills the visible sheet, cropped around its subject, and
+   holds still while the text scrolls past. */
 #detail-slot > .detail-art {
+  position: sticky;
+  top: var(--reader-bar);
   width: 100%;
-  height: 100%;
-  max-height: 510px;
+  height: min(100%, 90dvh - var(--reader-bar) - 2px);
   object-fit: cover;
-  min-height: 100%;
   border-right: 1px solid #b79ea14d;
 }
+#detail-slot > .detail-art[src*="flyover"] { object-position: 94% 50%; }
+#detail-slot > .detail-art[src*="conjectures"] { object-position: 13% 50%; }
+#detail-slot > .detail-art[src*="factoring"] { object-position: 3% 50%; }
+#detail-slot > .detail-art[src*="cpu-switch"] { object-position: 10% 50%; }
 #detail-slot > .detail {
   padding: clamp(20px, 3vw, 33px);
 }
@@ -765,6 +777,25 @@ body.modal-open {
   clip-path: inset(50%);
   overflow: hidden;
   white-space: nowrap;
+}
+
+/* The citation note that the build adds to each published page: one quiet line until it is opened. */
+details[data-citation-note] {
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.65;
+}
+details[data-citation-note] > summary {
+  width: fit-content;
+  padding: 8px 0;
+  font-size: 13px;
+}
+details[data-citation-note] > p {
+  max-width: 70ch;
+  margin: 4px 0 10px;
+}
+details[data-citation-note] a {
+  color: var(--ink);
 }
 
 /* The light on the shelf takes its color from the paper in the middle. */
@@ -1049,7 +1080,7 @@ body.modal-open {
 }
 .catalogue h2 {
   font: 650 clamp(26px, 2.55vw, 38px)/1.1 var(--headline);
-  letter-spacing: -0.047em;
+  letter-spacing: var(--track-headline);
 }
 .catalogue-search input {
   max-width: 100%;
@@ -1107,7 +1138,7 @@ body.modal-open {
 .catalogue-list strong {
   display: block;
   font: 650 18px/1.2 var(--headline);
-  letter-spacing: -0.025em;
+  letter-spacing: var(--track-title);
 }
 .catalogue-list a:hover strong,
 .catalogue-list a:focus-visible strong {
@@ -1419,13 +1450,13 @@ html {
 @media print{.research-bound{background:transparent;break-inside:avoid}}
 
 .detail-heading .project-site,.modal-top .project-site {
-  display:inline-flex; align-items:center; justify-content:center; gap:.85em; min-height:48px;
-  padding:10px 20px; border-radius:5px; background:#56364e; color:#fff8ed;
-  font:650 17px/1.25 var(--headline); text-decoration:none;
+  display:inline-flex; align-items:center; justify-content:center; gap:.7em; min-height:46px;
+  padding:10px 22px; border-radius:24px; background:var(--ink); color:#fffaf7;
+  font:630 16px/1.25 var(--headline); text-decoration:none; transition:background-color .16s;
 }
 .project-links { display:flex; flex-wrap:wrap; align-items:center; gap:6px 16px; margin-top:14px; }
 .project-source { display:inline-flex; align-items:center; min-height:44px; font-size:15px; }
-.project-site:is(:hover,:focus-visible) { background:#723e5e; text-decoration:underline; text-underline-offset:3px; }
+.project-site:is(:hover,:focus-visible) { background:#68425d; }
 #reader-site { display:none; }
 @media screen and (max-width:680px) {
   .open-project .detail-heading .project-site { display:none; }

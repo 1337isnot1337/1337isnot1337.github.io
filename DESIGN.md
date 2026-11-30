@@ -13,9 +13,9 @@ typography:
   headline:
     fontFamily: "Bricolage Grotesque, sans-serif"
     fontSize: "clamp(32px, 3.3vw, 49px)"
-    fontWeight: 680
-    lineHeight: 1.04
-    letterSpacing: "-0.055em"
+    fontWeight: 660
+    lineHeight: 1.06
+    letterSpacing: "-0.02em"
   section:
     fontFamily: "Bricolage Grotesque, sans-serif"
     fontSize: "clamp(24px, 2.25vw, 34px)"
@@ -58,7 +58,7 @@ Plum ink carries text and primary controls on warm ivory paper. Berry marks the 
 
 ## Typography
 
-Bricolage Grotesque sets headings, print titles and main actions. Its closely spaced letterforms keep even long project names compact. DM Sans sets prose and navigation. Its 100–1000 variable weights provide real semibold and bold rather than synthesized strokes; Latin-extended subsets for both body and headline type keep names such as Erdős in the correct face. IBM Plex Mono labels each print’s subject and displays the outputs of the mathematical and computing examples. The three WOFF2 families and their SIL Open Font Licenses live in `site/assets/fonts/`.
+Bricolage Grotesque sets headings, print titles and main actions. Its optical-size axis already draws the letters closer as they grow, so headings take only a slight negative tracking, in three steps set in `site/shelf.css`: `--track-display` for the largest lines, `--track-headline` for headings and `--track-title` for small titles. Tighter values make neighbouring letters touch. DM Sans sets prose and navigation. Its 100–1000 variable weights provide real semibold and bold rather than synthesized strokes; Latin-extended subsets for both body and headline type keep names such as Erdős in the correct face. IBM Plex Mono labels each print’s subject and displays the outputs of the mathematical and computing examples. The three WOFF2 families and their SIL Open Font Licenses live in `site/assets/fonts/`.
 
 ## Layout
 
@@ -70,18 +70,18 @@ A faint woven check sits behind the prints. The perspective, narrow paper edges 
 
 ## Shapes
 
-Each print has a small folded corner clipped into the paper. Hover deepens its shadow. On a mouse, the shelf glides toward an off-center print and slows as it reaches the middle. The main action and project index have pill outlines, and the two shelf arrows have round outlines. Controls gain a three-pixel violet focus ring with a three-pixel offset. The project dialog and its demonstration controls have small corner radii.
+Each print has a small folded corner clipped into the paper. Hover deepens its shadow. On a mouse, the shelf glides toward an off-center print and slows as it reaches the middle. The main action and project index have pill outlines, and the two shelf arrows have round outlines. Actions that lead somewhere or put something back are pills, including a reader’s project-site link. Controls that operate an experiment keep small corner radii. Controls gain a three-pixel violet focus ring with a three-pixel offset. The project dialog and its demonstration controls have small corner radii.
 
 ## Components
 
 - **Shelf.** The self-hosted Swiper 14.4.0 bundle adapts the Coverflow demonstration. Drag, swipe, arrows and keyboard navigation move between prints. Reduced-motion preferences set the transition duration to zero. The project index is an illustrated contents sheet: a miniature print, its title, and a short description of what visitors can try. The artwork and descriptions remain available without JavaScript. The MIT license ships with the vendor files. [Swiper Coverflow demo](https://swiperjs.com/demos#effect-coverflow)
-- **Project artwork.** The six generated illustrations in `site/assets/prints/` serve as print covers and dialog artwork. Captions are selectable HTML. The social preview, `site/assets/project-shelf.jpg`, shows the composed shelf.
+- **Project artwork.** The six generated illustrations in `site/assets/prints/` serve as print covers and dialog artwork. In a reader the print fills the visible height of the sheet beside the notes, cropped around its subject (the plane, the two rabbit cards, the cat at the abacus, the tram), and holds still while the text scrolls. The standalone Projects page crops each card the same way. Captions are selectable HTML. The social preview, `site/assets/project-shelf.jpg`, shows the composed shelf.
 - **Project files.** A painted card box sits above the searchable catalogue. Category tabs, a paged stack of cards and links to the work let readers move from a broad subject to a specific contribution.
 - **Experiments.** Each project hash opens its corresponding detail panel. Visitors can scrub the flyover spectrogram, deal the repeating War game from Solved conjectures, factor an integer, train a branch-table counter, encode a Hack instruction, open the schedule tool, or move a rook. Reader arrows turn between prints. Without the modal enhancement, the project links lead to inline articles.
 - **War trace.** Three hand-size traces are computed from the actual 90-turn deal. A keyboard-accessible scrubber inspects the full card order at each turn. Solid, dashed and dotted lines distinguish players without relying on color. The caption distinguishes matching hand sizes from a complete repeated state.
 - **Binary register.** An optional worksheet inside the CPU encoder lays out all sixteen bits, marks the fixed instruction bit, and highlights the address’s ones. Its place-value sum is computed from the same bits as the instruction output.
 - **Recording.** The DOPPLERGEIST panel pairs the spectrogram with its native audio player and a moving cursor. Both assets derive from Praveen Pathak’s credited flyover recording. [Dataset](https://doi.org/10.5281/zenodo.23424278) · [License](https://creativecommons.org/licenses/by/4.0/) · [Audio and figure notes](https://itsdavis.com/DOPPLERGEIST/site-media/livermore-r04-source.txt)
-- **Letters.** The three profile logos sit in the bottom-left corner. The Letters room lists their addresses in text. The two-sided illustrated postcard lives inside the desk drawer. Dragging the card turns it in three dimensions. The address uses the browser, operating system and local clock. Picking it up makes one in-memory lookup to ipapi.is for the approximate network city, region, country, operator and autonomous system number. If the service is blocked or rate-limited, the browser’s time zone supplies the address. The reverse lists up to five stops from this tab. The latest stop with artwork supplies the stamp. Saving the card exports its front and back together in a 1200 × 1600 PNG.
+- **Letters.** On the desk the three profile logos sit in the bottom-left corner. On the shelf, which is a page, they close the page beside a byline, and the mode switch sits in the header and scrolls away with it. Neither floats over the prints. The Letters room lists their addresses in text, beside its heading on a wide sheet. The two-sided illustrated postcard lives inside the desk drawer. Dragging the card turns it in three dimensions. The address uses the browser, operating system and local clock. Picking it up makes one in-memory lookup to ipapi.is for the approximate network city, region, country, operator and autonomous system number. If the service is blocked or rate-limited, the browser’s time zone supplies the address. The reverse lists up to five stops from this tab. The latest stop with artwork supplies the stamp. Saving the card exports its front and back together in a 1200 × 1600 PNG.
 
 ## Do's and Don'ts
 
@@ -196,3 +196,5 @@ The existing hand inspector pairs each starting rank with the rank now in that p
 The sound sheet has one recording-notes entry in its project header; the location-search disclosure is its next action, with the existing example page and pinned historical source kept inside. The bio no longer repeats the same DOPPLERGEIST/proof description already given in the workbench. Both engineering note rows span the catalogue when either opens, avoiding a blank half-row without changing DOM or keyboard order; the compact two-column index returns when both close. This refines the existing visual world rather than adding sections or changing factual claims.
 
 Each portfolio reader links directly to its live project page below the title, with a secondary GitHub source link. On phones the sticky reader toolbar holds the live-site action. The schedule map opens the runnable tool.
+
+The citation note that the release adds to each page is one quiet line until it is opened. It lines up with the page’s text column. On the shelf it sits above the closing byline, and under the desk it is a single centred line clear of the corner controls. The generated project pages close with the same footer as the written ones.

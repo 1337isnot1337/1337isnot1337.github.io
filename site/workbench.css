@@ -1,7 +1,7 @@
 /* A working spread beneath the illustrated shelf, using the same paper and ink. */
 .workbench{padding-block:76px 64px;scroll-margin-top:32px}
 .desk-heading{display:flex;justify-content:space-between;align-items:end;gap:32px;margin-bottom:32px}
-.desk-heading h2{font:650 clamp(34px,4.6vw,62px)/1.02 var(--headline);letter-spacing:-.035em;text-wrap:balance}
+.desk-heading h2{font:650 clamp(34px,4.6vw,62px)/1.02 var(--headline);letter-spacing:var(--track-headline);text-wrap:balance}
 .desk-heading p{max-width:35ch;color:var(--muted);font-size:16px;line-height:1.6}
 .desk-tabs{display:flex;gap:6px;padding-left:24px;position:relative;z-index:1}
 .desk-tabs[hidden]{display:none}
@@ -12,7 +12,7 @@
 .desk-sheet{display:grid;grid-template-columns:minmax(0,.82fr) minmax(0,1.18fr);grid-template-areas:"intro artifact" "copy artifact";grid-template-rows:auto 1fr;column-gap:44px;row-gap:0;align-items:start;padding:52px 44px;background:#f4e7d4;box-shadow:0 10px 26px #422c4110;min-height:455px;border-radius:3px;position:relative}
 .desk-sheet[hidden]{display:none}.workbench:not(.desk-ready) .desk-sheet+.desk-sheet{margin-top:28px}
 .desk-cards{background:#eee1e8}.desk-bits{background:#e2e9e1}
-.desk-intro h3{font:650 clamp(28px,3.15vw,45px)/1.07 var(--headline);letter-spacing:-.03em;margin:0 0 20px;text-wrap:balance}
+.desk-intro h3{font:650 clamp(28px,3.15vw,45px)/1.07 var(--headline);letter-spacing:var(--track-headline);margin:0 0 20px;text-wrap:balance}
 .desk-copy p{max-width:40ch;line-height:1.65;margin:0 0 20px}.desk-small{font-size:13px;line-height:1.55;color:var(--muted)}
 .desk-action{display:inline-flex;gap:18px;align-items:center;font-family:var(--headline);font-size:17px;font-weight:650;text-decoration-thickness:1px}
 .desk-action span{font-size:24px}.desk-source{display:block;font-size:12px;margin-top:14px;color:var(--muted)}
@@ -73,7 +73,7 @@
 .desk-map summary small{display:block;margin:7px 0 0 20px;font:12px/1.5 var(--mono);color:var(--muted)}
 .desk-map-body{padding-top:26px}
 .desk-map-body>p{max-width:76ch;line-height:1.65;margin:0 0 18px}
-.desk-map-body .desk-map-lede{font:600 26px/1.2 var(--headline);letter-spacing:-.02em}
+.desk-map-body .desk-map-lede{font:600 26px/1.2 var(--headline);letter-spacing:var(--track-title)}
 .desk-map figure{margin:24px 0 18px}
 .desk-map img{display:block;width:100%;height:auto;background:#fffbf6}
 .desk-map figcaption{max-width:90ch;margin-top:14px;font-size:13px;line-height:1.65}

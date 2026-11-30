@@ -80,6 +80,7 @@ async function enterDeskRoom(page) {
    assert.deepEqual(await social.evaluateAll(links=>links.map(a=>[a.getAttribute('aria-label'),a.textContent.trim()])),
      [['GitHub',''],['LinkedIn',''],['X','']]);
    assert.equal(await page.locator('svg use[href^="#brand-"]').count(),3);
+   assert.equal(await page.locator('.profile-byline').isVisible(),false,'the desk corner holds only the three profile icons');
    if(name==='desktop'){
     if(!await page.locator('.is-rendered').count()){
      const webgl = await page.evaluate(()=>{
@@ -189,6 +190,11 @@ async function enterDeskRoom(page) {
      assert.match(source,/\/assets\/prints\/shelf\//,'a narrow shelf selects the responsive print');
    }
    assert.equal(await page.locator('.desktop-picture').isVisible(),false);
+   // The shelf is a page: its switch and profile links are part of it and never float over the prints.
+   assert.equal(await page.locator('.mode-switch').evaluate(el=>getComputedStyle(el).position),'absolute');
+   assert.equal(await page.locator('.desk-profiles').evaluate(el=>getComputedStyle(el).position),'static');
+   assert.ok(await page.evaluate(()=>document.querySelector('.desk-profiles').getBoundingClientRect().top>=document.querySelector('.shop').getBoundingClientRect().bottom-1),
+     `${name}: the profile links follow the shelf`);
    await page.evaluate(() => Promise.all(["DM Sans", "Bricolage Grotesque"].map(family=>document.fonts.load("600 16px '"+family+"'", "Erdős"))));
    await page.evaluate(() => document.fonts.ready);
    assert.ok(await page.evaluate(()=>(()=>{const faces=[...document.fonts].filter(font=>font.family.includes('DM Sans'));return faces.length===2 && faces.every(font=>font.weight==='100 1000' && font.status==='loaded');})()), 'DM Sans uses real variable weights');

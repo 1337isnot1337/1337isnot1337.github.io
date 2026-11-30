@@ -7,7 +7,7 @@
     <meta name="description" content="Turn an IMSA PowerSchool schedule into five-day room lists, separated by semester. Your schedule stays in your browser, with nothing uploaded or saved." />
     <link rel="canonical" href="https://itsdavis.com/imsa-map/" />
     <link rel="icon" href="../assets/prints/favicon.png" />
-    <link rel="stylesheet" href="../shelf.css?v=28" />
+    <link rel="stylesheet" href="../shelf.css?v=29" />
     <style>
       body {
         background: var(--paper);
@@ -16,6 +16,7 @@
         margin: 40px auto;
       }
       h1 {
+        margin: 16px 0 22px;
         font-size: clamp(42px, 7vw, 78px);
         line-height: 1;
       }
@@ -32,10 +33,17 @@
         color: var(--ink);
       }
       button {
+        min-height: 44px;
         margin: 12px 0;
-        padding: 10px 22px;
-        background: var(--paper);
+        padding: 10px 24px;
+        background: var(--ink);
+        color: #fffaf7;
         border: 1px solid var(--ink);
+        border-radius: 24px;
+        font: 620 15px/1.15 var(--headline);
+      }
+      button:hover {
+        background: #68425d;
       }
       .schedule-results { margin-top: 32px; }
       .schedule-results > section { margin-bottom: 32px; }

@@ -1,6 +1,6 @@
 /* Static rendering of the schedule tool's public synthetic fixture. */
 .schedule-example { margin-block: 22px; padding: 18px; border: 1px solid #cfbdc7; border-radius: 3px; background: #f5ece3; }
-.schedule-example h3 { margin: 0 0 8px; font: 650 21px/1.25 var(--headline); letter-spacing: -.02em; }
+.schedule-example h3 { margin: 0 0 8px; font: 650 21px/1.25 var(--headline); letter-spacing: var(--track-title); }
 .schedule-example .schedule-example-scope { margin: 0 0 20px; font-size: 12px; color: var(--muted); }
 .schedule-example h4 { margin: 0 0 10px; font: 600 14px/1.5 var(--headline); }
 .schedule-example-input { padding-bottom: 18px; border-bottom: 1px solid #cbb8c2; }
