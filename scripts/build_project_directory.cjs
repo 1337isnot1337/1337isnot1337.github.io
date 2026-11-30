@@ -53,7 +53,7 @@ function save(page, title, description, content, kind, parts) {
     <header class="collection-intro"><h1>${escape(title)}</h1><p class="lead">${escape(description)}</p></header>
     ${content}
   </main>
-  <footer class="project-footer"><div class="page-width"><p>Cinna Davis · Software, mathematics &amp; research</p><nav aria-label="Elsewhere"><a href="https://github.com/1337isnot1337">GitHub</a><a href="https://x.com/1337isnot1337">X</a><a href="/">Project shelf</a></nav></div></footer>
+  <footer class="project-footer"><div class="page-width"><p>Cinna Davis · Software, mathematics &amp; research</p><nav aria-label="Elsewhere"><a href="https://github.com/1337isnot1337">GitHub</a><a href="https://x.com/1337isnot1337">X</a><a href="/boring/">Project shelf</a></nav></div></footer>
 </body>
 </html>
 `);

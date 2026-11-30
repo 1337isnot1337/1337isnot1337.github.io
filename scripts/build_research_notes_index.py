@@ -155,7 +155,7 @@ def render(entries: list[dict]) -> str:
     <div class="related-links"><a href="/solved-conjectures/">Results and proofs</a><a href="/solved-conjectures/docs/lean-status/">Lean verification status</a><a href="/projects/">All projects</a></div>
   </section>
 </main>
-<footer class="project-footer"><div class="page-width"><p>Cinna Davis · Software, mathematics &amp; research</p><nav aria-label="Elsewhere"><a href="https://github.com/1337isnot1337/solved-conjectures">Research repository</a><a href="/">Project shelf</a></nav></div></footer>
+<footer class="project-footer"><div class="page-width"><p>Cinna Davis · Software, mathematics &amp; research</p><nav aria-label="Elsewhere"><a href="https://github.com/1337isnot1337/solved-conjectures">Research repository</a><a href="/boring/">Project shelf</a></nav></div></footer>
 </body>
 </html>
 """
