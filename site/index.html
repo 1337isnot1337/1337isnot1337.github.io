@@ -48,7 +48,7 @@
     <link rel="stylesheet" href="/notebook.css?v=5" />
     <link rel="stylesheet" href="/numberline.css?v=1" />
     <script defer src="/numberline.js?v=3"></script>
-    <script defer src="/workbench.js?v=9"></script>
+    <script defer src="/workbench.js?v=10"></script>
     <link rel="stylesheet" href="/cpu-trace.css?v=1" />
     <link rel="stylesheet" href="/firmware-note.css?v=2" />
     <link rel="stylesheet" href="/rook-graph.css?v=1" />
@@ -56,7 +56,7 @@
     <link rel="stylesheet" href="/schedule-example.css?v=2" />
     <link rel="stylesheet" href="/incident-note.css?v=3" />
     <script defer src="/cpu-trace.js?v=3"></script>
-    <script defer src="/shelf.js?v=43" onerror="
+    <script defer src="/shelf.js?v=44" onerror="
       const restoreReading = () => {
         document.documentElement.classList.add('script-unavailable');
         document.querySelector('.shelf-heading p').textContent = 'The interactive shelf could not load. You can still read the project notes below.';
@@ -72,7 +72,7 @@
     <link rel="stylesheet" href="/studio.css?v=35" />
     <script defer src="/studio.js?v=83" onerror="if (!location.pathname.startsWith('/boring')) delete document.documentElement.dataset.view"></script>
     <script defer src="/paper-turn.js?v=5"></script>
-    <script defer src="/desk-keepsakes.js?v=11"></script>
+    <script defer src="/desk-keepsakes.js?v=12"></script>
     <script defer src="/internship-card.js?v=1"></script>
     <script defer src="/paper-dismiss.js?v=2"></script>
     <script defer src="/desk-paper-extras.js?v=14"></script>
@@ -289,7 +289,7 @@
         <p>This search compared the recording with nearby flight tracks in a constrained region and time window. It did not establish a location: 187 track evaluations exceeded the supported trajectory model, leaving the search incomplete.</p>
         <figure>
           <div id="desk-map-image"></div>
-          <template id="desk-map-template"><img src="/assets/livermore-automatic-mp3.webp" srcset="/assets/livermore-automatic-mp3-960.webp 960w, /assets/livermore-automatic-mp3.webp 2610w" sizes="(max-width: 680px) 90vw, 1000px" width="2610" height="1278" alt="Measured spectrogram and fitted aircraft curve beside an aerial map of candidate microphone positions. A star marks the highest fit score, a diamond an alternative, and a circle the inferred reference. The map includes its fit-score legend and USGS / USDA NAIP imagery credit." /></template>
+          <template id="desk-map-template"><img data-src="/assets/livermore-automatic-mp3.webp" data-srcset="/assets/livermore-automatic-mp3-960.webp 960w, /assets/livermore-automatic-mp3.webp 2610w" sizes="(max-width: 680px) 90vw, 1000px" width="2610" height="1278" alt="Measured spectrogram and fitted aircraft curve beside an aerial map of candidate microphone positions. A star marks the highest fit score, a diamond an alternative, and a circle the inferred reference. The map includes its fit-score legend and USGS / USDA NAIP imagery credit." /></template>
           <p id="desk-map-error" role="status" hidden>The figure could not load. Use the full-size figure or the source notes below.</p>
           <figcaption>Colors show fit scores, not probabilities. The star is the highest score; the circle is an inferred reference, not surveyed truth. This cropped map does not show every searched point.</figcaption>
         </figure>
@@ -1454,19 +1454,19 @@
     </template>
     <template id="back-robot-photo">
       <small>Titan Robotics · 2025</small>
-      <img class="contact-strip" src="/assets/studio/reefscape-build.webp" width="750" height="270" alt="Three build-table photos showing the belly pan, wiring and motor controllers." />
+      <img class="contact-strip" data-src="/assets/studio/reefscape-build.webp" width="750" height="270" alt="Three build-table photos showing the belly pan, wiring and motor controllers." />
       <p>Before the bumpers went on.</p>
       <small>Build table · February 4</small>
     </template>
     <template id="back-flyover-print">
       <small>DOPPLERGEIST · Livermore</small>
-      <figure><img src="/assets/studio/flyover-wave.svg" width="314" height="105" alt="Waveform of the 85-second excerpt. The largest peak comes just after one minute." /><figcaption><span>0:00</span><span>1:25</span></figcaption></figure>
+      <figure><img data-src="/assets/studio/flyover-wave.svg" width="314" height="105" alt="Waveform of the 85-second excerpt. The largest peak comes just after one minute." /><figcaption><span>0:00</span><span>1:25</span></figcaption></figure>
       <p>One plane passing a microphone.</p>
       <small>Recording by Praveen Pathak · CC BY 4.0</small>
     </template>
     <template id="back-conway-print">
       <small>Conway’s 99-graph</small>
-      <img class="neighbor-sketch" src="/assets/studio/conway-neighbors.svg" width="190" height="174" alt="Fourteen neighbors paired around one vertex, forming seven triangles." />
+      <img class="neighbor-sketch" data-src="/assets/studio/conway-neighbors.svg" width="190" height="174" alt="Fourteen neighbors paired around one vertex, forming seven triangles." />
       <p>Pick any vertex. Its fourteen neighbors have to pair off.</p>
       <small>Seven triangles through a point</small>
     </template>

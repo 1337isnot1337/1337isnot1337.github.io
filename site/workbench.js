@@ -37,15 +37,18 @@
     desk.scrollIntoView({block:'start',behavior:window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches !== false?'instant':'smooth'});
   });
 
-  // Template contents have no active image request until the disclosure opens.
+  // The figure is requested only when the disclosure opens. Its template holds the addresses as
+  // data, because a parser that reads ahead (Firefox's) fetches an image's src even inside a template.
   const map=desk.querySelector('#desk-map');
   map.addEventListener('toggle',()=>{
     const holder=desk.querySelector('#desk-map-image');
     if(!map.open || holder.childElementCount) return;
     const fragment=desk.querySelector('#desk-map-template').content.cloneNode(true);
-    fragment.querySelector('img').addEventListener('error',()=>{
+    const figure=fragment.querySelector('img');
+    figure.addEventListener('error',()=>{
       desk.querySelector('#desk-map-error').hidden=false;
     });
+    figure.srcset=figure.dataset.srcset;figure.src=figure.dataset.src;
     holder.append(fragment);
   });
 

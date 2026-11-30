@@ -26,6 +26,19 @@ test('all local resources and project anchors resolve', () => {
   }
   for (const el of d.querySelectorAll('a[href^="#"]')) assert.ok(d.getElementById(el.hash.slice(1)), el.hash);
 });
+test('templates hold image addresses as data until they are shown', () => {
+  // Firefox's preload scanner fetches an image's src even inside a template. A closed panel would
+  // then download its figure on every visit.
+  const d = new JSDOM(html).window.document;
+  const pictures = [...d.querySelectorAll('template')].flatMap(template => [...template.content.querySelectorAll('img, source')]);
+  assert.equal(pictures.length, 4);
+  for (const picture of pictures) {
+    assert.equal(picture.getAttribute('src'), null, picture.outerHTML.slice(0, 90));
+    assert.equal(picture.getAttribute('srcset'), null, picture.outerHTML.slice(0, 90));
+    const addresses = [picture.dataset.src, ...(picture.dataset.srcset || '').split(',').map(candidate => candidate.trim().split(' ')[0])];
+    for (const address of addresses.filter(Boolean)) assert.ok(fs.existsSync('site' + address), address);
+  }
+});
 test('the desk orbits continuously around the back and reverses through the same angles', () => {
   const { window } = new JSDOM('', { runScripts: 'outside-only' });
   const source = fs.readFileSync('site/desk-view.js', 'utf8').replace('export function', 'function');

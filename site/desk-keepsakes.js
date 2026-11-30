@@ -93,7 +93,10 @@
         full.alt=alt;full.draggable=false;full.src=src;
         // An older download can only replace its own (possibly detached) preview.
         full.decode().then(()=>preview.replaceWith(full),()=>{});
-        back.replaceChildren(document.getElementById('back-'+id).content.cloneNode(true));
+        const reverse=document.getElementById('back-'+id).content.cloneNode(true);
+        // Template images keep their address as data until they are shown.
+        for(const picture of reverse.querySelectorAll('img[data-src]'))picture.src=picture.dataset.src;
+        back.replaceChildren(reverse);
         const signature=document.createElement('small');
         signature.className='film-signature';
         signature.textContent=id==='robot-photo'?'Titan Robotics · Feb. 4, 2025':'C. Davis · project print';

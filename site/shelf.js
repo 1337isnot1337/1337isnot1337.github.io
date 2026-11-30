@@ -191,7 +191,12 @@ function startShelf() {
       const caption=source.content.querySelector('p');
       const mark=source.content.querySelector('b,img');
       if(heading)slip.append(heading.cloneNode(true));
-      if(mark)slip.append(mark.cloneNode(true));
+      if(mark){
+        const copy=mark.cloneNode(true);
+        // Template images keep their address as data until they are shown.
+        if(copy.dataset.src)copy.src=copy.dataset.src;
+        slip.append(copy);
+      }
       if(caption)slip.append(document.createTextNode(caption.textContent));
       hold.print.querySelector('.print-sheet').after(slip);
     }
