@@ -286,7 +286,8 @@ async function enterDeskRoom(page) {
     assert.ok(Math.abs(sheet.width-width)<1 && Math.abs(sheet.y+sheet.height-height)<1, `${name}: reader uses the available phone width and height`);
     for(const id of ['close-dialog','previous-detail','next-detail']) {
      const control=await page.locator('#'+id).boundingBox();
-     assert.ok(control.height>=44 && control.width>=44, `${name}: ${id} is a 44px touch target`);
+     // Firefox reports a 44px box on a fractional offset as 43.999996.
+     assert.ok(control.height>=43.99 && control.width>=43.99, `${name}: ${id} is a 44px touch target`);
     }
     assert.ok(await page.locator('#detail-slot > .detail').evaluate(el=>el.clientWidth>=innerWidth-1), `${name}: article retains full sheet width`);
    }
