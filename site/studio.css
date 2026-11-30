@@ -1,6 +1,9 @@
 .stationery {
   position:relative; isolation:isolate; display:grid; grid-template-columns:minmax(0,1fr);
-  background:#69452f var(--grain-image,url(assets/furniture/grain.webp)) center/950px auto;
+  /* A varnish over the scanned grain, darker toward the edges, keeps the bare desktop behind a sheet quiet. */
+  background-color:#69452f;
+  background-image:radial-gradient(130% 100% at 50% 8%,#4a2a1a47 35%,#2c170d8f),var(--grain-image,url(assets/furniture/grain.webp));
+  background-position:center; background-size:auto,950px auto;
   scroll-margin:0;
 }
 html[data-view="desk"] .stationery:not([data-open]) { background-image:none; }
@@ -12,33 +15,68 @@ html[data-view="desk"] .stationery:not([data-open]) { background-image:none; }
   position:sticky; top:0; width:100%; height:100svh; min-height:420px; overflow:hidden;
   isolation:isolate; background:var(--paper,#fff8ed);
 }
+/* The opening is a title page: the name, a line about the work and a list of what is on the desk.
+   It stays while the room is built, then lifts off the first frame. */
+.desktop-picture { --cover-top:clamp(64px,23svh,270px); }
+.desk-cover { display:grid; justify-items:center; gap:clamp(18px,3.4svh,34px); color:var(--ink,#422c41); text-align:center; }
+.desk-cover h1 { display:grid; gap:clamp(8px,1.5svh,16px); letter-spacing:0; }
+.desk-cover-name { font:660 clamp(46px,8.2vw,104px)/.95 "Desk Title",var(--headline); letter-spacing:-.024em; }
+.desk-cover-line { font:400 clamp(16px,1.5vw,21px)/1.35 "DM Sans",Arial,sans-serif; color:var(--muted,#5c4b59); }
+.desk-cover-line::first-letter { text-transform:uppercase; }
 .desk-load-status { display:none; }
 .desk-start-3d:not([hidden]) {
-  position:absolute; z-index:2; top:max(12px,env(safe-area-inset-top)); left:max(12px,env(safe-area-inset-left)); min-height:44px;
-  padding:8px 14px; border:1px solid #705740; border-radius:24px;
-  background:#fff8ed; color:#422c41; font:600 14px var(--headline); cursor:pointer;
+  min-height:44px; padding:10px 20px; border:1px solid var(--ink,#422c41); border-radius:24px;
+  background:var(--ink,#422c41); color:#fffaf7; font:620 15px/1.15 var(--headline); cursor:pointer;
 }
-html[data-view="desk"] .desktop-picture > .desk-start-3d:not([hidden]) ~ .desk-load-status { display:none; }
-html[data-view] .desktop-picture.is-loading { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:12px; }
+.desk-start-3d:hover { background:#68425d; }
+html[data-view] .desk-start-3d:not([hidden]) ~ .desk-load-status { display:none; }
+.desktop-picture:not(.is-rendered) {
+  display:flex; flex-direction:column; align-items:center; gap:clamp(24px,5svh,56px);
+  padding:var(--cover-top) 20px 92px;
+}
+/* Without JavaScript the title page heads the document, and its list leads to the sections below it. */
+html:not([data-view]) .desk-overview { height:auto; min-height:0; }
+html:not([data-view]) .desktop-picture { position:static; height:auto; min-height:0; }
 html[data-view] .stationery:not(.studio-ready) .is-loading > .desk-objects,
 html[data-view] .is-loading .desk-objects > button { display:none; }
-html[data-view] .is-loading > .desk-load-status {
-  display:grid; place-content:center; justify-items:center;
-  grid-template-columns:minmax(0,15rem); gap:10px; padding:16px;
-  color:#493d39; font:550 15px/1.4 var(--headline);
+html[data-view] .is-loading .desk-load-status {
+  display:grid; justify-items:center; gap:11px; width:min(100%,11.5rem);
+  color:var(--muted,#5c4b59); font:400 12px/1.3 var(--mono);
 }
 .desk-load-status p { margin:0; }
 .desk-load-progress {
-  appearance:none; width:100%; height:8px; overflow:hidden;
-  border:1px solid #746457; border-radius:4px; background:#e5d9c6;
+  appearance:none; display:block; width:100%; height:2px; overflow:hidden;
+  border:0; border-radius:1px; background:#d9cbd4;
 }
 .desk-load-progress::-webkit-progress-bar { background:transparent; }
-.desk-load-progress::-webkit-progress-value { background:#634636; }
-.desk-load-progress::-moz-progress-bar { background:#634636; }
+.desk-load-progress::-webkit-progress-value { background:var(--ink,#422c41); transition:width .3s ease-out; }
+.desk-load-progress::-moz-progress-bar { background:var(--ink,#422c41); }
 @media (forced-colors:active) {
-  .desk-load-progress { appearance:auto; }
+  .desk-load-progress { appearance:auto; height:8px; }
+}
+/* Once the first frame is drawn the page stays in front of it for a moment, then fades. The heading
+   remains in place, unseen, as the page's title and as the focus target on a return to the desk. */
+.is-rendered .desk-cover {
+  position:absolute; z-index:1; inset:0; align-content:start; padding:var(--cover-top) 20px 0;
+  background:var(--paper,#fffbf6); opacity:0; pointer-events:none;
+  animation:desk-cover-lift .62s cubic-bezier(.33,0,.2,1) backwards;
+}
+.is-rendered .desk-cover h1 { animation:desk-cover-rise .62s cubic-bezier(.33,0,.2,1) backwards; }
+@keyframes desk-cover-lift { from { opacity:1; } }
+@keyframes desk-cover-rise { from { transform:none; } to { transform:translateY(-10px); } }
+/* A sheet opened from its own address lies on the bare desktop until it is put back. */
+.stationery[data-open] .desktop-picture:not(.is-rendered) { background:none; }
+.stationery[data-open] .desktop-picture:not(.is-rendered) > :is(.desk-cover,.desk-objects,.graphics-warning) { visibility:hidden; }
+@media (max-height:520px) {
+  .desktop-picture { --cover-top:34px; }
+  .desk-cover { gap:12px; }
+  .desk-cover h1 { gap:6px; }
+  .desk-cover-name { font-size:clamp(34px,6vw,46px); }
+  .desktop-picture:not(.is-rendered) { gap:18px; }
 }
 .furniture-canvas { display:block; position:absolute; inset:0; width:100%; height:100%; opacity:0; }
+/* Until it is drawn the canvas is an unseen layer over the title page, and must not take its clicks. */
+.desktop-picture:not(.is-rendered) .furniture-canvas { pointer-events:none; }
 .desktop-picture.is-rendered .furniture-canvas { opacity:1; }
 .desk-objects { position:absolute; inset:0; pointer-events:none; }
 .desk-objects :is(a,button) {
@@ -258,14 +296,40 @@ html[data-view] .stationery[data-open] .desk-overview { grid-area:1/1; }
 html[data-view] .studio-ready .desk-reading { margin:clamp(12px,3vh,26px) auto; scroll-margin-top:10px; }
 html[data-view="shelf"] .desk-reading { grid-area:auto; }
 .stationery[data-open] .desktop-picture { pointer-events:none; }
-.studio-ready .desktop-picture:not(.is-rendered) .desk-objects {
-  display:grid; align-content:center; justify-content:center; grid-template-columns:repeat(3,minmax(0,175px)); gap:7px; padding:12vh 18px 7vh;
+.desktop-picture:not(.is-rendered) .desk-objects {
+  position:static; display:grid; grid-template-columns:repeat(4,minmax(0,max-content)); justify-content:center;
+  gap:0 clamp(20px,3.4vw,52px); width:100%; pointer-events:auto;
 }
-.studio-ready .desktop-picture:not(.is-rendered) .desk-objects :is(a,button) {
-  position:static; width:auto; max-width:none; min-height:36px; transform:none;
+.desktop-picture:not(.is-rendered) .desk-objects::before {
+  content:"On the desk"; grid-column:1/-1; justify-self:center; margin-bottom:10px;
+  color:var(--muted,#5c4b59); font:400 11px/1.3 var(--mono); letter-spacing:.16em; text-transform:uppercase;
 }
-.studio-ready .desktop-picture:not(.is-rendered) .object-plane {
-  grid-column:1/-1; background:#754457; color:#fff6e4; font-weight:700;
+.desktop-picture:not(.is-rendered) .desk-objects :is(a,button) {
+  position:static; place-items:center start; width:auto; max-width:none; min-height:0; padding:11px 0; transform:none;
+  border:0; box-shadow:none; background:none; color:var(--ink,#422c41);
+  font:580 15px/1.25 var(--headline); text-align:left;
+}
+.desktop-picture:not(.is-rendered) .desk-objects :is(a,button):hover {
+  color:var(--berry,#7d3251); text-decoration:underline; text-underline-offset:4px;
+}
+/* The list arrives a beat after the name, so a desk that opens quickly shows only its title. */
+.studio-ready .is-loading .desk-objects { animation:desk-index-arrive .4s .75s ease-out backwards; }
+@keyframes desk-index-arrive { from { opacity:0; } }
+/* Without WebGL the same page is the whole desk, and it grows with its list. */
+html[data-view] .desk-overview:has(> .desktop-picture:not(.is-loading,.is-rendered)),
+html[data-view] .desktop-picture:not(.is-loading,.is-rendered) { height:auto; min-height:100svh; }
+.desktop-picture:not(.is-rendered) .graphics-warning {
+  position:static; order:1; transform:none; width:auto; max-width:46ch; padding:0; border-radius:0;
+  background:none; color:var(--muted,#5c4b59); font:400 14px/1.5 "DM Sans",Arial,sans-serif; text-align:center;
+}
+.desktop-picture:not(.is-rendered) .desk-objects { order:2; }
+@media (max-width:860px) {
+  .desktop-picture:not(.is-rendered) .desk-objects { grid-template-columns:repeat(2,minmax(0,max-content)); gap:0 clamp(28px,9vw,56px); }
+}
+@media (max-height:520px) {
+  .desktop-picture:not(.is-rendered) .desk-objects { grid-template-columns:repeat(4,minmax(0,max-content)); gap:0 26px; }
+  .desktop-picture:not(.is-rendered) .desk-objects::before { margin-bottom:4px; }
+  .desktop-picture:not(.is-rendered) .desk-objects :is(a,button) { padding:8px 0; font-size:14px; }
 }
 html[data-view] .is-rendered .desk-objects :is(a,button) { cursor:inherit; }
 .is-rendered .furniture-canvas, .is-rendered .desk-objects { cursor:auto; }
@@ -276,7 +340,6 @@ html[data-view] .is-rendered .desk-objects :is(a,button) { cursor:inherit; }
   html[data-view] .mast-inner { min-height:54px; flex-wrap:nowrap; padding-block:0; }
   html[data-view] .mast nav { width:auto; }
   html[data-view] .desk-overview, html[data-view] .desktop-picture { height:calc(100svh - 54px); }
-  .studio-ready .desktop-picture:not(.is-rendered) .desk-objects { gap:4px; padding-inline:8px; }
 }
 .pickup {
   --pencil:#463e44; color:var(--pencil); width:min(91vw,510px); max-height:92dvh;
@@ -423,6 +486,8 @@ html[data-view="shelf"] .mast nav a { display:inline; }
 body:has(.stationery[data-open],dialog[open]) .desk-profiles { visibility:hidden; }
 html[data-view="desk"] body:has(.stationery[data-open]) .mode-switch { position:absolute; }
 html[data-view="desk"] .studio-ready .desk-reading { margin-top:66px; scroll-margin-top:66px; }
+/* A sheet opened from its own address starts at the top of the page, with the mode switch above it in view. */
+html[data-view="desk"] .stationery [data-room] { scroll-margin-top:132px; }
 .desk-profiles a { width:44px; height:44px; padding:10px; }
 .letter-heading { align-items:start; flex-direction:column; }
 .letter-heading .address-links { display:grid; width:min(100%,38rem); gap:0; }
@@ -507,5 +572,3 @@ html:not([data-view]):not(:has(#projects:target)) .mast { display:none; }
 .internship-card-paper .internship-card-date { font-size:12px; color:#625460; margin:0; }
 .internship-card-paper .internship-card-role { font-weight:650; margin-bottom:2px; }
 .internship-card-paper a { display:inline-block; margin-top:4px; color:#553f50; text-underline-offset:3px; }
-
-.studio-ready .desktop-picture.is-loading .desk-objects { position:relative; inset:auto; width:100%; padding:0 16px; }

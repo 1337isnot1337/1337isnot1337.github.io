@@ -9,14 +9,9 @@
         document.documentElement.dataset.view = shelfView ? "shelf" : "desk";
         if (window.HTMLDialogElement && typeof HTMLDialogElement.prototype.showModal === "function")
           document.documentElement.classList.add("project-reader");
-        if (shelfView) {
-          const headline = document.createElement("link");
-          headline.rel = "preload"; headline.as = "font"; headline.type = "font/woff2"; headline.crossOrigin = "anonymous";
-          headline.href = "/assets/fonts/bricolage.woff2";
-          document.head.append(headline);
-        }
       })();
     </script>
+    <link rel="preload" as="font" type="font/woff2" crossorigin href="/assets/fonts/bricolage.woff2" />
     <meta name="google-site-verification" content="h4ySSSK_u3l1oEaAhd7lgn_6gM3ePOdC6Iz_FDDQC1o" />
     <meta name="theme-color" content="#f9f4f0" />
     <title>Cinna Davis | Software, Mathematics & Research</title>
@@ -117,7 +112,6 @@
       <div class="stationery" id="studio">
         <section class="desk-overview" aria-labelledby="studio-title">
 
-          <h1 id="studio-title" class="visually-hidden" tabindex="-1">Cinna Davis — software, mathematics and research</h1>
           <div class="desk-corner-tools">
             <button class="desk-performance" type="button" aria-label="Performance mode" aria-describedby="desk-performance-note" aria-pressed="false" hidden>
               <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.5 2.5 5 13.5h6.2L10 21.5l9-11h-6.2z"/></svg>
@@ -125,11 +119,14 @@
             </button>
           </div>
           <div class="desktop-picture is-loading">
-            <button type="button" class="desk-start-3d" hidden>Explore in 3D</button>
-            <div class="desk-load-status">
-              <p id="desk-load-label" role="status">Opening the desk…</p>
-              <progress class="desk-load-progress" max="5" value="1" aria-labelledby="desk-load-label"></progress>
-            </div>
+            <header class="desk-cover">
+              <h1 id="studio-title" tabindex="-1"><span class="desk-cover-name">Cinna Davis</span><span class="visually-hidden"> — </span><span class="desk-cover-line">software, mathematics and research</span></h1>
+              <button type="button" class="desk-start-3d" hidden>Explore in 3D</button>
+              <div class="desk-load-status">
+                <p id="desk-load-label" role="status">Opening the desk…</p>
+                <progress class="desk-load-progress" max="5" value="1" aria-labelledby="desk-load-label"></progress>
+              </div>
+            </header>
             <canvas class="furniture-canvas" aria-hidden="true"></canvas>
             <nav class="desk-objects" aria-label="Objects on the desk">
               <a class="object-plane" aria-label="DOPPLERGEIST model airplane" data-object="plane" data-project="flyover" href="#flyover"><span>DOPPLERGEIST</span></a>

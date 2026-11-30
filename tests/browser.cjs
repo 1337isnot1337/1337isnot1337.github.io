@@ -92,6 +92,10 @@ async function enterDeskRoom(page) {
     if(await page.locator('.is-rendered').count()){
      assert.equal(await page.locator('.desk-load-progress').getAttribute('value'),'5');
      assert.equal(await page.locator('.desk-load-progress').isVisible(),false);
+     // The title page lifts off the first frame, then leaves the room to the pointer.
+     await page.waitForFunction(()=>{const cover=document.querySelector('.desk-cover');return getComputedStyle(cover).opacity==='0' && !cover.getAnimations().length;});
+     assert.equal(await page.locator('.desk-cover').evaluate(cover=>getComputedStyle(cover).pointerEvents),'none');
+     assert.match(await page.locator('#studio-title').textContent(),/^Cinna Davis — software, mathematics and research$/);
      const paper=page.getByRole('dialog',{name:'Scratch paper',exact:true});
      const sheet=page.locator('[data-object="blotter"]');
      assert.equal(await page.locator('.desk-corner-tools button').count(),1,'the sheet on the desk is the only way to the scratch paper');
@@ -664,6 +668,8 @@ async function enterDeskRoom(page) {
   const rendererRequested=cold.waitForRequest('**/furniture.js?*');
   await cold.goto(base,{waitUntil:'commit'});
   await cold.locator('.desk-load-status').waitFor();
+  assert.ok(await cold.locator('#studio-title .desk-cover-name').isVisible(),'the desk opens on its title');
+  assert.equal(await cold.locator('.furniture-canvas').evaluate(canvas=>getComputedStyle(canvas).pointerEvents),'none','the undrawn canvas leaves the title page to the pointer');
   const progress=cold.getByRole('progressbar',{name:'Opening the desk…'});
   assert.equal(await progress.getAttribute('value'),'1');
   const coldFallback=cold.locator('.desk-objects,.graphics-warning');
