@@ -162,6 +162,20 @@ test('the project index links published project pages and their public sources',
   }
 });
 
+test('links labelled as the shelf go to the shelf', () => {
+  // The home page is the desk and the project shelf lives at /boring/. Pages written from an older
+  // template have sent "Project shelf" to the desk.
+  const pages = fs.readdirSync(root, { recursive: true })
+    .filter(file => file.endsWith('.html') && !file.startsWith('solved-conjectures'));
+  assert.ok(pages.includes(path.join('about', 'index.html')));
+  for (const file of pages) {
+    const doc = new JSDOM(fs.readFileSync(path.join(root, file), 'utf8')).window.document;
+    for (const link of doc.querySelectorAll('a[href]')) {
+      if (/\bshelf\b/i.test(link.textContent)) assert.notEqual(link.getAttribute('href'), '/', file + ': ' + link.textContent.trim());
+    }
+  }
+});
+
 test('standalone page links and local assets resolve', () => {
   for (const url of ownPages.filter(url => url !== '/')) {
     const doc = documentFor(url);
