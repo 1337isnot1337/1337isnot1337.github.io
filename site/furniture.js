@@ -1,5 +1,5 @@
 import * as T from './vendor/three/three.module.min.js';
-import { furnish } from './desk-model.js?v=61';
+import { furnish } from './desk-model.js?v=62';
 import { claimDeskStage, compactDesk, deskPixelRatio, driverIdle, pixelGridQuery, restingWork } from './desk-stage.js?v=2';
 import { deskOrigin } from './desk-surfaces.js?v=2';
 import { posterPickLayer } from './desk-poster-batch.js?v=3';
@@ -488,7 +488,7 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
     const focused=document.activeElement,eye=camera.matrixWorldInverse.elements;
     for(const [id,{root,point:local,w,h}] of model.targets) {
       const el=links.get(id);
-      if((root.userData.roomPoster&&!root.visible)||(el===posterSwitch&&drawerAmount<.54)||(id==='shim'&&lastBelow<.25)){
+      if((root.userData.roomPoster&&!root.visible)||(el===posterSwitch&&drawerAmount<.54)||(id==='shim'&&lastBelow<.25&&drawerAmount<.54)){
         if(!el.hidden)el.hidden=true;
         targetStyles.delete(id);
         continue;

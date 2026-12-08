@@ -1245,7 +1245,7 @@ export async function furnish(scene, narrow, repaint, software=false, posterMode
   const roomProps=new Map(), roomClocks=new Map(), previewGeometry=new Set();
   // Keep wall batches separate so the camera can cull the geometry behind it.
   const staticRoots=new Set([room,world,...Object.values(walls)]);
-  const rigid=new Set([...staticRoots,...shelfGardens,outdoors,drawerInterior,flap,cover,...details.values()]);
+  const rigid=new Set([...staticRoots,...shelfGardens,outdoors,drawerInterior,flap,cover,...details.values(),...screenGlow.children]);
   room.updateMatrixWorld(true);
   for(const [id,item] of targets){
     const {root}=item;
