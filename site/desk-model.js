@@ -229,12 +229,18 @@ export async function furnish(scene, narrow, repaint, software=false, posterMode
   box(drawerNote,.55,.008,.11,paper,.008,.010,-.043).rotation.z=.035;
   const complaint=letter(drawerNote,'i live here too',.52,.108,0,.011,.063,{flat:true,italic:true});
   complaint.rotation.z=.025;
-  const marble=detail('marble',drawerInterior,-.77,.106,-.43);
-  bead(marble,0,0,0,.047,.047,.047,finish(0x8bbeb3,.17,.15));
-  bead(marble,0,.020,0,.041,.010,.041,finish(0xf7ce78,.24));
+  const marble=detail('marble',drawerInterior,-.74,.1195,-.54);
+  bead(marble,0,0,0,.047,.047,.047,finish(0x5ca9a0,.10,.18));
+  const swirlA=mesh(marble,new T.TorusGeometry(.047*.915,.047*.105,6,16),finish(0xf5cc6e,.16,.12));
+  swirlA.rotation.set(.58,.24,.36);
+  const swirlB=mesh(marble,new T.TorusGeometry(.047*.925,.047*.090,6,16),finish(0xfcf0cf,.12,.10));
+  swirlB.rotation.set(-.96,.44,-.38);
   const marblesLeft=-1.04;
   box(drawerInterior,.10,.106,.81,wood,marblesLeft-.035,.119,-.70,.005);
-  box(drawerInterior,.19,.091,.068,wood,marblesLeft+.094,.11,-1.075,.004);
+  box(drawerInterior,.428,.091,.068,wood,-.812,.11,-1.075,.004);
+  // Thin wooden divider keeps the marble corral clear of the postcard and front wall.
+  box(drawerInterior,.026,.088,.81,wood,-.612,.109,-.70,.004);
+  box(drawerInterior,.428,.055,.026,wood,-.812,.095,-.308,.004);
   const liner=detail('liner',drawerInterior,dw*.385,.073,-1.32);
   box(liner,.24,.012,.27,finish(0xaebca5),0,0,.126);
   const curled=box(liner,.093,.012,.063,finish(0xbbc7b0),.069,.012,.241);
