@@ -1,6 +1,6 @@
 import * as T from './vendor/three/three.module.min.js';
 import { furnishRoomObjects } from './room-objects.js?v=14';
-import { buildRoomShell } from './room-shell.js?v=18';
+import { buildRoomShell } from './room-shell.js?v=19';
 import { posterSets } from './room-posters.js?v=3';
 
 const leafColors = [0x72925d, 0x4a7147, 0x538254, 0x688254, 0x8a9b66];
@@ -43,7 +43,7 @@ function ivyGeometry(smallGraphics, performanceMode=false) {
 
 export async function decorateRoom(world, { yieldToBrowser, desk, narrow, smallGraphics, performanceMode=false, half, group, box, bead, cylinder, wire, finish, photo, tag, detail, drawn, weave, wood, trim, floorMat, night }) {
   const ivyLeaf=ivyGeometry(smallGraphics, performanceMode);
-  const {walls,coves,readingBulb,outdoors,windowBounds}=buildRoomShell(world,{smallGraphics,group,box,bead,cylinder,wire,finish,photo,drawn,weave,wood,trim,floorMat,night,tag,detail});
+  const {walls,coves,readingBulb,outdoors,windowBounds,updateSky}=buildRoomShell(world,{smallGraphics,group,box,bead,cylinder,wire,finish,photo,drawn,weave,wood,trim,floorMat,night,tag,detail});
   await yieldToBrowser();
   const prints = new Map();
   const paper = new T.MeshStandardMaterial({ color: 0xe8dfce, roughness: .97, side: T.BackSide });
@@ -190,5 +190,5 @@ export async function decorateRoom(world, { yieldToBrowser, desk, narrow, smallG
       [[-side * .03, .081, -.75], [0, .157, -.57], [0, .119, -.22]]);
   }
   const posterAtlases = new Map([...prints].map(([name, { atlas }]) => [name, atlas]));
-  return {coves,walls,shelfGardens,showPosters,posterAtlases,readingBulb,outdoors,windowBounds};
+  return {coves,walls,shelfGardens,showPosters,posterAtlases,readingBulb,outdoors,windowBounds,updateSky};
 }

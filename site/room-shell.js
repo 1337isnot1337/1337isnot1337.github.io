@@ -1,5 +1,5 @@
 import * as T from './vendor/three/three.module.min.js';
-import { buildWindowView } from './room-window-view.js?v=8';
+import { buildWindowView } from './room-window-view.js?v=9';
 import { addRug, furnishReadingCorner, furnishSharedStudy } from './room-furnishings.js?v=4';
 
 // The hutch sits against the window wall.
@@ -211,7 +211,7 @@ export function buildRoomShell(world, {smallGraphics,group,box,bead,cylinder,wir
   }
   const outdoors=group(rear,0,-windowDrop,-.30);
   outdoors.renderOrder=1;
-  buildWindowView(outdoors,{photo,cylinder,finish,night,smallGraphics});
+  const {updateSky}=buildWindowView(outdoors,{photo,cylinder,finish,night,smallGraphics});
   const windowBounds=new T.Box3(
     new T.Vector3(opening.left,opening.bottom,backZ-.16),
     new T.Vector3(opening.right,opening.top,backZ+.16),
@@ -269,7 +269,7 @@ export function buildRoomShell(world, {smallGraphics,group,box,bead,cylinder,wir
   addRug(world,-1.81,floor,8.02,1.50,4.62,[0x647477,0x4e6063,0xb3a892],{box,drawn,finish});
   const readingBulb=furnishReadingCorner(world,floor,{group,box,bead,cylinder,wire,finish,drawn,weave,wood,trim,tag,detail});
   furnishSharedStudy(world,floor,{group,box,bead,cylinder,wire,finish,drawn,weave,wood,trim,tag,detail});
-  return {walls,coves,hinge,sash,readingBulb,outdoors,windowBounds};
+  return {walls,coves,hinge,sash,readingBulb,outdoors,windowBounds,updateSky};
 }
 
 // A contour print on the cloth backing of the rear display.

@@ -645,9 +645,11 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
     aim.z=camera.position.z-offsetZ*cos+offsetX*sin;
     camera.position.applyMatrix4(model.desk.matrixWorld);
     aim.applyMatrix4(model.desk.matrixWorld);
-    const sunChanged=Math.abs(sun.position.x+4.7-events.drift)>.045;
-    if(sunChanged)sun.position.x=-4.7+events.drift;
-    model.daylight.value=events.drift;
+    const skyNow=model.updateSky(new Date(),night);
+    const sunPatch=skyNow.sunPatch+events.drift;
+    const sunChanged=Math.abs(sun.position.x+4.7-sunPatch)>.045||Math.abs(sun.position.y-skyNow.sunY)>.045;
+    if(sunChanged){sun.position.x=-4.7+sunPatch;sun.position.y=skyNow.sunY;}
+    model.daylight.value=sunPatch;
     const centeredObject=centerUntil>time&&model.targets.get(centered);
     if(centeredObject){
       const focus=centeredObject.root.localToWorld(point.copy(centeredObject.point));
