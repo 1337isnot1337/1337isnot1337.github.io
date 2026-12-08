@@ -1,10 +1,10 @@
 import { attachHeldArrows } from './desk-arrows.js?v=1';
 
 // Keep the browser cursor at its real hotspot. Only an orbit owns the pointer.
-export function attachDeskPointer(stage,{pick,track,hover=()=>{},stopLook=()=>{},orbitBy,endOrbit,part,gesture,tapPart,zoomBy,targets=new Map([...stage.querySelectorAll('[data-object]')].map(el=>[el.dataset.object,el]))}) {
+export function attachDeskPointer(stage,{pick,track,hover=()=>{},brush=()=>{},touchPart=()=>{},stopLook=()=>{},orbitBy,endOrbit,part=()=>'',gesture,tapPart,zoomBy,targets=new Map([...stage.querySelectorAll('[data-object]')].map(el=>[el.dataset.object,el]))}) {
   const canvas=stage.querySelector('canvas');
   const overview=stage.closest('.desk-overview');
-  let press=null, frame=0, x=0, y=0, overControl=false, suppress=false;
+  let press=null, frame=0, x=0, y=0, lastAimX=NaN, lastAimY=NaN, overControl=false, suppress=false;
   let clickTarget, pointerInside=false, nextCameraPick=0;
   const active=()=>stage.classList.contains('is-rendered') && !overview.inert;
   function setAim(target){
@@ -24,7 +24,7 @@ export function attachDeskPointer(stage,{pick,track,hover=()=>{},stopLook=()=>{}
   }
   function leave(){
     endPress(true);cancelAnimationFrame(frame);frame=0;
-    pointerInside=false;clickTarget=undefined;
+    pointerInside=false;clickTarget=undefined;lastAimX=lastAimY=NaN;
     stopLook();hover('');
     delete stage.dataset.aim;
   }
@@ -39,8 +39,14 @@ export function attachDeskPointer(stage,{pick,track,hover=()=>{},stopLook=()=>{}
       const target=enabled && targetAt(x,y);
       if(enabled && !press && !document.querySelector('dialog[open]')){
         const r=stage.getBoundingClientRect();
+        const hitPart=part();
+        if(Number.isFinite(lastAimX)){
+          const dx=(x-lastAimX)/r.width, dy=(y-lastAimY)/r.height;
+          if(dx||dy)brush(target?.dataset.object||'',hitPart,dx,dy);
+        }
+        lastAimX=x;lastAimY=y;
         hover(target?.dataset.object||'');
-        track((x-r.left)/r.width*2-1,(y-r.top)/r.height*2-1,overControl||Boolean(target));
+        track((x-r.left)/r.width*2-1,(y-r.top)/r.height*2-1,overControl||Boolean(target)||hitPart.startsWith('hutch-vine-'));
         nextCameraPick=performance.now()+100;
       }
       setAim(target);
@@ -55,11 +61,13 @@ export function attachDeskPointer(stage,{pick,track,hover=()=>{},stopLook=()=>{}
   }
   stage.addEventListener('pointerdown',e=>{
     if(!active()||!e.isPrimary||e.button!==0||e.target.closest('.loose-file-slip'))return;
-    cancelAnimationFrame(frame);frame=0;stopLook();hover('');
+    cancelAnimationFrame(frame);frame=0;lastAimX=lastAimY=NaN;stopLook();hover('');
     suppress=false;clickTarget=undefined;
     const bounds=canvas.getBoundingClientRect();
     const target=targetAt(e.clientX,e.clientY,bounds);
-    press={width:stage.clientWidth,height:stage.clientHeight,id:e.pointerId,lastX:e.clientX,lastY:e.clientY,mode:null,target,part:part()||target?.dataset.object};
+    const hitPart=part();
+    if(e.pointerType!=='mouse')touchPart(target?.dataset.object||'',hitPart);
+    press={width:stage.clientWidth,height:stage.clientHeight,id:e.pointerId,lastX:e.clientX,lastY:e.clientY,mode:null,target,part:hitPart||target?.dataset.object};
     stage.setPointerCapture(e.pointerId);
   });
   stage.addEventListener('pointermove',e=>{

@@ -182,6 +182,9 @@ export async function decorateRoom(world, { yieldToBrowser, desk, narrow, smallG
   await yieldToBrowser();
   const deferredWalls=await furnishRoomObjects({yieldToBrowser,walls,world:desk,half,narrow,thinShelves,deferFarWalls,group,box,bead,cylinder,wire,finish,drawn,tag,detail,weave,wood,trim});
 
+  // Share the ivy tint family on hanging hutch stems so each swinging vine stays one draw call.
+  const vineStem = new T.MeshStandardMaterial({ color: 0x6f8250, map: leafGrain, roughness: .57, side: T.DoubleSide });
+  vineStem.userData.tintFamily = 'ivy';
   // Smaller vines on the end of the hutch connect it to the rest of the room.
   const hutchGarden=group(desk,0,0,0);
   shelfGardens.push(hutchGarden);
@@ -189,9 +192,23 @@ export async function decorateRoom(world, { yieldToBrowser, desk, narrow, smallG
     const pot = group(hutchGarden, side * (half - .25), 3.25, -1.78);
     cylinder(pot, .17, .132, .23, finish(0xa86f52), 0, .12, 0, 20);
     cylinder(pot, .155, .155, .003, finish(0x5e4c38), 0, .239, 0, 20);
-    // The stem clears the top and rolls over the front edge before it drops.
-    vine(hutchGarden, side * (half - .22), 3.41, -1.01, narrow ? .92 : 1.45, side + 1.4,
-      [[-side * .03, .081, -.75], [0, .157, -.57], [0, .119, -.22]]);
+    // The stem clears the top and rolls over the front edge before it drops from its own pivot.
+    const x = side * (half - .22), y = 3.41, z = -1.01;
+    const length = narrow ? .92 : 1.45, phase = side + 1.4;
+    const points = Array.from({ length: 15 }, (_, i) => [
+      Math.sin(i * .62 + phase) * .20 + i * .010, -i * length / 14, Math.sin(i * .39) * .056,
+    ]);
+    const [px, py, pz] = points[0];
+    const anchor = group(hutchGarden, x, y, z);
+    wire(anchor, [[-side * .03, .081, -.75], [0, .157, -.57], [0, .119, -.22], points[0]], .014, stem).castShadow = false;
+    const tendril = detail('hutch-vine-' + side, hutchGarden, x + px, y + py, z + pz);
+    const hanging = points.map(([ax, ay, az]) => [ax - px, ay - py, az - pz]);
+    // Overlap slightly back along the lip so swinging never reveals a seam at the bend.
+    const overlap = [-px * .12, .119 * .12, -.22 * .12];
+    wire(tendril, [overlap, ...hanging], .014, vineStem).castShadow = false;
+    hanging.slice(1).forEach((point, i) => {
+      leaf(tendril, point, .70 + .25 * Math.sin(i * 1.4 + phase), (i % 2 ? -1 : 1) * (1.18 + .25 * Math.sin(i)), i);
+    });
   }
   const posterAtlases = new Map([...prints].map(([name, { atlas }]) => [name, atlas]));
   return {coves,walls,shelfGardens,showPosters,posterAtlases,readingBulb,outdoors,windowBounds,updateSky,deferredWalls};
