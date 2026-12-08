@@ -87,7 +87,7 @@
     // Start every module of the room on the same round trip as the renderer, the stage's first.
     for(const href of [
       '/vendor/three/three.core.min.js','/vendor/three/three.module.min.js','/desk-stage.js?v=1',
-      '/desk-lighting.js?v=2','/desk-surfaces.js?v=1','/furniture.js?v=81','/desk-model.js?v=60',
+      '/desk-lighting.js?v=2','/desk-surfaces.js?v=1','/furniture.js?v=82','/desk-model.js?v=60',
       '/desk-botany.js?v=1','/desk-lamp.js?v=1','/desk-scope.js?v=1','/model-plane.js?v=2','/desk-batch.js?v=1',
       '/desk-room.js?v=31','/room-objects.js?v=13','/room-print.js?v=2','/room-furnishings.js?v=4',
       '/room-shell.js?v=18','/room-window-view.js?v=8','/room-posters.js?v=3','/shelf-clock.js?v=1',
@@ -108,7 +108,7 @@
     }
     // The stage needs only the renderer, so its shaders start compiling before the furniture arrives.
     if(!software)import("./desk-stage.js?v=1").then(module=>module.prepareDeskStage(sceneCanvas,{context,software,performanceMode}),()=>{});
-    import("./furniture.js?v=81").then(module => {
+    import("./furniture.js?v=82").then(module => {
       if (!deskIsReadyToMount()) { sceneStarted=false; return; }
       deskProgress.value=3;
       try {

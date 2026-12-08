@@ -103,6 +103,20 @@ async function enterDeskRoom(page) {
      await sheet.press('Enter');
      await paper.getByRole('button',{name:'Stamp a doodle'}).click();
      await paper.getByRole('button',{name:'Put back'}).click();
+     await paper.waitFor({state:'hidden'});
+     // A hand never holds a pointer still. A prop lifts once the pointer has stayed on it, moving or not.
+     const stageLift=()=>page.locator('.desktop-picture').getAttribute('data-lifted');
+     const planeArea=await page.locator('[data-object="plane"]').boundingBox();
+     const wander=async()=>{
+      for(let step=0;step<14;step++){
+       await page.mouse.move(planeArea.x+planeArea.width/2+(step%2?2:-2),planeArea.y+planeArea.height/2+(step%3?1:-1));
+       await page.waitForTimeout(40);
+      }
+     };
+     await wander();
+     assert.equal(await stageLift(),'plane','a prop lifts under a pointer that keeps moving on it');
+     await page.mouse.move(width/2,height/2);
+     await page.waitForFunction(()=>document.querySelector('.desktop-picture').dataset.lifted!=='plane');
      const quality=page.getByRole('button',{name:'Performance mode',exact:true});
      const qualityName=quality.locator('.desk-tool-label');
      const canvas=page.locator('.furniture-canvas');
