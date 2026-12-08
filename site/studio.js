@@ -87,10 +87,10 @@
     deskProgress.value=2;
     // Start every module of the room on the same round trip as the renderer, the stage's first.
     for(const href of [
-      '/vendor/three/three.core.min.js','/vendor/three/three.module.min.js','/desk-stage.js?v=1',
-      '/desk-lighting.js?v=2','/desk-surfaces.js?v=1','/furniture.js?v=83','/desk-model.js?v=60',
+      '/vendor/three/three.core.min.js','/vendor/three/three.module.min.js','/desk-stage.js?v=2',
+      '/desk-lighting.js?v=2','/desk-surfaces.js?v=1','/furniture.js?v=83','/desk-model.js?v=61',
       '/desk-botany.js?v=1','/desk-lamp.js?v=1','/desk-scope.js?v=1','/model-plane.js?v=2','/desk-batch.js?v=1',
-      '/desk-room.js?v=31','/room-objects.js?v=13','/room-print.js?v=2','/room-furnishings.js?v=4',
+      '/desk-room.js?v=32','/room-objects.js?v=13','/room-print.js?v=2','/room-furnishings.js?v=4',
       '/room-shell.js?v=18','/room-window-view.js?v=8','/room-posters.js?v=3','/shelf-clock.js?v=1',
       '/desk-finishes.js?v=1','/desk-poster-batch.js?v=2','/desk-box.js?v=2','/vendor/three/RoundedBoxGeometry.js',
       '/desk-inspect.js?v=22','/desk-arrows.js?v=1','/shelf-inspection.js?v=3','/shelf-gems.js?v=2',
@@ -108,7 +108,7 @@
       document.head.append(reflections);
     }
     // The stage needs only the renderer, so its shaders start compiling before the furniture arrives.
-    if(!software)import("./desk-stage.js?v=1").then(module=>module.prepareDeskStage(sceneCanvas,{context,software,performanceMode}),()=>{});
+    if(!software)import("./desk-stage.js?v=2").then(module=>module.prepareDeskStage(sceneCanvas,{context,software,performanceMode}),()=>{});
     import("./furniture.js?v=83").then(module => {
       if (!deskIsReadyToMount()) { sceneStarted=false; return; }
       deskProgress.value=3;
@@ -116,7 +116,7 @@
         setPerformanceMode=module.mountFurniture(stage,showGraphicsFallback,step=>{
           deskProgress.value=step;
           if(step===5)qualityButton.hidden=false;
-        },{context,software,performanceMode});
+        },{context,software,performanceMode,saveData});
       }
       catch { showGraphicsFallback(); }
     }, () => showGraphicsFallback("The 3D desk couldn’t download. Reload to try again."));

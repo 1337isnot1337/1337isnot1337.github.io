@@ -5,7 +5,7 @@ import { lampProjection } from './desk-lamp.js?v=1';
 import { paintScope, followProbe } from './desk-scope.js?v=1';
 import { airframeGeometry, wingUnderside } from './model-plane.js?v=2';
 import { batchDeskMeshes } from './desk-batch.js?v=1';
-import { decorateRoom, posterSheet } from './desk-room.js?v=31';
+import { decorateRoom, finePosterSheet, posterSheet } from './desk-room.js?v=32';
 import { clockHands, setClock } from './shelf-clock.js?v=1';
 import { corkMaterial, curledPrint, scopeScale } from './desk-finishes.js?v=1';
 import { batchWallPosters } from './desk-poster-batch.js?v=2';
@@ -124,8 +124,13 @@ export async function furnish(scene, narrow, repaint, software=false, posterMode
   function tag(root,id,point,w,h) {
     root.userData.pick=id;targets.set(id,{root,point:new T.Vector3(...point),w,h});return root;
   }
-  const woodMap=photo(smallGraphics?'assets/furniture/grain-small.webp':'assets/furniture/grain.webp',()=>{floorMap.needsUpdate=true;});
+  const woodMap=new T.Texture();
+  woodMap.colorSpace=T.SRGBColorSpace;woodMap.anisotropy=software?1:4;
   woodMap.wrapS=woodMap.wrapT=T.RepeatWrapping;
+  const loadedWood=photo(smallGraphics?'assets/furniture/grain-small.webp':'assets/furniture/grain.webp',()=>{
+    if(woodMap.userData.fine)return;
+    woodMap.image=loadedWood.image;woodMap.needsUpdate=true;floorMap.needsUpdate=true;
+  });
   const relief=software?null:loader.load(smallGraphics?'assets/furniture/grain-relief-small.webp':'assets/furniture/grain-relief.webp',repaint);
   if(relief){relief.wrapS=relief.wrapT=T.RepeatWrapping;relief.anisotropy=4;}
   const wood=new T.MeshStandardMaterial({
@@ -1098,7 +1103,7 @@ export async function furnish(scene, narrow, repaint, software=false, posterMode
   bead(moth,0,0,0,.011,.011,.051,finish(0x685341));
   moth.visible=false;
   await yieldToBrowser();
-  const {coves,walls,shelfGardens,showPosters:displayPosters,readingBulb,outdoors,windowBounds}=await decorateRoom(room,{yieldToBrowser,desk:world,narrow,smallGraphics,half,group,box,bead,cylinder,wire,finish,photo,tag,detail,drawn,weave,wood,trim,floorMat,night});
+  const {coves,walls,shelfGardens,showPosters:displayPosters,posterAtlases,readingBulb,outdoors,windowBounds}=await decorateRoom(room,{yieldToBrowser,desk:world,narrow,smallGraphics,half,group,box,bead,cylinder,wire,finish,photo,tag,detail,drawn,weave,wood,trim,floorMat,night});
   displayPosters(posterMode);
   // Small displayed pieces come forward at their existing mounting points.
   const displayPoses=new Map();
@@ -1245,5 +1250,10 @@ export async function furnish(scene, narrow, repaint, software=false, posterMode
   const {sync:syncPosters,cull:cullPosters}=batchWallPosters(targets);
   if(!software)shareDeskSurfacePrograms(room,targets);
   function showPosters(name){displayPosters(name);syncPosters();}
-  return {syncPosters,cullPosters,outdoors,windowBounds,shelfGardens,world:room,desk:world,deskScale,targets,roomProps,roomClocks,details,occluders,drawer,drawerInterior,flap,cover,lamp,bulbGlass:fastMaterials.get(bulbGlass)||bulbGlass,scopeScreen:fastMaterials.get(scopeScreen)||scopeScreen,tuneScope,contactMap,daylight,night,coves,showPosters,posterCap,poseHover,projectLampShadow,flexCable,titleLooseFile,pencilBounds:{book:book.position.x+(narrow?.24:.43),mat:matRight-.10},sketchTexture:sketchFace.material.map,readingBulb};
+  const fineWood={url:'assets/furniture/grain-fine.webp',textures:[woodMap,floorMap]};
+  const finePoster=name=>{
+    const atlas=posterAtlases.get(name);
+    return atlas?{url:finePosterSheet(name),textures:[atlas]}:null;
+  };
+  return {syncPosters,cullPosters,outdoors,windowBounds,shelfGardens,world:room,desk:world,deskScale,targets,roomProps,roomClocks,details,occluders,drawer,drawerInterior,flap,cover,lamp,bulbGlass:fastMaterials.get(bulbGlass)||bulbGlass,scopeScreen:fastMaterials.get(scopeScreen)||scopeScreen,tuneScope,contactMap,daylight,night,coves,showPosters,posterCap,poseHover,projectLampShadow,flexCable,titleLooseFile,pencilBounds:{book:book.position.x+(narrow?.24:.43),mat:matRight-.10},sketchTexture:sketchFace.material.map,readingBulb,fineWood,finePoster};
 }

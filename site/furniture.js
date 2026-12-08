@@ -1,6 +1,6 @@
 import * as T from './vendor/three/three.module.min.js';
-import { furnish } from './desk-model.js?v=60';
-import { claimDeskStage, compactDesk, deskPixelRatio, driverIdle, pixelGridQuery, restingWork } from './desk-stage.js?v=1';
+import { furnish } from './desk-model.js?v=61';
+import { claimDeskStage, compactDesk, deskPixelRatio, driverIdle, pixelGridQuery, restingWork } from './desk-stage.js?v=2';
 import { posterPickLayer } from './desk-poster-batch.js?v=2';
 import { inspectDeskObjects } from './desk-inspect.js?v=22';
 
@@ -35,7 +35,7 @@ export function motionSampler(software){
   };
 }
 
-export function mountFurniture(stage,showGraphicsFallback,reportProgress,{context,software,performanceMode}) {
+export function mountFurniture(stage,showGraphicsFallback,reportProgress,{context,software,performanceMode,saveData=false}) {
   const canvas = stage.querySelector('canvas');
   const navigation=stage.querySelector('.desk-objects');
   if (!document.createElement('canvas').getContext('2d'))throw new Error('Canvas drawing unavailable');
@@ -183,7 +183,7 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
   }
   // Looking around the room or lifting an object for the first time needs programs and
   // textures the opening view did not. Prepare them between gestures instead of during one.
-  const later=software?null:restingWork(engine.getContext(),()=>!frame && !shaderJob && !document.hidden && performance.now()-stirred>300);
+  const later=software?null:restingWork(engine.getContext(),()=>!frame && !shaderJob && !document.hidden && stage.classList.contains('is-rendered') && performance.now()-stirred>300);
   if(later)for(const type of ['pointermove','pointerdown','keydown','wheel','scroll','touchmove'])
     addEventListener(type,()=>{stirred=performance.now();},{capture:true,passive:true});
   // An object in hand is shown against a softened picture of the room, drawn off screen.
@@ -228,6 +228,7 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
     for(const {material} of room)for(const texture of [material.map,material.bumpMap,material.roughnessMap,material.emissiveMap])
       if(texture)textures.add(texture);
     later.replace([
+      ()=>{scheduleFineTextures();return false;},
       // First what a look around the room needs, then what lifting an object needs.
       ...compile(room,scene),
       // The pass that enlarges a moving frame.
@@ -242,6 +243,51 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
       ...compile(room,scene,softened),
       ()=>{performance.mark('desk-prepared');return false;},
     ]);
+  }
+  // Once the opening view rests, upgrade the wood grain and active wall-poster sheet to full resolution.
+  const wantFineTextures=()=>!performanceMode && !software && !smallGraphics && !saveData;
+  function decodeImage(url){
+    const image=new Image();
+    image.src=url;
+    return image.decode().then(()=>image);
+  }
+  function swapTexture(targetModel,item,image){
+    if(!wantFineTextures() || model!==targetModel || contextLost)return false;
+    const [primary]=item.textures;
+    if(primary.userData.fine)return false;
+    // Disposing first drops the smaller immutable WebGL2 storage so initTexture allocates the full size.
+    for(const texture of item.textures)texture.dispose();
+    primary.userData.fine=true;
+    primary.image=image;
+    for(const texture of item.textures)texture.needsUpdate=true;
+    engine.initTexture(primary);
+    for(const texture of item.textures.slice(1))engine.initTexture(texture);
+    return true;
+  }
+  function upgradeFineTextures(items){
+    if(!wantFineTextures() || !model || !later)return;
+    const targetModel=model;
+    const pending=items.filter(item=>item && !item.textures[0].userData.fine && !item.textures[0].userData.fineLoading);
+    if(!pending.length)return;
+    for(const item of pending)item.textures[0].userData.fineLoading=true;
+    Promise.allSettled(pending.map(item=>decodeImage(item.url).then(image=>({item,image})))).then(results=>{
+      for(const item of pending)item.textures[0].userData.fineLoading=false;
+      if(model!==targetModel || contextLost || !wantFineTextures())return;
+      const ready=results.filter(result=>result.status==='fulfilled').map(result=>result.value);
+      if(!ready.length)return;
+      let swapped=false;
+      later.add(
+        ...ready.map(({item,image})=>()=>{
+          const done=swapTexture(targetModel,item,image);
+          swapped ||= done;
+          return done;
+        }),
+        ()=>{if(swapped && model===targetModel && !contextLost)redraw();return false;}
+      );
+    });
+  }
+  function scheduleFineTextures(){
+    if(wantFineTextures() && model)upgradeFineTextures([model.fineWood,model.finePoster(posterMode)]);
   }
   let building=false;
   async function rebuild(compact) {
@@ -296,7 +342,10 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
     model.bulbGlass.emissiveIntensity=lampOn?2.2:.08;
     model.lamp.localToWorld(bulb.position.set(-.24,1.13,.24));engine.shadowMap.needsUpdate=true;
     if(firstBuild)reportProgress(4);
-    else wakeCharms();
+    else{
+      wakeCharms();
+      if(shadersReady)later?.replace([()=>{scheduleFineTextures();return false;}]);
+    }
   }
   function layout() {
     if(!needsLayout)return true;
@@ -815,6 +864,7 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
     targetStyles.clear();
     boundsDirty=true;
     redraw();
+    if(wantFineTextures())later?.add(()=>{upgradeFineTextures([model.finePoster(posterMode)]);return false;});
   });
   section.closest('#studio').addEventListener('desk-room',e=>{opened=e.detail||'';if(opened)leaveDesk();redraw();});
   function resized(){needsLayout=true;redraw();}
