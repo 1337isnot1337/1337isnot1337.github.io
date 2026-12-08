@@ -525,7 +525,7 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
     const paperOpen=paperDialogOpen(),freezePaper=(performanceMode||software)&&paperOpen;
     // Keep the desk live behind translucent paper dialogs in normal mode; freeze after one transition frame otherwise.
     if(freezePaper && !paperFrame)return;
-    if(opened && !stage.classList.contains('is-rendered'))return;
+    if((performanceMode||software)&&opened&&!stage.classList.contains('is-rendered'))return;
     if(!layout() || (!performanceMode && !software && !desk.atlasReady))return;
     dirty=false;
 
@@ -845,12 +845,16 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
       };
       if(labels[name]){
         if(name==='drawer-note')life.pullComplaint(.08);
+        if(name==='screw'){life.tap('screw');detailMoved=true;}
         inspector.open(name,labels[name]);
         return true;
       }
       return life.tap(name)||Boolean(charms?.tap(name));
     },
     gesture(name,dx,dy,time,start){
+      if(name==='glass-glare'||name==='scope-glow')name='scope';
+      else if(name==='proof-rear')name='proof-volume';
+      else if(name==='archive-rear')name='archive-volume';
       // Covers and handles have a vertical grip. A sideways drag can pass
       // across them just like a drag that starts on the desk surface.
       if(start==='horizontal' && ['handle','scope','proof-volume','archive-volume','file','file-cover','book','tape','reel-0','reel-1'].includes(name))return false;
@@ -871,7 +875,7 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
       if(name?.endsWith('-print') && !name.startsWith('pin-clip-')){
         life.movePrint(name,dx,dy);detailMoved=true;redraw();return true;
       }
-      if(name?.startsWith('leaf-')&&life.brushLeaf(name,dx*35,dy*35)){
+      if(name&&life.brushLeaf(name,dx*35,dy*35)){
         detailMoved=true;redraw();return true;
       }
       const gesture=life.gestures[name];

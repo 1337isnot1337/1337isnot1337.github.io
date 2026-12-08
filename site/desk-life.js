@@ -26,7 +26,7 @@ export function deskLife(stage, getModel, redraw, reduced, isPerformance=()=>fal
   let scopePhase=0,scopeTick=0,settledPhase=0;
   const probeRest=[.12,.032,1.13],probeJack=[.689,.252,.568];
   const probe=new Vector3(...probeRest);
-  let cableGrip=false,stickerLift=0;
+  let cableGrip=false,cablePull=0,stickerLift=0;
   let guide=false,guideLift=0,bookmark=false,currentFile='',sleeve=false,wrote=false;
   const pencils=deskPencils();
   let ribbonAngle=0,ribbonVel=0,ribbonSlack=0,coverAngle=0,coverVel=0,aimedPart='',sheetHeld=false,sheetX=0,sheetZ=0,sheetHeight=0;
@@ -202,7 +202,11 @@ export function deskLife(stage, getModel, redraw, reduced, isPerformance=()=>fal
     gain(dx,dy){gain=clamp(gain+(dx-dy)*5,-1,1);},
     sweep(dx,dy){sweep=clamp(sweep+(dx-dy)*5,-1,1);},
     cable(dx,dy){
-      if(patched&&Math.hypot(dx,dy)<.011)return;
+      if(patched){
+        cablePull+=Math.hypot(dx,dy);
+        if(cablePull<.015)return;
+        cablePull=0;
+      }
       cableGrip=true;
       patched=false;
       probe.x=clamp(probe.x+dx*7.4,-.13,1.03);
@@ -278,7 +282,7 @@ export function deskLife(stage, getModel, redraw, reduced, isPerformance=()=>fal
       if(progress>.32){
         pulledSlips.set(id,1);
         document.dispatchEvent(new CustomEvent('desk-book-slip',{detail:id}));
-      }else pulledSlips.delete(id);
+      }else pulledSlips.set(id,0);
     }else pulledSlips.set(id,progress);
     return true;
   }
@@ -406,7 +410,7 @@ export function deskLife(stage, getModel, redraw, reduced, isPerformance=()=>fal
       patched=Math.hypot(probe.x-probeJack[0],probe.y-probeJack[1],probe.z-probeJack[2])<.18;
       if(patched){patchStarted=performance.now();afterglow=.42;}
     }
-    cableGrip=false;
+    cableGrip=false;cablePull=0;
   }
   function stow(id,yaw){
     if(['proof','archive'].includes(id)){
@@ -426,7 +430,7 @@ export function deskLife(stage, getModel, redraw, reduced, isPerformance=()=>fal
   function inspect(name,id,delta,event) {
     if(event==='open'&&id==='screw')lookedAtScrew=true;
     if(event==='close'&&id==='drawer-note')complaintTravel=.13;
-    if(event==='hover'&&name==='springtail')hop=.22;
+    if(event==='hover'&&name==='springtail'&&!reduced.matches)hop=.22;
     if(event==='tap'&&(name==='service-label'||name==='service-flap'))serviceOpened=!serviceOpened;
     if(id==='plant'){
       if(event==='open')plantOpen=performance.now();
@@ -475,10 +479,11 @@ export function deskLife(stage, getModel, redraw, reduced, isPerformance=()=>fal
     if(wrote&&currentSketch&&model.sketchTexture.image!==currentSketch && !part('scratch').userData.drawn){
       part('scratch').userData.drawn=true;onSketch({detail:currentSketch});
     }
-    part('hutch-back').visible=Boolean(rear);
-    part('rear-screw').visible=rear>0;
-    part('rear-pencil').visible=rear>0;
-    part('reverse-plaque').visible=rear<0;
+    const underBeam=below>.44;
+    part('hutch-back').visible=underBeam;
+    part('rear-screw').visible=underBeam;
+    part('rear-pencil').visible=underBeam;
+    part('reverse-plaque').visible=underBeam;
     part('screw').visible=!stowedScrew;
     part('screw-socket').visible=!stowedScrew&&below>.34;
     part('fitted-screw').visible=stowedScrew;
@@ -732,8 +737,8 @@ export function deskLife(stage, getModel, redraw, reduced, isPerformance=()=>fal
     const toward=Math.atan2(model.lamp.position.x-pot.position.x,model.lamp.position.z-pot.position.z)-potTurn;
     part('sprout').rotation.set(Math.cos(toward)*sproutLean,0,-Math.sin(toward)*sproutLean);
     const springtail=part('springtail');
+    hop=motion?Math.max(0,hop-dt):0;
     springtail.position.y=.011+Math.sin(Math.PI*(hop/.22))*.025;
-    hop=Math.max(0,hop-dt);
     part('paper-star').visible=borrowedIndex>=0;
     for(let i=0;i<4;i++)part('cup-pencil-'+i).visible=i!==borrowedIndex;
     const pencilMoving=pencils.update(dt,!motion,model,speed=>{
@@ -832,6 +837,7 @@ export function deskLife(stage, getModel, redraw, reduced, isPerformance=()=>fal
       slip.position.set(base.position.x+t*.083,base.position.y+t*.112,base.position.z+t*.062);
       slip.rotation.y=id==='proof-card'?t*Math.PI:0;
       slip.rotation.z=base.rotation-t*.23;
+      if(!t)pulledSlips.delete(id);
     }
     for(const id of ['proof','archive'])part(id+'-volume').rotation.y=(id==='proof'?.14:-.12)+(reversedBooks.has(id)?Math.PI:0);
     const tapeRoot=object('tape');

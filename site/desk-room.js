@@ -77,6 +77,10 @@ export async function decorateRoom(world, { yieldToBrowser, desk, narrow, smallG
     const height = w / aspect;
     const frame = tag(group(walls[wall], x, y, .071), 'room-' + id, [0, 0, 0], w, height);
     frame.userData.roomPoster = true;
+    frame.userData.visibleAnchors = [
+      [0, height * .45], [0, -height * .45], [-w * .45, 0], [w * .45, 0],
+      [-w * .45, height * .45], [w * .45, height * .45], [-w * .45, -height * .45], [w * .45, -height * .45],
+    ].map(([ax, ay]) => new T.Vector3(ax, ay, 0));
     roots.push(frame);
     frame.rotation.z = tilt;
     const plane = new T.PlaneGeometry(w, height);

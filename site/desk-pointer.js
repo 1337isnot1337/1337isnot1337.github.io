@@ -82,6 +82,10 @@ export function attachDeskPointer(stage,{pick,track,hover=()=>{},stopLook=()=>{}
     }
     aim(e);
   });
+  // Browsers without touch-action:pinch-zoom still need a guard against single-finger page scroll.
+  if(!globalThis.CSS?.supports?.('touch-action','pinch-zoom'))stage.addEventListener('touchmove',e=>{
+    if(press?.mode && e.touches.length===1 && e.cancelable)e.preventDefault();
+  },{passive:false});
   stage.addEventListener('wheel',e=>{
     if(!active() || e.ctrlKey || e.metaKey || !e.deltaY || document.querySelector('dialog[open]'))return;
     e.preventDefault();

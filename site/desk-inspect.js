@@ -190,7 +190,7 @@ export function inspectDeskObjects(stage,engine,room,deskCamera,getModel,redraw,
     if(!press || press.id!==e.pointerId){
       if(working){
         hitsObject(e);surface.toggleAttribute('data-shelf-control',Boolean(control));
-      }else if(active==='plant'&&hitsObject(e)&&part==='springtail'){
+      }else if(active==='plant'&&!motion.matches&&hitsObject(e)&&part==='springtail'){
         life.inspect(part,active,null,'hover');redraw();
       }
       return;
@@ -205,6 +205,7 @@ export function inspectDeskObjects(stage,engine,room,deskCamera,getModel,redraw,
     if(working?.drag(press.control,x,y,stand.quaternion))redraw();
     else if(active==='tape' && press.onObject && life.windTape(press.part,x,y))redraw();
     else if((active==='archive'||active==='proof')&&life.pullSlip(press.part,x,y))redraw();
+    else if(active==='scope'&&press.part==='service-flap'){life.gestures['service-flap'](x,y);redraw();}
     else {
       if(active==='plant')life.brushLeaf(press.part,x,y);
       rotate(x,y);
@@ -227,7 +228,7 @@ export function inspectDeskObjects(stage,engine,room,deskCamera,getModel,redraw,
     if(press?.id!==e.pointerId)return;
     const ended=press;cancelPress();
     if(ended.dragging){
-      if(active==='archive'||active==='proof')life.pullSlip(ended.part,0,0,true);
+      if((active==='archive'||active==='proof')&&life.pullSlip(ended.part,0,0,true))redraw();
     }else if(Math.hypot(e.clientX-ended.x,e.clientY-ended.y)<=6)tap=ended;
   });
   function cancelPress(e){
