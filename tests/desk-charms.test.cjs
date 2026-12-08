@@ -9,3 +9,16 @@ test('each desk detail is listed once', () => {
   assert.ok(modules.length > 10, 'the details list was found');
   assert.deepEqual(modules.filter((name, index) => modules.indexOf(name) !== index), [], 'a detail listed twice is built twice on the desk');
 });
+
+test('deskCharms ignores empty tap and drag parts without throwing', async () => {
+  const { deskCharms } = await import('../site/desk-charms.js');
+  const charms = deskCharms({
+    T: {}, scene: {}, camera: {}, stage: {}, model: () => ({}),
+    redraw() {}, shadows() {}, touchable() {}, untouchable() {},
+    reduced: () => false, night: () => 0, lampOn: () => false, watching: () => true,
+  });
+  assert.equal(charms.tap(undefined), false);
+  assert.equal(charms.tap(''), false);
+  assert.equal(charms.drag(undefined, 0.1, 0, 100), false);
+  assert.equal(charms.drag('', 0.1, 0, 100), false);
+});

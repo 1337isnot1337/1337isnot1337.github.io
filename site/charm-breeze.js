@@ -54,9 +54,9 @@ function copyUniformAttributes(T,fromGeo,toGeo){
   for(const name of ['color','deskFinish']){
     const src=fromGeo.attributes[name];
     if(!src)continue;
-    const size=src.itemSize,data=new Float32Array(count*size);
+    const size=src.itemSize,data=new src.array.constructor(count*size);
     for(let i=0;i<count;i++)for(let j=0;j<size;j++)data[i*size+j]=src.array[j];
-    toGeo.setAttribute(name,new T.BufferAttribute(data,size));
+    toGeo.setAttribute(name,new T.BufferAttribute(data,size,src.normalized));
   }
 }
 

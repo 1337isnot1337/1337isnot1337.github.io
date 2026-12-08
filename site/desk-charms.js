@@ -22,7 +22,7 @@ const details=[
   ()=>(new Date().getMonth()+1)%12<3?import('./charm-winter-window.js?v=2'):{default(){}},
   ()=>import('./charm-words.js?v=2'),
   ()=>import('./charm-war-cards.js?v=2'),
-  ()=>import('./charm-shelf-books.js?v=1'),
+  ()=>import('./charm-shelf-books.js?v=2'),
   ()=>import('./charm-erdos-coins.js?v=2'),
   ()=>import('./charm-study-rook.js?v=1'),
   ()=>import('./charm-higgs-slide.js?v=2'),
@@ -34,7 +34,7 @@ const details=[
   ()=>import('./charm-hutch-dew.js?v=1'),
   ()=>import('./charm-striking-clocks.js?v=1'),
   ()=>import('./charm-rover-2022.js?v=1'),
-  ()=>import('./charm-breeze.js?v=1'),
+  ()=>import('./charm-breeze.js?v=2'),
   ()=>import('./charm-flyover.js?v=2'),
   ()=>import('./charm-muon-and-mains.js?v=1'),
 ];
@@ -61,10 +61,7 @@ export function deskCharms(host){
     redraw(){if(!mounting)host.redraw();},
     shadows(){if(mounting)pendingShadows=true;else host.shadows();},
     reduced:host.reduced,night:host.night,lampOn:host.lampOn,watching:host.watching,
-    redraw:host.redraw,shadows:host.shadows,reduced:host.reduced,night:host.night,lampOn:host.lampOn,watching:host.watching,
-    summonMoth:host.summonMoth,spinProp:host.spinProp,lampPulse:host.lampPulse,swingPrint:host.swingPrint,slipPrint:host.slipPrint,brushVine:host.brushVine,setPosters:host.setPosters,pulledVolume:host.pulledVolume,
-    summonMoth:host.summonMoth,spinProp:host.spinProp,lampPulse:host.lampPulse,swingPrint:host.swingPrint,slipPrint:host.slipPrint,brushVine:host.brushVine,setPosters:host.setPosters,
-    summonMoth:host.summonMoth,spinProp:host.spinProp,lampPulse:host.lampPulse,mainsDip:host.mainsDip,swingPrint:host.swingPrint,slipPrint:host.slipPrint,brushVine:host.brushVine,setPosters:host.setPosters,
+    summonMoth:host.summonMoth,spinProp:host.spinProp,lampPulse:host.lampPulse,mainsDip:host.mainsDip,swingPrint:host.swingPrint,slipPrint:host.slipPrint,brushVine:host.brushVine,setPosters:host.setPosters,pulledVolume:host.pulledVolume,
     touchable(group){touched.push(group);host.touchable(group);},
     every(least,most,run){
       const wait={timer:0};
@@ -122,7 +119,7 @@ export function deskCharms(host){
       return casting||(moving&&'unshadowed');
     },
     hover:(id,amount)=>ask('hover',id,amount),
-    tap:part=>ask('tap',part),
-    drag:(part,dx,dy,time)=>ask('drag',part,dx,dy,time),
+    tap:part=>Boolean(part)&&ask('tap',part),
+    drag:(part,dx,dy,time)=>Boolean(part)&&ask('drag',part,dx,dy,time),
   };
 }

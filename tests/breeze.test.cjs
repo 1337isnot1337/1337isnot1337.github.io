@@ -92,7 +92,7 @@ test('valley breeze sweeps open-sash responders in order, stays silent when shut
   const origSheetGeo = new T.BoxGeometry(0.58, 0.012, 0.39);
   const sheetCount = origSheetGeo.attributes.position.count;
   origSheetGeo.setAttribute('color', new T.BufferAttribute(new Float32Array(sheetCount * 3).fill(0.9), 3));
-  origSheetGeo.setAttribute('deskFinish', new T.BufferAttribute(new Float32Array(sheetCount * 2).fill(0.85), 2));
+  origSheetGeo.setAttribute('deskFinish', new T.BufferAttribute(new Uint8Array(sheetCount * 2).fill(217), 2, true));
   const origInkGeo = new T.PlaneGeometry(0.56, 0.37);
   const sheetMesh = new T.Mesh(origSheetGeo, new T.MeshBasicMaterial());
   const inkMesh = new T.Mesh(origInkGeo, new T.MeshBasicMaterial());
@@ -140,6 +140,9 @@ test('valley breeze sweeps open-sash responders in order, stays silent when shut
   const restDrapePos = new Float32Array(leftDrape.geometry.attributes.position.array);
   assert.ok(sheetMesh.geometry.attributes.color, 'subdivided sheet preserves vertex color attribute');
   assert.ok(sheetMesh.geometry.attributes.deskFinish, 'subdivided sheet preserves deskFinish attribute');
+  assert.ok(sheetMesh.geometry.attributes.deskFinish.array instanceof Uint8Array, 'deskFinish stays Uint8Array');
+  assert.equal(sheetMesh.geometry.attributes.deskFinish.normalized, true, 'deskFinish stays normalized');
+  assert.equal(sheetMesh.geometry.attributes.deskFinish.array[0], 217);
   assert.ok(Math.abs(sheetMesh.geometry.attributes.color.array[0] - 0.9) < 1e-5);
 
   // 1. With sash shut, periodic timer does nothing and frame returns false.

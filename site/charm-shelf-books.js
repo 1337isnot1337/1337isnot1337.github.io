@@ -424,6 +424,7 @@ export default function shelfBooks(desk) {
   }
 
   function findPart(part) {
+    if (!part) return null;
     if (part.startsWith('shelf-book-')) {
       const index = Number(part.slice(11));
       if (index >= 0 && index < leftRow.books.length) return { row: leftRow, index };
