@@ -398,7 +398,8 @@
     reveal(target, true);
   });
   document.addEventListener("keydown", event => {
-    if (event.key === "Escape" && current && !document.querySelector(".open-project[open]") && reader.contains(document.activeElement)) {
+    // Clicking or selecting text on a sheet moves focus to body; Escape still puts it back unless a dialog is above it.
+    if (event.key === "Escape" && current && !document.querySelector("dialog[open]") && (reader.contains(document.activeElement) || document.activeElement === document.body)) {
       event.preventDefault();rail.querySelector(".back-to-desk").click();
     }
   });
