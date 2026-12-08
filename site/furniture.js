@@ -11,7 +11,7 @@ import { deskLife } from './desk-life.js?v=22';
 import { deskView } from './desk-view.js?v=14';
 import { drawerTravel } from './desk-drawer.js?v=1';
 import { setClock } from './shelf-clock.js?v=2';
-import { bindRoomActions } from './room-actions.js?v=4';
+import { bindRoomActions } from './room-actions.js?v=5';
 
 // A 60 Hz display can alternate between 16 and 33 ms frames when overloaded.
 // Measure a short window so a regular missed refresh counts and a lone stall does not.
