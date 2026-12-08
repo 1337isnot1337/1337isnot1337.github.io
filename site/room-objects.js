@@ -202,6 +202,7 @@ export async function furnishRoomObjects({yieldToBrowser,walls, world, half, nar
         for(let i=0;i<4;i++)bead(drops,-i*.015,-i*.035,0,.009,.017,.009,finish(0xaac9d1,.35));
         drops.visible=false;
       }else{
+        p.userData.inspectionHeadroom=.17;
         const tool=moving(p,'can-tool',-.046,.282,0,true);
         cylinder(tool,.014,.012,.24,gilt,0,-.018,0,12);
         bead(tool,0,.116,0,.015,.021,.015,finish(0x973745));

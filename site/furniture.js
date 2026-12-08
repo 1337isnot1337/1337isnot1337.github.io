@@ -411,7 +411,7 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
     if(firstBuild)reportProgress(4);
     else{
       wakeCharms();
-      if(shadersReady)later?.replace([()=>{scheduleFineTextures();return false;}]);
+      if(shadersReady)prepareLater();
     }
   }
   function layout() {
