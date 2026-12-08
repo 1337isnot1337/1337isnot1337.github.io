@@ -11,12 +11,159 @@
   <link rel="icon" type="image/png" sizes="48x48" href="/assets/prints/favicon.png">
   <link rel="stylesheet" href="/shelf.css?v=30">
   <link rel="stylesheet" href="/projects/project-pages.css?v=4">
+  <style>
+    .privacy-legal h2{font:650 clamp(22px,2.4vw,28px)/1.2 var(--headline);letter-spacing:var(--track-title);margin:28px 0 8px}
+    .privacy-legal p{margin:0 0 12px;max-width:68ch;line-height:1.68}
+    .privacy-receipt{max-width:68ch;margin-top:42px;padding:24px 26px;background:#f6efea;border:1px solid #c9bac2;box-shadow:3px 4px 0 #795e741c}
+    .privacy-receipt-head{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:6px 14px;padding-bottom:14px;border-bottom:1px dashed #bfaeba}
+    .privacy-receipt h2{font:650 clamp(21px,2.2vw,26px)/1.2 var(--headline);letter-spacing:var(--track-title);margin:0}
+    .privacy-stamp{font:11px/1.4 var(--mono);letter-spacing:.07em;text-transform:uppercase;color:var(--berry)}
+    .privacy-receipt-intro{margin:14px 0 0;font-size:14px;line-height:1.55;color:var(--muted)}
+    .receipt-list{display:grid;gap:14px;margin:18px 0 0}
+    .receipt-row{padding-top:14px;border-top:1px solid #d9cbd4;display:grid;gap:4px}
+    .receipt-row:first-child{padding-top:0;border-top:0}
+    .receipt-row dt{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px;font:11px/1.45 var(--mono);text-transform:uppercase;letter-spacing:.06em;color:var(--berry)}
+    .receipt-row dt code{font:400 12px/1.35 var(--mono);text-transform:none;letter-spacing:0;color:var(--ink);background:#ece1e7;padding:1px 6px;border-radius:3px}
+    .receipt-row dd{margin:0;font-size:14px;line-height:1.55;color:var(--ink);overflow-wrap:anywhere}
+    .receipt-row dd[data-empty]{color:var(--muted)}
+    .privacy-receipt-foot{margin-top:20px;padding-top:16px;border-top:1px dashed #bfaeba;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 18px}
+    .privacy-summary{margin:0;font:13px/1.5 var(--mono);color:var(--muted)}
+    .privacy-sweep{min-height:44px;padding:10px 19px;border:1px solid var(--ink);border-radius:24px;background:var(--ink);color:#fffaf7;font:620 14px/1.2 var(--headline);cursor:pointer;transition:background-color .15s ease}
+    .privacy-sweep:hover{background:#68425d}
+    .privacy-status{margin:10px 0 0;font:13px/1.45 var(--mono);color:var(--berry)}
+    .privacy-status:empty{display:none}
+    @media(max-width:650px){.privacy-receipt{padding:20px 18px}}
+    @media(prefers-reduced-motion:reduce){.privacy-sweep{transition:none}}
+  </style>
 </head>
 <body>
 <a class="skip" href="#content">Skip to content</a>
 <header class="mast"><div class="page-width mast-inner"><a class="byline" href="/">Cinna Davis</a><nav aria-label="Main navigation"><a href="/">Home</a><a href="/projects/">Projects</a><a href="/about/">About</a></nav></div></header>
-<main id="content" class="project-page"><nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a> <span aria-hidden="true">/</span> <span aria-current="page">Privacy</span></nav><section class="collection-intro"><p class="eyebrow">Privacy</p><h1>Privacy policy.</h1><p class="lead">Last updated November 29, 2026.</p></section><section><h2>Information collected</h2><p>This website does not require an account and does not sell personal information. Basic, cookieless usage statistics may be collected to understand how the site is used.</p></section><section><h2>Applications and third-party services</h2><p>Applications associated with this website access data from third-party services, including Google APIs, only with the user&rsquo;s permission and only to provide the features the user requested. That data is not sold, shared with third parties for advertising, or used to train models. Use of information received from Google APIs adheres to the <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a>, including the Limited Use requirements.</p><p>You can revoke an application&rsquo;s access to your Google account at any time from <a href="https://myaccount.google.com/permissions">Google Account permissions</a>.</p></section><section><h2>Changes and contact</h2><p>This policy may be updated from time to time. Questions can be sent through <a href="https://github.com/1337isnot1337">GitHub</a>.</p></section>
+<main id="content" class="project-page"><nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a> <span aria-hidden="true">/</span> <span aria-current="page">Privacy</span></nav><section class="collection-intro"><p class="eyebrow">Privacy</p><h1>Privacy policy.</h1><p class="lead">Last updated November 29, 2026.</p></section><div class="privacy-legal"><section><h2>Information collected</h2><p>This website does not require an account and does not sell personal information. Basic, cookieless usage statistics may be collected to understand how the site is used.</p></section><section><h2>Applications and third-party services</h2><p>Applications associated with this website access data from third-party services, including Google APIs, only with the user&rsquo;s permission and only to provide the features the user requested. That data is not sold, shared with third parties for advertising, or used to train models. Use of information received from Google APIs adheres to the <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a>, including the Limited Use requirements.</p><p>You can revoke an application&rsquo;s access to your Google account at any time from <a href="https://myaccount.google.com/permissions">Google Account permissions</a>.</p></section><section><h2>Changes and contact</h2><p>This policy may be updated from time to time. Questions can be sent through <a href="https://github.com/1337isnot1337">GitHub</a>.</p></section></div>
+<section class="privacy-receipt" aria-labelledby="receipt-title">
+  <div class="privacy-receipt-head"><h2 id="receipt-title">On your side of the desk</h2><span class="privacy-stamp" id="receipt-stamp">Static list</span></div>
+  <p class="privacy-receipt-intro">Every browser storage key this site can write, checked locally in your browser without sending a network request.</p>
+  <dl class="receipt-list">
+    <div class="receipt-row"><dt>Cookies</dt><dd id="receipt-cookies" data-empty>0 &mdash; this site sets no cookies.</dd></div>
+    <div class="receipt-row"><dt>Performance mode <code>desk-performance-mode</code></dt><dd id="receipt-perf" data-empty>Stored in localStorage only if you toggle the lightning bolt on the 3D desk.</dd></div>
+    <div class="receipt-row"><dt>Clipped prints <code>shelf-paperclips</code></dt><dd id="receipt-clips" data-empty>Stored in localStorage if you paperclip prints on the shelf or corkboard.</dd></div>
+    <div class="receipt-row"><dt>Unfolded book slips <code>desk-fold:*</code></dt><dd id="receipt-folds" data-empty>Stored in localStorage if you flatten a folded paper slip tucked inside a desk book.</dd></div>
+    <div class="receipt-row"><dt>Postcard route (this tab) <code>cinna-postcard</code></dt><dd id="receipt-postcard" data-empty>Stored in sessionStorage for this tab&rsquo;s postcard stops, and cleared when the tab closes.</dd></div>
+    <div class="receipt-row"><dt>Return focus (this tab) <code>desk-return</code></dt><dd id="receipt-return" data-empty>Stored briefly in sessionStorage when returning from a project reader to its desk object.</dd></div>
+    <div class="receipt-row"><dt>Last research note (this tab) <code>desk-research-slip</code></dt><dd id="receipt-slip" data-empty>Stored in sessionStorage when you follow a research-note link from the desk.</dd></div>
+    <div class="receipt-row"><dt>Postcard address lookup <code>api.ipapi.is</code></dt><dd data-empty>Optional, in memory only, and sent only if you open the desk drawer and pick up the postcard. Falls back to your browser&rsquo;s time zone if blocked.</dd></div>
+  </dl>
+  <div class="privacy-receipt-foot">
+    <p class="privacy-summary" id="receipt-summary">Enable JavaScript to inspect what this browser currently holds.</p>
+    <button type="button" class="privacy-sweep" id="privacy-sweep" hidden>Sweep these desk notes</button>
+  </div>
+  <p class="privacy-status" id="privacy-status" role="status"></p>
+</section>
 </main>
 <footer class="project-footer"><div class="page-width"><p>Cinna Davis · Software, mathematics &amp; research</p><nav aria-label="Elsewhere"><a href="https://github.com/1337isnot1337">GitHub</a><a href="https://x.com/1337isnot1337">X</a><a href="/boring/">Project shelf</a></nav></div></footer>
+<script>
+(() => {
+  const projects = { flyover: "DOPPLERGEIST", conjectures: "Solved conjectures", factoring: "Integer factoring", cpu: "The Hack CPU", schedule: "Schedule map", conway: "Conway\u2019s 99-graph" };
+  const folds = { "proof-card": "War card note", "research-erratum": "Research erratum" };
+  const stops = { ...projects, desk: "The workbench", catalogue: "The project files", "about-robotics": "Robot code", "about-physics": "Particle physics", "about-teaching": "Teaching", "off-the-clock": "Off the clock", elsewhere: "Letters", "desk-numbers": "The number line" };
+  const byId = id => document.getElementById(id);
+  const sweep = byId("privacy-sweep"), status = byId("privacy-status"), summary = byId("receipt-summary");
+  const setRow = (id, text, empty) => {
+    const el = byId(id);
+    if (!el) return;
+    el.textContent = text;
+    el.toggleAttribute("data-empty", Boolean(empty));
+  };
+  const parseList = raw => { try { const v = JSON.parse(raw); return Array.isArray(v) ? v : null; } catch { return null; } };
+  const readSafe = (store, key) => { try { return store.getItem(key); } catch { return undefined; } };
+  function foldKeys() {
+    const out = [];
+    try {
+      for (let i = 0; i < localStorage.length; i++) {
+        const key = localStorage.key(i);
+        if (key && key.startsWith("desk-fold:")) out.push(key);
+      }
+    } catch { return null; }
+    return out.sort();
+  }
+  function render() {
+    byId("receipt-stamp").textContent = "Right now";
+    const cookieCount = document.cookie ? document.cookie.split(";").filter(c => c.trim()).length : 0;
+    setRow("receipt-cookies", cookieCount ? cookieCount + " present on this origin (not written by this site)." : "0 \u2014 none set.", cookieCount === 0);
+    const perf = readSafe(localStorage, "desk-performance-mode");
+    const clipsRaw = readSafe(localStorage, "shelf-paperclips");
+    const foldList = foldKeys();
+    const postRaw = readSafe(sessionStorage, "cinna-postcard");
+    const ret = readSafe(sessionStorage, "desk-return");
+    const slip = readSafe(sessionStorage, "desk-research-slip");
+    if (perf === undefined && clipsRaw === undefined && foldList === null && postRaw === undefined && ret === undefined && slip === undefined) {
+      summary.textContent = "This browser blocks storage access here, so nothing from this site is stored.";
+      sweep.hidden = true;
+      return;
+    }
+    let stored = 0;
+    if (perf === "on" || perf === "off") {
+      stored++;
+      setRow("receipt-perf", perf === "on" ? "On (reduced 3D resolution, shadows and decoration)." : "Off (standard 3D desk).", false);
+    } else if (perf) {
+      stored++;
+      setRow("receipt-perf", "Saved value: " + perf, false);
+    } else setRow("receipt-perf", "Not set (default: off).", true);
+
+    if (clipsRaw !== null && clipsRaw !== undefined) {
+      stored++;
+      const list = parseList(clipsRaw);
+      if (list && list.length) setRow("receipt-clips", list.length + (list.length === 1 ? " clipped print: " : " clipped prints: ") + list.map(k => projects[k] || k).join(", ") + ".", false);
+      else setRow("receipt-clips", "None clipped (empty list saved).", false);
+    } else setRow("receipt-clips", "None clipped.", true);
+
+    if (foldList && foldList.length) {
+      stored += foldList.length;
+      const names = foldList.map(k => { const s = k.slice("desk-fold:".length); return folds[s] || s; });
+      setRow("receipt-folds", foldList.length + (foldList.length === 1 ? " flattened slip: " : " flattened slips: ") + names.join(", ") + ".", false);
+    } else setRow("receipt-folds", "None flattened.", true);
+
+    if (postRaw !== null && postRaw !== undefined) {
+      stored++;
+      const list = parseList(postRaw);
+      if (list && list.length) setRow("receipt-postcard", list.length + (list.length === 1 ? " stop in this tab: " : " stops in this tab: ") + list.map(k => stops[k] || k).join(", ") + ".", false);
+      else setRow("receipt-postcard", "None yet in this tab (empty list saved).", false);
+    } else setRow("receipt-postcard", "None yet in this tab.", true);
+
+    if (ret) {
+      stored++;
+      setRow("receipt-return", "Returning to desk object: " + ret + ".", false);
+    } else setRow("receipt-return", "Not set.", true);
+
+    if (slip) {
+      stored++;
+      let shown = slip;
+      try { const u = new URL(slip, location.origin); if (u.origin === location.origin) shown = u.pathname + u.hash; } catch {}
+      setRow("receipt-slip", "Last opened note: " + shown, false);
+    } else setRow("receipt-slip", "Not set.", true);
+
+    sweep.hidden = stored === 0;
+    summary.textContent = stored === 0
+      ? "All clear. Nothing from this site is stored in this browser."
+      : stored + (stored === 1 ? " desk note stored in this browser." : " desk notes stored in this browser.");
+  }
+  sweep.addEventListener("click", () => {
+    try {
+      localStorage.removeItem("desk-performance-mode");
+      localStorage.removeItem("shelf-paperclips");
+      for (const key of foldKeys() || []) localStorage.removeItem(key);
+    } catch {}
+    try {
+      sessionStorage.removeItem("cinna-postcard");
+      sessionStorage.removeItem("desk-return");
+      sessionStorage.removeItem("desk-research-slip");
+    } catch {}
+    render();
+    status.textContent = "All clear. Cleared local desk notes.";
+  });
+  window.addEventListener("storage", render);
+  render();
+})();
+</script>
 </body>
 </html>

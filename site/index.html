@@ -132,8 +132,8 @@
               <h1 id="studio-title" tabindex="-1"><span class="desk-cover-name">Cinna Davis</span><span class="visually-hidden"> — </span><span class="desk-cover-line">software, mathematics and research</span></h1>
               <button type="button" class="desk-start-3d" hidden>Explore in 3D</button>
               <div class="desk-load-status">
-                <p id="desk-load-label" role="status">Opening the desk…</p>
-                <progress class="desk-load-progress" max="5" value="1" aria-labelledby="desk-load-label"></progress>
+                <p id="desk-load-label">Opening the desk…</p>
+                <span class="desk-load-rule"><progress class="desk-load-progress" max="5" value="1" aria-label="Opening the desk…" aria-describedby="desk-load-label"></progress></span>
               </div>
             </header>
             <canvas class="furniture-canvas" aria-hidden="true"></canvas>
@@ -835,7 +835,7 @@
         </div>
         <div class="shelf-heading page-width">
           <div>
-            <h2 id="shelf-title">The project shelf</h2>
+            <div class="shelf-heading-row"><h2 id="shelf-title">The project shelf</h2><span class="shelf-edition">Flat paper edition</span></div>
             <p>Slide along the shelf. Pick a print to try it.</p>
           </div>
           <details class="index">
@@ -903,7 +903,7 @@
                     sizes="(max-width: 680px) clamp(200px, 62vw, 290px), clamp(238px, 20.6vw, 316px)"
                     alt=""
                   /><span class="print-foot"
-                    ><span class="print-type">Campus software</span
+                    ><span class="print-type" data-edition="01/06">Campus software</span
                     ><strong>Schedule map</strong></span
                   ></span></a
                 >
@@ -923,7 +923,7 @@
                     sizes="(max-width: 680px) clamp(200px, 62vw, 290px), clamp(238px, 20.6vw, 316px)"
                     alt=""
                   /><span class="print-foot"
-                    ><span class="print-type">Graph theory</span
+                    ><span class="print-type" data-edition="02/06">Graph theory</span
                     ><strong>Conway’s 99-graph</strong></span
                   ></span></a
                 >
@@ -943,7 +943,7 @@
                     alt=""
                     draggable="false"
                   /><span class="print-foot"
-                    ><span class="print-type">Combinatorics</span
+                    ><span class="print-type" data-edition="03/06">Combinatorics</span
                     ><strong>Solved conjectures</strong></span
                   ></span></a
                 >
@@ -963,7 +963,7 @@
                     sizes="(max-width: 680px) clamp(200px, 62vw, 290px), clamp(238px, 20.6vw, 316px)"
                     alt=""
                   /><span class="print-foot"
-                    ><span class="print-type">Aircraft audio</span
+                    ><span class="print-type" data-edition="04/06">Aircraft audio</span
                     ><strong>DOPPLERGEIST</strong></span
                   ></span></a
                 >
@@ -983,7 +983,7 @@
                     sizes="(max-width: 680px) clamp(200px, 62vw, 290px), clamp(238px, 20.6vw, 316px)"
                     alt=""
                   /><span class="print-foot"
-                    ><span class="print-type">Algorithms</span
+                    ><span class="print-type" data-edition="05/06">Algorithms</span
                     ><strong>Integer factoring</strong></span
                   ></span></a
                 >
@@ -1003,7 +1003,7 @@
                     sizes="(max-width: 680px) clamp(200px, 62vw, 290px), clamp(238px, 20.6vw, 316px)"
                     alt=""
                   /><span class="print-foot"
-                    ><span class="print-type">Hardware</span
+                    ><span class="print-type" data-edition="06/06">Hardware</span
                     ><strong>The Hack CPU</strong></span
                   ></span></a
                 >

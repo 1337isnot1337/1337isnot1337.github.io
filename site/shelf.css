@@ -174,6 +174,18 @@ strong {
   position: relative;
   z-index: 3;
 }
+.shelf-heading-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+}
+.shelf-edition {
+  font: 400 11px/1.3 var(--mono);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--berry);
+}
 h1 {
   font: 660 clamp(32px, 3.3vw, 49px)/1.06 var(--headline);
   letter-spacing: var(--track-headline);
@@ -282,6 +294,9 @@ h1 {
   filter: drop-shadow(2px 4px 4px #432b343b);
   user-select: none;
 }
+.print:is(:hover, :focus-visible, .reverse-open) {
+  --fold: 15px;
+}
 /* Reuse the folded sheet's soft shadow as the track moves. Held and clipped
    prints cast their own shadows because their silhouettes change. */
 .swiper.shadow-ready:is(.moving,.handling) .print:not(:hover,:focus-visible,.paper-held,.paper-pressed,[data-clipped]) {
@@ -352,6 +367,10 @@ h1 {
 .print-type {
   display: block;
   font: 11px var(--mono);
+}
+.print-type[data-edition]::after {
+  content: " · " attr(data-edition);
+  opacity: 0.72;
 }
 .print-foot strong {
   display: block;
@@ -876,6 +895,11 @@ details[data-citation-note] a {
 }
 .index a span { min-width: 0; }
 .index a strong { display: block; font-size: 16px; font-weight: 650; }
+.index a[data-clipped] strong::after {
+  content: " · clipped";
+  font: 400 11px var(--mono);
+  color: var(--berry);
+}
 .index a small { display: block; color: var(--muted); font-size: 13px; line-height: 1.4; margin-top: 2px; }
 .index li + li { border-top: 1px solid #bdabba55; }
 .index a[aria-current="true"] {
