@@ -202,8 +202,8 @@ export async function furnishRoomObjects({yieldToBrowser,walls, world, half, nar
         for(let i=0;i<4;i++)bead(drops,-i*.015,-i*.035,0,.009,.017,.009,finish(0xaac9d1,.35));
         drops.visible=false;
       }else{
-        const tool=moving(p,'can-tool',-.046,.198,0,true);
-        cylinder(tool,.014,.012,.203,gilt,0,0,0,12);
+        const tool=moving(p,'can-tool',-.046,.282,0,true);
+        cylinder(tool,.014,.012,.24,gilt,0,-.018,0,12);
         bead(tool,0,.116,0,.015,.021,.015,finish(0x973745));
         bead(tool,0,.135,0,.021,.013,.019,page);
       }
@@ -267,28 +267,27 @@ export async function furnishRoomObjects({yieldToBrowser,walls, world, half, nar
     },
     dial(p,m,label){
       faceDisc(p,.202,.063,m,0,.213,0);
-      faceDisc(p,.17,.008,page,0,.213,.036);
+      const dial=moving(p,'dial-face',0,.213,.049,true);
+      faceDisc(dial,.17,.008,page,0,0,-.013);
       for(let j=0;j<12;j++){
         const angle=j*Math.PI/6;
-        const marker=box(p,j%3===0?.014:.010,j%3===0?.031:.024,.008,line,
-          Math.sin(angle)*.144,.213+Math.cos(angle)*.144,.044);
+        const marker=box(dial,j%3===0?.014:.010,j%3===0?.031:.024,.008,line,
+          Math.sin(angle)*.144,Math.cos(angle)*.144,-.005);
         marker.rotation.z=-angle;
       }
-      const dial=moving(p,'dial-face',0,.213,.049,true);
-      faceDisc(dial,.17,.003,page,0,0,-.012);
       if(label.toLowerCase().endsWith('clock')){
         for(const [unit,length,width,tint,z] of [
           ['hour',.085,.016,line,.002],['minute',.121,.011,gilt,.007],
           ['second',.139,.005,finish(0xaa4b41,.56),.012],
         ]){
-          const hand=moving(p,'clock-hand-'+unit,0,.213,.049+z);
+          const hand=moving(dial,'clock-hand-'+unit,0,0,z);
           box(hand,width,length,.004,tint,0,length/2-.007,0,.001);
         }
       }else{
         const needle=moving(dial,'dial-needle',0,0,.006,true);
         box(needle,.013,.134,.006,gilt,0,.045,0,.002);
       }
-      faceDisc(p,.020,.016,m,0,.213,.063);
+      faceDisc(dial,.020,.016,m,0,0,.014);
     },
     camera(p,m){
       const alloy=finish(0xae9f87,.36,.43), black=finish(0x343b39,.69,.12);
@@ -435,6 +434,7 @@ export async function furnishRoomObjects({yieldToBrowser,walls, world, half, nar
       wire(p,[[-.18,.159,0],[-.205,.375,0],[-.09,.475,0],[.09,.475,0],[.207,.375,0],[.18,.159,0]],.032,m);
       for(const x of [-.17,.17]){
         const cup=x<0?moving(p,'headphone-cup',x,.145,.019,true):group(p,x,.145,.019);
+        cup.userData.shelfControl='headphone-cup';
         bead(cup,0,0,0,.082,.122,.083,shadow);
         bead(cup,-x*.14,.001,.006,.070,.105,.071,m);
       }

@@ -830,7 +830,7 @@ export async function furnish(scene, narrow, repaint, software=false, posterMode
     const ring=mesh(pot,new T.TorusGeometry(r,.0018,5,48),terracotta,0,y,0);ring.rotation.x=Math.PI/2;
   }
   const stem=finish(0x758149,.72);
-  letter(pot,'rotate occasionally',.285,.09,0,.003,0,{flat:true,ink:'#8a5e42'}).rotation.x=Math.PI/2;
+  letter(pot,'rotate occasionally',.285,.09,0,-.0225,0,{flat:true,ink:'#5a3925'}).rotation.x=Math.PI/2;
   cylinder(pot,.218,.206,.015,finish(0x986444),0,-.014,0,28);
   const fallen=detail('fallen-leaf',world,pot.position.x+.42,1.529,-1.46);
   mesh(fallen,leafShape,glazedLeaves[2],0,0,0).scale.setScalar(.33);

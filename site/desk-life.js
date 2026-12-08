@@ -6,7 +6,7 @@ const { clamp, lerp } = MathUtils;
 const experiment = ['sound','cards','bits','numbers'];
 const leafDrift = new Vector3();
 
-export function deskLife(stage, getModel, redraw, reduced) {
+export function deskLife(stage, getModel, redraw, reduced, isPerformance=()=>false, software=false) {
   const el = id => stage.querySelector('[data-object="'+id+'"]');
   const part = id => getModel().details.get(id);
   const object = id => getModel().targets.get(id)?.root;
@@ -14,10 +14,10 @@ export function deskLife(stage, getModel, redraw, reduced) {
   let drawerClaps=0,lastClose=0,drawerNote=false,complaintTravel=0,liner=false,linerLift=0;
   let marbleX=-.77,marbleZ=-.43,marbleSpeed=0,marbleDepthSpeed=0,marbleRotation=0;
   let handleStarted=0,handleSpring=0,stampBorrowed=false,postcardHeld=false;
-  let potTurn=0,nibble=0,plantOpen=0,leafSaved=false,fallStart=0,dew=0,dewFall=0,dewTilt=0,borrowedIndex=-1,hop=0;
+  let potTurn=0,nibble=0,plantOpen=0,leafCut=false,leafSaved=false,fallStart=0,dew=0,dewFall=0,dewTilt=0,borrowedIndex=-1,hop=0;
   const leafBends=new Map(), dewStart=new Vector3(), fragmentStart=new Vector3();
   const lampOrigin=new Vector3(), lightAxis=new Vector3(), incident=new Vector3();
-  let sproutLean=0;
+  let sproutLean=0,sproutGoal=0,sproutTime=performance.now();
   let lampAngle=0,lampPitch=0,lampClicks=0,lampClickTime=0,lampLit=false,warmAt=0,mothIdle=performance.now(),mothRest=false,mothScared=0;
   let pointerSample=null;
   let planeAngle=.62,planeSpeed=0,propTravel=0,noseDown=false,lift=0,aimOffset=0,planeGrab=false;
@@ -590,13 +590,14 @@ export function deskLife(stage, getModel, redraw, reduced) {
     scratch.rotation.y=sheetHeld?.19:.14;
     part('flat-sketch').visible=!folded;
     part('folded-sketch').visible=folded;
+    const perf=isPerformance();simple ||= perf||software;
     const moth=part('moth');
     const elapsed=time-mothIdle;
-    moth.visible=lampOn && (elapsed>=14000||mothRest);
+    moth.visible=!perf && lampOn && (elapsed>=14000||mothRest);
     const retreat=mothScared ? clamp((time-mothScared)/380,0,1) : 1;
     const arrival=clamp((elapsed-14000)/1200,0,1);
     const settling=clamp((22000-elapsed)/1500,0,1);
-    const flying=moth.visible && !inHand && motion && (mothRest?retreat<1:elapsed<22000);
+    const flying=moth.visible && !inHand && motion && !simple && (mothRest?retreat<1:elapsed<22000);
     const amount=flying ? (mothRest?1-retreat:arrival*settling) : 0;
     const base=model.lamp.position.x;
     moth.position.set(
@@ -672,7 +673,9 @@ export function deskLife(stage, getModel, redraw, reduced) {
     part('caterpillar').visible=inHand==='plant';
     const pot=object('plant');
     pot.rotation.y=potTurn+peek('plant')*.23;
-    if(inHand==='plant'&&nibble>.95&&!fallStart){
+    if(inHand==='plant'&&nibble>.95)leafCut=true;
+    // Wait until the plant returns to the shelf so the leaf drops where the visitor can see it.
+    if(leafCut&&inHand!=='plant'&&!fallStart){
       fallStart=time;
       part('nibbled-leaf').getWorldPosition(fragmentStart);
       fragmentStart.x+=.10;fragmentStart.z+=.085;fragmentStart.y-=.03;
@@ -680,7 +683,7 @@ export function deskLife(stage, getModel, redraw, reduced) {
     const fragment=part('fallen-leaf');
     fragment.visible=Boolean(fallStart&&!leafSaved);
     part('pressed-leaf').visible=leafSaved;
-    const falling=fallStart ? clamp((time-fallStart)/780,0,1) : 1;
+    const falling=fallStart ? (motion ? clamp((time-fallStart)/780,0,1) : 1) : 1;
     if(fragment.visible){
       fragment.position.set(
         lerp(fragmentStart.x,pot.position.x+.43,falling),
@@ -718,7 +721,14 @@ export function deskLife(stage, getModel, redraw, reduced) {
       for(const ring of ripple.children)if(ring.material)ring.material.opacity=(1-rip)*.66;
     }
     const leanGoal=lampOn?.20:0;
-    sproutLean=motion?lerp(sproutLean,leanGoal,Math.min(1,dt*.13)):leanGoal;
+    if(leanGoal!==sproutGoal){sproutGoal=leanGoal;sproutTime=time;}
+    const sproutStep=Math.max(0,(time-sproutTime)/1000);
+    sproutTime=time;
+    if(!motion||simple)sproutLean=leanGoal;
+    else if(sproutLean!==leanGoal){
+      sproutLean=Math.abs(sproutLean-leanGoal)<.003?leanGoal:lerp(sproutLean,leanGoal,1-Math.exp(-sproutStep*.13));
+    }
+    const leaning=sproutLean!==leanGoal;
     const toward=Math.atan2(model.lamp.position.x-pot.position.x,model.lamp.position.z-pot.position.z)-potTurn;
     part('sprout').rotation.set(Math.cos(toward)*sproutLean,0,-Math.sin(toward)*sproutLean);
     const springtail=part('springtail');
@@ -863,9 +873,12 @@ export function deskLife(stage, getModel, redraw, reduced) {
       object(id).rotation.x=-peeled*.47-amount*.095;
     }
     const warm=warmAt ? clamp((time-warmAt)/750,0,1):1;
+    const mothWake=!perf && lampOn && !moth.visible ? mothIdle+14000 : 0;
+    const sproutWake=leaning ? time+250 : 0;
+    const wakeAt=mothWake&&sproutWake ? Math.min(mothWake,sproutWake) : mothWake||sproutWake;
     return { drift, warm, settled: Boolean(letterSettled||coverSettled||ribbonSettled||clipSettled||sheetsSettled), active: Boolean(
       (motion&&planePreview)||(spinTape&&tapePreview)||scanning||Math.abs(planeSpeed)>.025||propTravel>0||(!planeGrab&&lift>.005)||(!planeGrab&&Math.abs(aimOffset)>.01)||Math.hypot(marbleSpeed,marbleDepthSpeed)>.022||(motion&&swing<1)||linerLift!==linerGoal||
-      afterglow>0||pencilMoving||bookMoving||letterMoving||clipMoving||sheetsMoving||guideLift!==foldGoal||(!folderHeld&&peekFolder>0)||(inHand==='plant'&&time-plantOpen<15600)||(inHand==='plant'&&dewTilt>0&&dew<1)||freeDrop.visible||ripple.visible||hop>0||leafBends.size||falling<1||cableMoving||resolution<1||stickerLift!==sticker||flying||(lampOn&&warm<1)), wakeAt:lampOn&&!moth.visible ? mothIdle+14000 : 0};
+      afterglow>0||pencilMoving||bookMoving||letterMoving||clipMoving||sheetsMoving||guideLift!==foldGoal||(!folderHeld&&peekFolder>0)||(inHand==='plant'&&time-plantOpen<15600)||(inHand==='plant'&&dewTilt>0&&dew<1)||freeDrop.visible||ripple.visible||hop>0||leafBends.size||falling<1||cableMoving||resolution<1||stickerLift!==sticker||flying||(lampOn&&warm<1)), wakeAt};
   }
   return {tap,gestures,movePrint,stow,drawerChange,drawerMomentum,pullComplaint,lampChange,brushLeaf,cupAction,aimPart,touchPart,pointerMoved,startleMoth,inspect,folderPose,pullSlip,windTape,tapeStanding,releaseProps,updateInspection,update};
 }
