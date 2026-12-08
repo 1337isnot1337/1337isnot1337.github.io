@@ -1,7 +1,8 @@
-import { MathUtils, Vector3 } from './vendor/three/three.module.min.js';
+import { Box3, MathUtils, Matrix4, Vector3 } from './vendor/three/three.module.min.js';
 import { leafPoint, caterpillarPoint, caterpillarRadii } from './desk-botany.js?v=1';
 import { deskPencils } from './desk-pencils.js?v=2';
 import { deskPrints } from './desk-prints.js?v=1';
+import { MARBLE_BOUNDS, MARBLE_FLOOR_Y, createMarbles, impulseMarbles, flickMarble, nudgeMarble, stepMarbles, createGlider, dragGlider, releaseGlider, tossGlider, stepGlider, surfaceHeightAt } from './desk-fidget-physics.js?v=1';
 
 const { clamp, lerp } = MathUtils;
 const experiment = ['sound','cards','bits','numbers'];
@@ -15,7 +16,36 @@ export function deskLife(stage, getModel, redraw, reduced, isPerformance=()=>fal
   const object = id => getModel().targets.get(id)?.root;
   const home = new WeakMap();
   let drawerClaps=0,lastClose=0,drawerNote=false,complaintTravel=0,liner=false,linerLift=0;
-  let marbleX=-.77,marbleZ=-.43,marbleSpeed=0,marbleDepthSpeed=0,marbleRotation=0;
+  const marbles=createMarbles();
+  const glider=createGlider(-.22,1.50);
+  let gliderSettledPending=false;
+  const obstacleBox=new Box3(),invDesk=new Matrix4();
+  const skipObstacles=new Set(['blotter','drawer','keepsake','poster-switch','pinboard']);
+  const isQuiet=()=>reduced.matches||software||isPerformance();
+  const activeMarbles=()=>part('marble-b')?marbles:[marbles[0]];
+  function gliderBounds(){
+    const model=getModel(),narrow=(model?.lamp?.position.x??3)<3,half=narrow?2.8:4.8;
+    const matWidth=half*2*(narrow?.75:.69);
+    return {minX:-half+.46,maxX:half-.46,minZ:-.86,maxZ:1.84,blotter:{minX:-matWidth/2-.04,maxX:matWidth/2-.04,minZ:-.96,maxZ:1.88,y:.043},woodY:-.010};
+  }
+  function gliderObstacles(){
+    const model=getModel();
+    if(!model?.desk)return [];
+    invDesk.copy(model.desk.matrixWorld).invert();
+    const seen=new Set(),list=[];
+    const collect=node=>{
+      if(!node||!node.visible||seen.has(node)||node.position.y>.8)return;
+      seen.add(node);
+      obstacleBox.setFromObject(node);
+      if(obstacleBox.isEmpty())return;
+      obstacleBox.applyMatrix4(invDesk);
+      if(obstacleBox.min.y>.7||obstacleBox.max.y<-.05||obstacleBox.max.z<-1.15)return;
+      list.push({x:(obstacleBox.min.x+obstacleBox.max.x)/2,z:(obstacleBox.min.z+obstacleBox.max.z)/2,rx:(obstacleBox.max.x-obstacleBox.min.x)/2,rz:(obstacleBox.max.z-obstacleBox.min.z)/2});
+    };
+    for(const [id,{root}] of model.targets)if(!skipObstacles.has(id)&&root.parent===model.desk)collect(root);
+    for(const child of model.desk.children)if(child.userData.detail&&child.userData.detail!=='scratch')collect(child);
+    return list;
+  }
   let handleStarted=0,handleSpring=0,stampBorrowed=false,postcardHeld=false;
   let potTurn=0,nibble=0,plantOpen=0,leafCut=false,leafSaved=false,fallStart=0,dew=0,dewFall=0,dewTilt=0,borrowedIndex=-1,hop=0;
   const leafBends=new Map(), dewStart=new Vector3(), fragmentStart=new Vector3();
@@ -99,7 +129,34 @@ export function deskLife(stage, getModel, redraw, reduced, isPerformance=()=>fal
     if(!reduced.matches&&!software&&!isPerformance())triggerHunt=Math.max(triggerHunt,.55);
     redraw();
   }
-  drawing.addEventListener('desk-fold',event=>{folded=event.detail;redraw();});
+  drawing.addEventListener('desk-fold',event=>{
+    const next=Boolean(event.detail);
+    if(next!==folded){
+      const scratch=part('scratch'),base=scratch?(home.get(scratch)||scratch.position):{x:-.22,z:1.50};
+      const bounds=gliderBounds();
+      if(next){
+        glider.x=clamp(base.x+sheetX,bounds.minX,bounds.maxX);
+        glider.z=clamp(base.z+sheetZ,bounds.minZ,bounds.maxZ);
+        glider.y=surfaceHeightAt(glider.x,glider.z,bounds)-bounds.blotter.y;
+        glider.vx=0;glider.vy=0;glider.vz=0;glider.yaw=.14;glider.pitch=0;glider.roll=0;glider.phase='rest';
+      }else{
+        sheetX=clamp(glider.x-base.x,-1.65,1.67);
+        sheetZ=clamp(glider.z-base.z,-1.74,0);
+        sheetHeight=0;
+        glider.vx=0;glider.vy=0;glider.vz=0;glider.pitch=0;glider.roll=0;glider.phase='rest';
+      }
+      gliderSettledPending=true;
+    }
+    folded=next;redraw();
+  });
+  el('blotter')?.addEventListener('keydown',event=>{
+    if(!folded)return;
+    if(event.key==='f'||event.key==='F'||(event.key==='Enter'&&event.shiftKey)){
+      event.preventDefault();
+      if(tossGlider(glider,gliderBounds(),gliderObstacles(),isQuiet())&&isQuiet())gliderSettledPending=true;
+      redraw();
+    }
+  });
   drawing.addEventListener('desk-file-out',event=>{deskLeafFile=event.detail;redraw();});
   document.addEventListener('desk-wave',event=>{
     stripTime=Number(event.detail);tuner=0;tunerAngle=-.75;afterglow=.34;redraw();
@@ -161,7 +218,7 @@ export function deskLife(stage, getModel, redraw, reduced, isPerformance=()=>fal
   }
   function drawerMomentum(impulse){
     lastDrawerImpulse=impulse;
-    if(Math.abs(impulse)>.05)marbleDepthSpeed=clamp(marbleDepthSpeed+impulse,-2.3,2.3);
+    impulseMarbles(activeMarbles(),impulse);
   }
   function pullComplaint(amount){
     complaintTravel=clamp(amount,0,.13);
@@ -291,14 +348,15 @@ export function deskLife(stage, getModel, redraw, reduced, isPerformance=()=>fal
     binder(dx,dy){moveClip(dx,dy);},
     'binder-arm--1'(dx,dy){moveClip(dx,dy);},
     'binder-arm-1'(dx,dy){moveClip(dx,dy);},
-    marble(dx,dy){marbleSpeed=dx*13;marbleDepthSpeed=dy*13;},
+    marble(dx,dy){flickMarble(marbles[0],dx,dy);},
+    'marble-b'(dx,dy){if(part('marble-b'))flickMarble(marbles[1],dx,dy);},
     liner(){liner=true;},
     'nibbled-leaf'(dx,dy){brushLeaf('nibbled-leaf',dx*40,dy*40);},
     plant(dx){potTurn+=dx*3;},
     pencil(dx,dy,time){pencils.drag('pencil',dx,dy,time);},
     'rose-pencil'(dx,dy,time){pencils.drag('rose-pencil',dx,dy,time);},
     'flat-sketch'(dx,dy){carrySheet(dx,dy);},
-    'folded-sketch'(dx,dy){carrySheet(dx,dy);},
+    'folded-sketch'(dx,dy,time){dragGlider(glider,dx,dy,time,gliderBounds());},
     tape(dx,dy){tapeUp=clamp(tapeUp-dy*9,0,1.54);},
     'reel-0'(dx,dy){gestures.tape(dx,dy);},
     'reel-1'(dx,dy){gestures.tape(dx,dy);},
@@ -358,9 +416,13 @@ export function deskLife(stage, getModel, redraw, reduced, isPerformance=()=>fal
     sheetHeight=.047;
   }
   function dropSheet(cancelled){
+    if(folded){
+      if(releaseGlider(glider,cancelled,gliderBounds(),gliderObstacles(),isQuiet())&&isQuiet())gliderSettledPending=true;
+      return;
+    }
     if(!sheetHeld)return;
     sheetHeld=false;
-    if(cancelled||folded)return;
+    if(cancelled)return;
     const at=part('scratch').position;
     const near=(x,z,d)=>Math.hypot(at.x-x,at.z-z)<d;
     const book=object('book'),plane=object('plane');
@@ -394,6 +456,8 @@ export function deskLife(stage, getModel, redraw, reduced, isPerformance=()=>fal
         drawing.dispatchEvent(new CustomEvent('drawer-stamp',{detail:stampBorrowed}));
         break;
       case 'liner': liner=!liner;break;
+      case 'marble': nudgeMarble(activeMarbles(),0);break;
+      case 'marble-b': if(!part('marble-b'))return false;nudgeMarble(activeMarbles(),1);break;
       case 'binder':
       case 'binder-arm--1':
       case 'binder-arm-1':
@@ -617,17 +681,14 @@ export function deskLife(stage, getModel, redraw, reduced, isPerformance=()=>fal
     const linerGoal=Number(liner);
     linerLift=!motion||Math.abs(linerLift-linerGoal)<.008?linerGoal:lerp(linerLift,linerGoal,dt*10);
     part('liner').rotation.x=lerp(-.06,-1.31,linerLift);part('crumb-plan').visible=linerLift>.30;
-    const nextX=clamp(marbleX+marbleSpeed*dt,-.97,-.43);
-    const nextZ=clamp(marbleZ+marbleDepthSpeed*dt,-1.01,-.19);
-    marbleRotation+=(nextZ-marbleZ)/.047;
-    part('marble').position.set(nextX,.107,nextZ);
-    part('marble').rotation.x=marbleRotation;
-    part('marble').rotation.z=-nextX/.047;
-    marbleX=nextX;marbleZ=nextZ;
-    const friction=Math.exp(-dt*3.3);
-    marbleSpeed*=friction;marbleDepthSpeed*=friction;
-    if(marbleX===-.97||marbleX===-.43)marbleSpeed*=-.42;
-    if(marbleZ===-1.01||marbleZ===-.19)marbleDepthSpeed*=-.48;
+    const pair=activeMarbles();
+    const {moving:marbleMoving}=stepMarbles(pair,MARBLE_BOUNDS,dt,!animate);
+    for(const m of pair){
+      const node=part(m.id);
+      if(!node)continue;
+      node.position.set(m.x,MARBLE_FLOOR_Y+m.r,m.z);
+      node.quaternion.set(m.q[0],m.q[1],m.q[2],m.q[3]);
+    }
     const swing=clamp((time-handleStarted)/495,0,1);
     part('handle').rotation.x=motion?Math.sin(swing*Math.PI)*handleSpring*(1-swing):0;
     const shade=part('shade');
@@ -707,8 +768,27 @@ export function deskLife(stage, getModel, redraw, reduced, isPerformance=()=>fal
     const scratch=part('scratch');
     if(!home.has(scratch))home.set(scratch,scratch.position.clone());
     const scrapBase=home.get(scratch);
-    scratch.position.set(scrapBase.x+sheetX,scrapBase.y+sheetHeight,scrapBase.z+sheetZ);
-    scratch.rotation.y=sheetHeld?.19:.14;
+    let gliderMoving=false,gliderSettled=gliderSettledPending;
+    gliderSettledPending=false;
+    if(folded){
+      const bounds=gliderBounds();
+      if(glider.phase==='glide'||glider.phase==='skid'){
+        const step=stepGlider(glider,bounds,gliderObstacles(),dt,!animate);
+        gliderMoving=step.moving;
+        gliderSettled ||= step.settled;
+      }else if(glider.phase==='rest'){
+        glider.x=clamp(glider.x,bounds.minX,bounds.maxX);
+        glider.z=clamp(glider.z,bounds.minZ,bounds.maxZ);
+        glider.y=surfaceHeightAt(glider.x,glider.z,bounds)-bounds.blotter.y;
+      }
+      // Seat the paper keel cleanly on the blotter or bare oak while leaving room for nose pitch and bank.
+      const clearance=Math.max(0,-Math.sin(glider.pitch)*.45)+Math.abs(Math.sin(glider.roll))*.22;
+      scratch.position.set(glider.x,bounds.blotter.y+glider.y-.0724+clearance,glider.z);
+      scratch.rotation.set(glider.roll,glider.yaw,glider.pitch,'YZX');
+    }else{
+      scratch.position.set(scrapBase.x+sheetX,scrapBase.y+sheetHeight,scrapBase.z+sheetZ);
+      scratch.rotation.set(0,sheetHeld?.19:.14,0,'XYZ');
+    }
     part('flat-sketch').visible=!folded;
     part('folded-sketch').visible=folded;
     const moth=part('moth');
@@ -1178,8 +1258,8 @@ export function deskLife(stage, getModel, redraw, reduced, isPerformance=()=>fal
     const mothWake=!perf && lampOn && !moth.visible ? mothIdle+14000 : 0;
     const sproutWake=leaning ? time+250 : 0;
     const wakeAt=mothWake&&sproutWake ? Math.min(mothWake,sproutWake) : mothWake||sproutWake;
-    return { drift, warm, settled: Boolean(letterSettled||coverSettled||ribbonSettled||clipSettled||sheetsSettled||printMotion.settled), active: Boolean(
-      (motion&&planePreview)||(spinTape&&tapePreview)||scanning||hunting||knobMoving||probeHoverMoving||touchFlash>0||Math.abs(planeSpeed)>.025||propTravel>0||(!planeGrab&&lift>.005)||(!planeGrab&&Math.abs(aimOffset)>.01)||Math.hypot(marbleSpeed,marbleDepthSpeed)>.022||(motion&&swing<1)||linerLift!==linerGoal||
+    return { drift, warm, settled: Boolean(letterSettled||coverSettled||ribbonSettled||clipSettled||sheetsSettled||printMotion.settled||gliderSettled), active: Boolean(
+      (motion&&planePreview)||(spinTape&&tapePreview)||scanning||hunting||knobMoving||probeHoverMoving||touchFlash>0||Math.abs(planeSpeed)>.025||propTravel>0||(!planeGrab&&lift>.005)||(!planeGrab&&Math.abs(aimOffset)>.01)||marbleMoving||gliderMoving||(motion&&swing<1)||linerLift!==linerGoal||
       afterglow>0||pencilMoving||cupClinking||bookMoving||letterMoving||clipMoving||sheetsMoving||printMotion.active||guideLift!==foldGoal||(!folderHeld&&peekFolder>0)||(inHand==='plant'&&time-plantOpen<15600)||(inHand==='plant'&&dewTilt>0&&dew<1)||freeDrop.visible||ripple.visible||hop>0||leafBends.size||dewQuiver>.005||sproutMoving||vineMoving||falling<1||cableMoving||resolution<1||stickerLift!==sticker||flying||(lampOn&&warm<1)), wakeAt};
   }
   return {tap,gestures,movePrint,stow,drawerChange,drawerMomentum,pullComplaint,lampChange,brushLeaf,hoverBrush,brushVine,focusPlant,calm,cupAction,aimPart,aimPrint,swingPrint,slipPrint,touchPart,touchScope,pointerMoved,startleMoth,summonMoth,inspect,folderPose,pullSlip,windTape,tapeStanding,releaseProps,updateInspection,update};

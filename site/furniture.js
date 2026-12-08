@@ -774,7 +774,7 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
         if(!links.get(id).hidden){scheduleClock();break;}
       }
     }
-    if(!stage.classList.contains('is-rendered') || prevDrawer!==drawerAmount || prevFile!==fileAngle || prevBook!==bookAngle || model!==boundedModel || events.active || detailMoved || previewMoved){
+    if(!stage.classList.contains('is-rendered') || prevDrawer!==drawerAmount || prevFile!==fileAngle || prevBook!==bookAngle || model!==boundedModel || events.active || events.settled || detailMoved || previewMoved){
       detailMoved=false;
       boundsDirty=true;
       boundedModel=model;
