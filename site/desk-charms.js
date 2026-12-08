@@ -27,6 +27,7 @@ const details=[
   ()=>import('./charm-pinned-prints.js?v=1'),
   ()=>import('./charm-sky-pass.js?v=1'),
   ()=>import('./charm-drawer-marbles.js?v=1'),
+  ()=>import('./charm-prism.js?v=1'),
 ];
 
 export function deskCharms(host){
