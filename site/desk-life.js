@@ -68,6 +68,12 @@ export function deskLife(stage, getModel, redraw, reduced, isPerformance=()=>fal
   let cupClinkAt=-Infinity,cupDir=0,cupClinkScale=1,cupWasActive=false,lastPerf=false;
   const prevPeek={pencil:0,'rose-pencil':0,cup:0},pencilDir={pencil:-1,'rose-pencil':1};
   let planeAngle=.62,planeSpeed=0,propTravel=0,noseDown=false,lift=0,aimOffset=0,planeGrab=false;
+  const planeSpring={liftV:0,yawV:0,roll:0,rollV:0,pitch:0,pitchV:0,hoverSpin:0,wasMoving:false};
+  function kickPlaneTorque(kick){
+    if(isQuiet()||!kick)return;
+    planeSpring.rollV=clamp(planeSpring.rollV-clamp(kick*.095,-2.8,2.8),-3.2,3.2);
+    planeSpring.pitchV=clamp(planeSpring.pitchV-Math.min(.65,Math.abs(kick)*.022),-2.2,2.2);
+  }
   let propFlickStart=0,propFlickEnd=0,propFlickTravel=0,propFlickPeak=0;
   let tuner=-1,previousTuner=-1,turningTuner=false,tunerAngle=-.75,afterglow=0,patchStarted=0,patched=false;
   let gain=0,sweep=0,settledGain=0,settledSweep=0,scopeModel=null;
@@ -167,6 +173,18 @@ export function deskLife(stage, getModel, redraw, reduced, isPerformance=()=>fal
       if(tossGlider(glider,gliderBounds(),gliderObstacles(),isQuiet())&&isQuiet())gliderSettledPending=true;
       redraw();
     }
+  });
+  el('plane')?.addEventListener('keydown',event=>{
+    if(event.altKey||event.ctrlKey||event.metaKey)return;
+    if(event.key!=='p'&&event.key!=='P')return;
+    event.preventDefault();
+    if(reduced.matches)planeAngle+=Math.PI/3;
+    else{
+      const kick=24;
+      planeSpeed=clamp(planeSpeed*.35+kick,-35,35);
+      kickPlaneTorque(kick);
+    }
+    redraw();
   });
   drawing.addEventListener('desk-file-out',event=>{deskLeafFile=event.detail;redraw();});
   document.addEventListener('desk-wave',event=>{
@@ -313,7 +331,11 @@ export function deskLife(stage, getModel, redraw, reduced, isPerformance=()=>fal
   const gestures = {
     propeller(dx,dy,time){
       if(reduced.matches)planeAngle+=(dx-dy)*12;
-      else planeSpeed=clamp(planeSpeed*.35+(dx-dy)*190,-35,35);
+      else{
+        const kick=clamp((dx-dy)*190,-35,35);
+        planeSpeed=clamp(planeSpeed*.35+kick,-35,35);
+        kickPlaneTorque(kick);
+      }
       if(time===undefined)return;
       if(!propFlickStart||time-propFlickEnd>400){propFlickStart=time;propFlickTravel=propFlickPeak=0;}
       propFlickEnd=time;
@@ -323,8 +345,13 @@ export function deskLife(stage, getModel, redraw, reduced, isPerformance=()=>fal
 
     airframe(dx,dy){
       planeGrab=true;
+      planeSpring.liftV=0;
       lift=clamp(lift-dy*4.8,0,.65);
       aimOffset=clamp(aimOffset+dx*4,-1.2,1.2);
+      if(!isQuiet()){
+        planeSpring.yawV=clamp(dx*42,-4,4);
+        planeSpring.rollV=clamp(planeSpring.rollV-dx*10,-2.2,2.2);
+      }
     },
     shade(dx,dy){
       const direction=dx>0? .55-lampAngle : lampAngle+1.33;
@@ -548,6 +575,7 @@ export function deskLife(stage, getModel, redraw, reduced, isPerformance=()=>fal
   }
   function releaseProps(cancelled){
     planeGrab=false;folderHeld=false;clipHeld=false;shimPull=0;shimDragged=false;
+    if(cancelled)planeSpring.yawV=0;
     if(propFlickStart){
       if(!cancelled&&propFlickTravel>0){
         const duration=Math.max(16,propFlickEnd-propFlickStart);
@@ -631,6 +659,8 @@ export function deskLife(stage, getModel, redraw, reduced, isPerformance=()=>fal
   }
   function calm(){
     plantFocused=false;dewQuiver=0;sproutKick.fill(0);lastPotAngle=potTurn;catFlickAt=-Infinity;catNoticed=false;
+    planeSpring.liftV=planeSpring.yawV=planeSpring.roll=planeSpring.rollV=planeSpring.pitch=planeSpring.pitchV=planeSpring.hoverSpin=0;
+    planeSpring.wasMoving=false;
     if(!getModel())return;
     part('desk-cat-tail')?.rotation.set(0,0,0);
     for(const id of leafBends.keys()){const blade=part(id);if(blade)blade.rotation.set(0,0,0);}
@@ -657,7 +687,7 @@ export function deskLife(stage, getModel, redraw, reduced, isPerformance=()=>fal
     }
     if(id==='plane'){
       if(event==='open')noseDown=false;
-      if(event==='close'&&!reduced.matches)lift=Math.max(lift,.34);
+      if(event==='close'&&!reduced.matches){lift=Math.max(lift,.34);planeSpring.liftV=0;}
       if(event==='pose'){
         if(delta.pitch<.30)noseDown=false;
         if(delta.pitch>.72&&!noseDown){
@@ -931,17 +961,88 @@ export function deskLife(stage, getModel, redraw, reduced, isPerformance=()=>fal
       propTravel-=remaining;
       planeAngle+=(planeSpeed+13*planePreview)*dt+remaining;
       planeSpeed*=Math.exp(-dt*1.52);
+      if(Math.abs(planeSpeed)<.025)planeSpeed=0;
     }
     stage._sound?.('prop',motion?planeSpeed:0,planeGrab,aimOffset,dt,motion?0:planeAngle);
     part('propeller').rotation.z=planeAngle+(motion?0:planePreview*.52);
-    if(!planeGrab){
-      const blend=motion?1-Math.exp(-dt*12):1;
-      lift=Math.abs(lift)<.003?0:lerp(lift,0,blend);
-      aimOffset=Math.abs(aimOffset)<.003?0:lerp(aimOffset,0,blend);
+    let planeMoving=false,planeSettled=false;
+    if(!animate){
+      planeSpring.liftV=planeSpring.yawV=planeSpring.roll=planeSpring.rollV=planeSpring.pitch=planeSpring.pitchV=planeSpring.hoverSpin=0;
+      planeSpring.wasMoving=false;
+      if(!planeGrab){
+        const blend=motion?1-Math.exp(-dt*12):1;
+        lift=Math.abs(lift)<.003?0:lerp(lift,0,blend);
+        aimOffset=Math.abs(aimOffset)<.003?0:lerp(aimOffset,0,blend);
+      }
+    }else{
+      const hoverSpin=13*planePreview;
+      const dHover=hoverSpin-planeSpring.hoverSpin;
+      planeSpring.hoverSpin=hoverSpin;
+      if(Math.abs(dHover)>.02)planeSpring.rollV=clamp(planeSpring.rollV-dHover*.022,-3.2,3.2);
+      const totalSpin=planeSpeed+hoverSpin;
+      const steps=Math.max(1,Math.ceil(dt/.012)),h=dt/steps;
+      for(let s=0;s<steps;s++){
+        if(!planeGrab){
+          if(lift>0||planeSpring.liftV!==0){
+            planeSpring.liftV-=6.2*h;
+            lift+=planeSpring.liftV*h;
+            if(lift<=0){
+              lift=0;
+              if(planeSpring.liftV<-.20){
+                const impact=-planeSpring.liftV;
+                planeSpring.liftV=impact*.28;
+                const side=aimOffset?Math.sign(aimOffset):(planeSpring.roll>=0?1:-1);
+                planeSpring.rollV=clamp(planeSpring.rollV+side*clamp(impact*.58+Math.abs(aimOffset)*.9,.35,1.5),-3.2,3.2);
+                planeSpring.pitchV=clamp(planeSpring.pitchV-clamp(impact*.42,.16,.65),-2.2,2.2);
+              }else planeSpring.liftV=0;
+            }
+          }
+          if(aimOffset!==0||planeSpring.yawV!==0){
+            const yawA=-62*aimOffset-8.4*planeSpring.yawV;
+            planeSpring.yawV+=yawA*h;
+            aimOffset=clamp(aimOffset+planeSpring.yawV*h,-1.35,1.35);
+            planeSpring.rollV=clamp(planeSpring.rollV-clamp(yawA*.016,-2.5,2.5)*h,-3.2,3.2);
+          }
+        }
+        // Aerodynamic drag leans the wings gently against sustained spin, while gyroscopic coupling feeds pitch.
+        const rollA=-52*planeSpring.roll-5.2*planeSpring.rollV-totalSpin*.048;
+        const gyroPitch=clamp(totalSpin*(planeSpring.yawV*.014+planeSpring.rollV*.010),-1.8,1.8);
+        const pitchA=-68*planeSpring.pitch-6.8*planeSpring.pitchV+gyroPitch;
+        planeSpring.rollV=clamp(planeSpring.rollV+rollA*h,-3.4,3.4);
+        planeSpring.roll+=planeSpring.rollV*h;
+        if(planeSpring.roll<-.28){planeSpring.roll=-.28;if(planeSpring.rollV<0)planeSpring.rollV*=-.15;}
+        else if(planeSpring.roll>.28){planeSpring.roll=.28;if(planeSpring.rollV>0)planeSpring.rollV*=-.15;}
+        planeSpring.pitchV=clamp(planeSpring.pitchV+pitchA*h,-2.4,2.4);
+        planeSpring.pitch+=planeSpring.pitchV*h;
+        // Keep nose-down pitch inside the brass collar stop so spinning blade tips always clear the wooden stand.
+        if(planeSpring.pitch<-.16){planeSpring.pitch=-.16;if(planeSpring.pitchV<0)planeSpring.pitchV*=-.15;}
+        else if(planeSpring.pitch>.035){planeSpring.pitch=.035;if(planeSpring.pitchV>0)planeSpring.pitchV*=-.15;}
+      }
+      const spinActive=Math.abs(totalSpin)>.025;
+      if(!planeGrab&&lift===0&&Math.abs(planeSpring.liftV)<.01)planeSpring.liftV=0;
+      if(!planeGrab&&Math.abs(aimOffset)<.0025&&Math.abs(planeSpring.yawV)<.01){aimOffset=0;planeSpring.yawV=0;}
+      if(!spinActive&&Math.abs(planeSpring.roll)<.002&&Math.abs(planeSpring.rollV)<.01){planeSpring.roll=0;planeSpring.rollV=0;}
+      if(!spinActive&&Math.abs(planeSpring.pitch)<.002&&Math.abs(planeSpring.pitchV)<.01){planeSpring.pitch=0;planeSpring.pitchV=0;}
+      planeMoving=Boolean(
+        (!planeGrab&&(lift>0||planeSpring.liftV!==0||aimOffset!==0||planeSpring.yawV!==0))||
+        planeSpring.roll!==0||planeSpring.rollV!==0||planeSpring.pitch!==0||planeSpring.pitchV!==0
+      );
+      if(planeSpring.wasMoving&&!planeMoving&&!spinActive)planeSettled=true;
+      planeSpring.wasMoving=planeMoving;
     }
-    part('airframe').position.y=.58+lift;
-    part('airframe').rotation.y=-.59+aimOffset;
-    part('airframe').rotation.z=-.045+aimOffset*.15;
+    const airframe=part('airframe');
+    if(!home.has(airframe))home.set(airframe,airframe.position.clone());
+    const airBase=home.get(airframe);
+    const yawAngle=-.59+aimOffset;
+    const seat=clamp(1-lift/.08,0,1),arm=.095*seat;
+    const dxPivot=-arm*Math.sin(planeSpring.roll),dzPivot=arm*Math.sin(planeSpring.pitch);
+    const dyPivot=arm*(Math.cos(planeSpring.pitch)*Math.cos(planeSpring.roll)-1);
+    const cosY=Math.cos(yawAngle),sinY=Math.sin(yawAngle);
+    airframe.position.set(
+      airBase.x+dxPivot*cosY+dzPivot*sinY,
+      .58+lift+dyPivot,
+      airBase.z-dxPivot*sinY+dzPivot*cosY);
+    airframe.rotation.set(-.065+planeSpring.pitch,yawAngle,-.045+aimOffset*.15+planeSpring.roll,'YXZ');
     const playing=recording&&!recording.paused;
     part('flight-marker-track').visible=Boolean(playing);
     part('flyover').visible=Boolean(playing);
@@ -1403,8 +1504,8 @@ export function deskLife(stage, getModel, redraw, reduced, isPerformance=()=>fal
     const mothWake=!perf && lampOn && !moth.visible ? mothIdle+mothDelay : 0;
     const sproutWake=leaning ? time+250 : 0;
     const wakeAt=mothWake&&sproutWake ? Math.min(mothWake,sproutWake) : mothWake||sproutWake;
-    return { drift, warm, tilt:deskTilt, settled: Boolean(letterSettled||coverSettled||ribbonSettled||clipSettled||sheetsSettled||printMotion.settled||gliderSettled), active: Boolean(
-      (motion&&planePreview)||(spinTape&&tapePreview)||scanning||hunting||knobMoving||probeHoverMoving||touchFlash>0||Math.abs(planeSpeed)>.025||propTravel>0||(!planeGrab&&lift>.005)||(!planeGrab&&Math.abs(aimOffset)>.01)||marbleMoving||gliderMoving||(motion&&swing<1)||linerLift!==linerGoal||
+    return { drift, warm, tilt:deskTilt, settled: Boolean(letterSettled||coverSettled||ribbonSettled||clipSettled||sheetsSettled||printMotion.settled||gliderSettled||planeSettled), active: Boolean(
+      (motion&&planePreview)||(spinTape&&tapePreview)||scanning||hunting||knobMoving||probeHoverMoving||touchFlash>0||Math.abs(planeSpeed)>.025||propTravel>0||planeMoving||(!planeGrab&&lift>.005)||(!planeGrab&&Math.abs(aimOffset)>.01)||marbleMoving||gliderMoving||(motion&&swing<1)||linerLift!==linerGoal||
       shimPending||shimSlide!==shimGoal||deskTilt!==tiltGoal||deskTiltVel!==0||lampNod!==0||lampNodVel!==0||
       afterglow>0||pencilMoving||cupClinking||bookMoving||letterMoving||clipMoving||sheetsMoving||printMotion.active||guideLift!==foldGoal||(!folderHeld&&peekFolder>0)||(inHand==='plant'&&time-plantOpen<15600)||(inHand==='plant'&&dewTilt>0&&dew<1)||freeDrop.visible||ripple.visible||hop>0||leafBends.size||dewQuiver>.005||sproutMoving||vineMoving||falling<1||cableMoving||resolution<1||stickerLift!==sticker||flying||catMoving||(lampOn&&warm<1)), wakeAt};
   }
