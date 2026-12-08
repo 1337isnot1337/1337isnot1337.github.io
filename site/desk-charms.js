@@ -30,6 +30,7 @@ const details=[
   ()=>import('./charm-drawer-marbles.js?v=1'),
   ()=>import('./charm-prism.js?v=2'),
   ()=>import('./charm-moth.js?v=1'),
+  ()=>import('./charm-hutch-dew.js?v=1'),
   ()=>import('./charm-rover-2022.js?v=1'),
   ()=>import('./charm-breeze.js?v=1'),
   ()=>import('./charm-flyover.js?v=1'),

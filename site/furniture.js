@@ -177,7 +177,7 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
         lampPulse:level=>{lampSignal=level;},
         swingPrint:(id,kick)=>life.swingPrint(id,kick),
         slipPrint:()=>life.slipPrint(),
-        brushVine:(name,dx,dy)=>{if(life.brushVine(name,dx,dy))redraw();},
+        brushVine:(name,dx,dy=0)=>{if(life.brushVine(name,dx,dy))redraw();},
         setPosters:mode=>{if(posterMode===mode||!model)return;posterMode=mode;const frivolous=mode==='frivolous';posterSwitch.setAttribute('aria-pressed',String(frivolous));model.showPosters(mode);model.posterCap.position.y=frivolous?.034:.053;targetStyles.clear();boundsDirty=true;redraw();},
       });
       wakeCharms();
