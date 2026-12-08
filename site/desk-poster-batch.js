@@ -1,5 +1,5 @@
 import * as T from './vendor/three/three.module.min.js';
-import { batchDeskMeshes } from './desk-batch.js?v=1';
+import { batchDeskMeshes } from './desk-batch.js?v=2';
 
 // Each wall already has a print atlas. Submit its stationary quads together.
 // The original quads remain available for precise picking and close inspection.
