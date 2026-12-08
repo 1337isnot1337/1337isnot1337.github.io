@@ -1258,6 +1258,10 @@ export async function furnish(scene, narrow, repaint, software=false, posterMode
     }
     item.preview=root.clone(true);
     item.preview.traverse(mesh=>{if(mesh.isMesh)previewGeometry.add(mesh.geometry);});
+    if(!software && id==='prop-clay-cat'){
+      const tail=root.children.find(part=>part.userData.shelfPart==='cat-tail');
+      if(tail){rigid.add(tail);details.set('desk-cat-tail',tail);}
+    }
     const tucked=[];
     root.traverse(part=>{if(!part.visible)tucked.push(part);});
     tucked.forEach(part=>part.removeFromParent());
