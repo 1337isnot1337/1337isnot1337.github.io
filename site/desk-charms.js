@@ -24,6 +24,7 @@ const details=[
   ()=>import('./charm-erdos-coins.js?v=1'),
   ()=>import('./charm-study-rook.js?v=1'),
   ()=>import('./charm-higgs-slide.js?v=1'),
+  ()=>import('./charm-pinned-prints.js?v=1'),
 ];
 
 export function deskCharms(host){
@@ -46,7 +47,7 @@ export function deskCharms(host){
     T:host.T,scene:host.scene,camera:host.camera,stage:host.stage,
     get model(){return host.model();},
     redraw:host.redraw,shadows:host.shadows,reduced:host.reduced,night:host.night,lampOn:host.lampOn,watching:host.watching,
-    summonMoth:host.summonMoth,spinProp:host.spinProp,lampPulse:host.lampPulse,setPosters:host.setPosters,
+    summonMoth:host.summonMoth,spinProp:host.spinProp,lampPulse:host.lampPulse,swingPrint:host.swingPrint,slipPrint:host.slipPrint,setPosters:host.setPosters,
     touchable(group){touched.push(group);host.touchable(group);},
     every(least,most,run){
       const wait={timer:0};

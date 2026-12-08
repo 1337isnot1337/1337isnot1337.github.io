@@ -141,7 +141,7 @@ export default function (desk) {
   let propState = null, propTimer = 0;
   let posterState = null;
   let cardState = { open: false, progress: 0, start: 0, duration: 0, hover: 0 };
-  let printState = null, printTimer = 0;
+  let printTimer = 0;
 
   function restoreScope() {
     scopeTimer = cancelTimer(scopeTimer);
@@ -162,14 +162,9 @@ export default function (desk) {
   }
 
   function restorePrint() {
+    if (!printTimer) return;
     printTimer = cancelTimer(printTimer);
-    if (!printState) return;
-    const { root, baseX, baseY, baseRotX, baseRotZ } = printState;
-    root.position.x = baseX;
-    root.position.y = baseY;
-    root.rotation.x = baseRotX;
-    root.rotation.z = baseRotZ;
-    printState = null;
+    desk.swingPrint?.('conway-print', { staticTilt: 0 });
   }
 
   function trigger1337() {
@@ -289,23 +284,13 @@ export default function (desk) {
   }
 
   function trigger99() {
-    const root = model.targets.get('conway-print')?.root;
-    const pin = model.details.get('pin-head-conway-print');
-    if (!root || !pin) return;
     restorePrint();
-    const baseX = root.position.x, baseY = root.position.y;
-    const baseRotX = root.rotation.x, baseRotZ = root.rotation.z;
-    const r = pin.position.y;
-    const pinX = baseX - r * Math.sin(baseRotZ);
-    const pinY = baseY + r * Math.cos(baseRotZ);
-    printState = { root, baseX, baseY, baseRotX, baseRotZ, r, pinX, pinY, start: performance.now() };
     if (desk.reduced()) {
-      root.rotation.x = baseRotX - .09;
-      desk.redraw();
-      printTimer = after(1100, () => { restorePrint(); desk.redraw(); });
+      desk.swingPrint?.('conway-print', { staticTilt: .09 });
+      printTimer = after(1100, () => { printTimer = 0; desk.swingPrint?.('conway-print', { staticTilt: 0 }); });
       return;
     }
-    desk.redraw();
+    desk.swingPrint?.('conway-print', { omega: 2.4, flutterVel: 1.65 });
   }
 
   const vocabulary = [
@@ -431,22 +416,6 @@ export default function (desk) {
           placeCard(cardState.progress, cardState.hover);
           desk.shadows();
         } else moving = true;
-      }
-
-      if (printState && !desk.reduced()) {
-        const t = (time - printState.start) / 1000;
-        if (t >= 2.6) {
-          restorePrint();
-        } else {
-          const angle = .24 * Math.sin(t * 6.8) * Math.exp(-t * 1.35);
-          const tilt = -.18 * Math.sin(Math.PI * Math.min(1, t / 1.0)) * Math.exp(-t * 1.2);
-          const z = printState.baseRotZ + angle;
-          printState.root.position.x = printState.pinX + printState.r * Math.sin(z);
-          printState.root.position.y = printState.pinY - printState.r * Math.cos(z);
-          printState.root.rotation.z = z;
-          printState.root.rotation.x = printState.baseRotX + tilt;
-          moving = true;
-        }
       }
 
       return moving;
