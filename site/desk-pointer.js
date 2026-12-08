@@ -41,12 +41,13 @@ export function attachDeskPointer(stage,{pick,track,hover=()=>{},stopLook=()=>{}
         const r=stage.getBoundingClientRect();
         hover(target?.dataset.object||'');
         track((x-r.left)/r.width*2-1,(y-r.top)/r.height*2-1,overControl||Boolean(target));
+        nextCameraPick=performance.now()+100;
       }
       setAim(target);
     });
   }
-  function refreshHover(time){
-    if(!pointerInside || press || frame || time<nextCameraPick || !active() || document.querySelector('dialog[open]'))return;
+  function refreshHover(time,force=false){
+    if(!pointerInside || press || frame || (!force && time<nextCameraPick) || !active() || document.querySelector('dialog[open]'))return;
     nextCameraPick=time+100;
     const target=targetAt(x,y);
     hover(target?.dataset.object||'');

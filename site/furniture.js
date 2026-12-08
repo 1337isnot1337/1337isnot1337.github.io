@@ -4,9 +4,9 @@ import { claimDeskStage, compactDesk, deskPixelRatio, driverIdle, pixelGridQuery
 import { posterPickLayer } from './desk-poster-batch.js?v=2';
 import { inspectDeskObjects } from './desk-inspect.js?v=22';
 
-import { attachDeskPointer } from './desk-pointer.js?v=27';
+import { attachDeskPointer } from './desk-pointer.js?v=28';
 
-import { deskLife } from './desk-life.js?v=19';
+import { deskLife } from './desk-life.js?v=20';
 import { deskView } from './desk-view.js?v=14';
 import { drawerTravel } from './desk-drawer.js?v=1';
 import { setClock } from './shelf-clock.js?v=1';
@@ -138,6 +138,9 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
   let lastTime=0,lampOn=false,lastClockSecond=-1;
   let contextLost=false;
   const view=deskView();
+  let gazeX=0,gazeY=0,targetX=0,targetY=0;
+  const flatPan=()=>software||performanceMode;
+  let animating=false,wasCameraMoving=false;
   const life=deskLife(stage,()=>model,redraw,motion);
   const inspector=inspectDeskObjects(stage,engine,scene,camera,()=>model,redraw,life,motion);
   // Small details arrive once the desk is drawn and at rest; see desk-charms.js.
@@ -510,7 +513,8 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
     dirty=false;
 
     const elapsed=Math.max(.001,(time-lastTime)/1000);lastTime=time;
-    const dt=Math.min(.06,Math.max(.016,elapsed));
+    const waking=!animating || elapsed>.1;animating=false;
+    const dt=waking?.016:Math.min(.06,Math.max(.016,elapsed));
     const nightGoal=Number(lampOn);
     if(nightTravel!==nightGoal){
       const step=Math.min(.055,elapsed)/(motion.matches?.38:1.65);
@@ -546,8 +550,7 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
     if(reading)view.look(0,0);
     let previewMoved=false,previewMoving=false;
     for(const [id,value] of previews){
-      const goal=Number(preview===id);
-      const next=(motion.matches||software||performanceMode)?goal:T.MathUtils.clamp(goal,value-dt*7,value+dt*7);
+      const goal=Number(preview===id),next=target(value,goal);
       previewMoved ||= next!==value;
       previewMoving ||= next!==goal;
       previews.set(id,next);
@@ -589,6 +592,7 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
     model.bulbGlass.emissiveIntensity=.08+2.12*warmth+peek('lamp')*.31;
     if(held && movingPixels)setResolution(false);
     if(inspector.paint(time,dt)){
+      animating=true;
       if((events.active || nightTravel!==nightGoal) && !document.hidden)redraw();
       return;
     }
@@ -600,6 +604,11 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
     const phone=narrow;
     camera.position.set(phone?.22:.70, (phone?4.19:4.06)+drawerAmount*.12, (phone?6.13:6.72)+drawerAmount*1.52);
     aim.set(phone?0:.025,(phone?.40:.96)-drawerAmount*.53,.21+drawerAmount*.77);
+    const gazeEase=(motion.matches||flatPan())?1:1-Math.exp(-dt*18);
+    gazeX=Math.abs(gazeX-targetX)<.009?targetX:T.MathUtils.lerp(gazeX,targetX,gazeEase);
+    gazeY=Math.abs(gazeY-targetY)<.009?targetY:T.MathUtils.lerp(gazeY,targetY,gazeEase);
+    camera.position.x+=gazeX*.30;camera.position.y-=gazeY*.17;
+    aim.x+=gazeX*.125;aim.y-=gazeY*.065;
     const under=Math.max(0,posture.below),up=Math.max(0,-posture.below);
     const wallView=Math.sin(posture.yaw)**2;
     camera.position.y+=up*.5-under*5.88;
@@ -675,8 +684,12 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
       lamp.hidden=false;links.get('plant').hidden=false;
       setTimeout(wakeCharms,900);
     }
-    if(posture.move)refreshHover(time);
-    if((events.active && !document.hidden) || (centeredObject && !motion.matches) || posture.move || drawerMotion.moving||fileAngle!==folderGoal||bookAngle!==notebookGoal||previewMoving||roomMotion.moving||nightTravel!==nightGoal||charmsMoving)redraw();
+    const gazeMoving=gazeX!==targetX||gazeY!==targetY;
+    const cameraMoving=posture.move||gazeMoving;
+    if(cameraMoving)refreshHover(time);
+    else if(wasCameraMoving)refreshHover(time,true);
+    wasCameraMoving=cameraMoving;
+    if((events.active && !document.hidden) || (centeredObject && !motion.matches) || posture.move || gazeMoving || drawerMotion.moving||fileAngle!==folderGoal||bookAngle!==notebookGoal||previewMoving||roomMotion.moving||nightTravel!==nightGoal||charmsMoving){animating=true;redraw();}
   }
   function faceObject(id){
     if(!model?.targets.has(id))return;
@@ -726,10 +739,15 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
         centerUntil=0;
         redraw();
       }
-      // Small pointer movements shift the last frame and its hit areas together.
-      // Edge steering, dragging and zoom still move the 3D camera.
-      const transform=motion.matches?'':'scale(1.022) translate('+(x*.6)+'%,'+(y*.6)+'%)';
-      canvas.style.transform=navigation.style.transform=transform;
+      if(motion.matches){x=0;y=0;}
+      if(flatPan()){
+        // Small pointer movements shift the last frame and its hit areas together.
+        // Edge steering, dragging and zoom still move the 3D camera.
+        const transform=motion.matches?'':'scale(1.022) translate('+(x*.6)+'%,'+(y*.6)+'%)';
+        canvas.style.transform=navigation.style.transform=transform;
+      }else if(x!==targetX||y!==targetY){
+        targetX=x;targetY=y;redraw();
+      }
     },
     pick(x,y) {
       refreshBounds();
@@ -877,7 +895,10 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
   document.addEventListener('close',redraw,true);
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)redraw();});
   motion.addEventListener('change',()=>{
-    if(motion.matches)canvas.style.transform=navigation.style.transform='';
+    if(motion.matches){
+      canvas.style.transform=navigation.style.transform='';
+      gazeX=gazeY=targetX=targetY=0;
+    }
     redraw();
   });
   pixelGrid.addEventListener('change',()=>{
@@ -887,6 +908,7 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
     contextLost=true;warning.textContent=unavailable;
     showGraphicsFallback();
     canvas.style.transform=navigation.style.transform='';
+    gazeX=gazeY=targetX=targetY=0;
     leaveDesk();targetStyles.clear();
     links.forEach(el=>{
       el.removeAttribute('data-outside');el.style.removeProperty('transform');
@@ -910,6 +932,8 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
     clearTimeout(clockTimer);clockTimer=0;
     clearTimeout(hoverTimer);hovered=hoverWaiting='';delete stage.dataset.lifted;
     if(enabled)charms?.sleep();else wakeCharms();
+    if(flatPan())gazeX=gazeY=targetX=targetY=0;
+    else canvas.style.transform=navigation.style.transform='';
     if(model)for(const group of model.shelfGardens)group.visible=!enabled;
     sampling.pause();sampling.scale=1;
     resolutionDirty=true;

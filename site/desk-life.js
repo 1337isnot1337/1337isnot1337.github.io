@@ -18,7 +18,7 @@ export function deskLife(stage, getModel, redraw, reduced) {
   const leafBends=new Map(), dewStart=new Vector3(), fragmentStart=new Vector3();
   const lampOrigin=new Vector3(), lightAxis=new Vector3(), incident=new Vector3();
   let sproutLean=0;
-  let lampAngle=0,lampPitch=0,lampClicks=0,lampClickTime=0,warmAt=0,mothIdle=performance.now(),mothRest=false,mothScared=0;
+  let lampAngle=0,lampPitch=0,lampClicks=0,lampClickTime=0,lampLit=false,warmAt=0,mothIdle=performance.now(),mothRest=false,mothScared=0;
   let pointerSample=null;
   let planeAngle=.62,planeSpeed=0,propTravel=0,noseDown=false,lift=0,aimOffset=0,planeGrab=false;
   let tuner=-1,previousTuner=-1,turningTuner=false,tunerAngle=-.75,afterglow=0,patchStarted=0,patched=false;
@@ -129,13 +129,17 @@ export function deskLife(stage, getModel, redraw, reduced) {
   }
   function lampChange(on) {
     const time=performance.now();
+    lampLit=on;
     lampClicks=time-lampClickTime<1000?lampClicks+1:1;
     lampClickTime=time;
     warmAt=on && lampClicks>=4?time+250:0;
     mothIdle=time;mothRest=false;mothScared=0;pointerSample=null;
   }
   function startleMoth(time){
-    if(!mothRest && time-mothIdle>=14000){mothScared=time;mothRest=true;}
+    if(lampLit && !mothRest && time-mothIdle>=14000){
+      mothScared=time;mothRest=true;
+      if(!reduced.matches)redraw();
+    }
     mothIdle=time;
   }
   function pointerMoved(x,y,time) {
