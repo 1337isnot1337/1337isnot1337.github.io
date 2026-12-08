@@ -555,7 +555,8 @@ export async function furnish(scene, narrow, repaint, software=false, posterMode
   const screenGlow=detail('scope-glow',scope,-.232,.57,.534);
   const matchedStrip=detail('scope-strip',scope,-.232,.545,.545);
   box(matchedStrip,.747,.29,.012,finish(0xdecaa6),0,0,0,.004);
-  illustration(matchedStrip,'assets/studio/flyover-wave.svg',.729,.244,0,-.007,.007);
+  const stripWave=illustration(matchedStrip,'assets/studio/flyover-wave.svg',.729,.244,0,-.007,.007);
+  stripWave.material.transparent=true;stripWave.material.depthWrite=false;
   const scopeCursor=detail('scope-cursor',matchedStrip,-.357,0,.012);
   box(scopeCursor,.007,.245,.004,finish(0xb95f49));
   matchedStrip.visible=false;
@@ -579,9 +580,13 @@ export async function furnish(scene, narrow, repaint, software=false, posterMode
   const circuit=drawn(detail('service-diagram',warranty,.29,-.061,.011),.57,.24,(c,w,h)=>{
     c.fillStyle='#e9d6a8';c.fillRect(0,0,w,h);c.strokeStyle='#72564c';c.lineWidth=.008;
     c.beginPath();c.moveTo(.06,.06);c.lineTo(.50,.06);c.lineTo(.50,.17);c.lineTo(.06,.17);c.closePath();c.stroke();
-    c.font='0.043px monospace';c.fillStyle='#644654';c.fillText('wait → blame cable',.075,.133);
+    c.save();c.resetTransform();
+    const {width:cw,height:ch}=c.canvas;
+    c.font=Math.round(ch*.17)+'px monospace';c.fillStyle='#644654';c.textBaseline='middle';
+    c.fillText('wait → blame cable',cw*(.075/w),ch*(.118/h),cw*(.41/w));
+    c.restore();
     c.beginPath();c.moveTo(.24,.061);c.lineTo(.26,.034);c.lineTo(.29,.083);c.lineTo(.32,.058);c.stroke();
-  },-.03,-.11,.003);
+  },-.03,-.11,.003,false,430);
   circuit.parent.visible=false;
   letter(scope,'EXPERIMENTS',1.16,.16,-.17,.178,.499,{bold:true,ink:'#252c24',font:'sans-serif'});
   const cableWire=detail('cable-wire',scope);
