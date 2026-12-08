@@ -266,7 +266,7 @@ export function furnishReadingCorner(world,floor,{group,box,bead,cylinder,wire,f
 }
 
 export function furnishSharedStudy(world,floor,tools) {
-  const {group,box,bead,cylinder,wire,finish,drawn,weave,wood,trim,tag}=tools;
+  const {group,box,bead,cylinder,wire,finish,drawn,weave,wood,trim,tag,detail}=tools;
   const table=group(world,-4.44,floor,6.28);
   table.rotation.y=-.13;
   const edge=cylinder(table,1.49,1.46,.129,trim,0,1.015,0,48);
@@ -299,23 +299,25 @@ export function furnishSharedStudy(world,floor,tools) {
     ['king','g',8],['rook','c',8],['bishop','e',5],['pawn','a',6],['pawn','f',7],['pawn','g',6]
   ]]]){
     for(const [name,file,rank] of position){
+      const px=(file.charCodeAt(0)-100.5)*.162, pz=(4.5-rank)*.162;
+      const host=color===maple&&name==='rook'?detail('study-rook',chess,px,.086,pz):chess;
       const piece=new T.Mesh(shapes[name],color);
-      piece.position.set((file.charCodeAt(0)-100.5)*.162,.086,(4.5-rank)*.162);
-      piece.castShadow=true;piece.receiveShadow=true;chess.add(piece);
+      if(host===chess)piece.position.set(px,.086,pz);
+      piece.castShadow=true;piece.receiveShadow=true;host.add(piece);
       if(name==='king'){
         const {x,y,z}=piece.position;
         box(chess,.022,.043,.023,color,x,y+.196,z,.004);
         box(chess,.051,.013,.022,color,x,y+.202,z,.004);
       }
       if(name==='rook')for(const [x,z] of [[.028,0],[-.028,0],[0,.028],[0,-.028]])
-        box(chess,.017,.02,.017,color,piece.position.x+x,.221,piece.position.z+z,.002);
+        box(host,.017,.02,.017,color,piece.position.x+x,piece.position.y+.135,piece.position.z+z,.002);
     }
   }
   const notes=group(table,.64,1.138,.163);
   notes.rotation.y=-.32;
   box(notes,.68,.024,.50,finish(0xb39c78,.91),0,0,0,.008);
   box(notes,.655,.031,.46,finish(0xe7d7b7,.94),0,.019,0,.005);
-  drawn(notes,.642,.444,(c,w,h)=>{
+  drawn(detail('study-rook-pad',notes,0,.0355,0),.642,.444,(c,w,h)=>{
     c.fillStyle='#e7dbbf';c.fillRect(0,0,w,h);
     c.strokeStyle='#8c9e8d80';c.lineWidth=.002;
     for(let y=.040;y<h-.020;y+=.021){c.beginPath();c.moveTo(.018,y);c.lineTo(w-.019,y);c.stroke();}
@@ -326,7 +328,7 @@ export function furnishSharedStudy(world,floor,tools) {
     }
     c.strokeStyle='#a3574d';c.lineWidth=.008;
     c.beginPath();c.moveTo(.375,.27);c.lineTo(.375,.113);c.lineTo(.53,.113);c.stroke();
-  },0,.035,0,true);
+  },0,0,0,true,400);
   const pencil=group(table,.965,1.151,-.286);
   pencil.rotation.set(Math.PI/2,0,-1.37);
   cylinder(pencil,.020,.020,.47,finish(0xb47f48,.74),0,0,0,6);

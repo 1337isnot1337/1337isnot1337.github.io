@@ -21,6 +21,7 @@ const details=[
   ()=>import('./charm-words.js?v=1'),
   ()=>import('./charm-war-cards.js?v=1'),
   ()=>import('./charm-erdos-coins.js?v=1'),
+  ()=>import('./charm-study-rook.js?v=1'),
 ];
 
 export function deskCharms(host){
