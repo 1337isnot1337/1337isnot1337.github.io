@@ -1,5 +1,5 @@
 import * as T from './vendor/three/three.module.min.js';
-import { clockHands, setClock } from './shelf-clock.js?v=1';
+import { applyStrike, clockHands, HAMMER_REST, hourStrikes, setClock, STRIKE_STEP, strikePose } from './shelf-clock.js?v=2';
 
 // Untouched visits keep shelf instruments audible on their own lazy context; once the corner
 // switch has been used, 'on' routes notes through the shared limited bus and 'off' mutes all sound.
@@ -75,14 +75,61 @@ function piano(parts) {
   };
 }
 
-function clock(hands) {
-  return {primary:'dial-face',label:'hear a chime',drag:()=>false,
-    activate(part){
-      if(part!=='dial-face')return false;
-      tone(523.25,{duration:.68,volume:.072});tone(1046.5,{duration:.26,volume:.024});
+function clockBell(isHall){
+  const root=isHall?493.88:523.25;
+  tone(root,{duration:.64,volume:.064});
+  tone(root*2,{duration:.24,volume:.022});
+  tone(root*2.76,{duration:.13,volume:.010});
+}
+
+function clock(copy,hands) {
+  const isHall=copy?.userData?.dialLabel==='Hall clock';
+  let striking=false,started=0,count=0,lastHit=-1,quietTimer=0,quietLeft=0;
+  function clearQuiet(){clearTimeout(quietTimer);quietTimer=0;quietLeft=0;}
+  function stop(){
+    striking=false;clearQuiet();
+    if(hands.hammer)hands.hammer.rotation.z=HAMMER_REST;
+  }
+  function scheduleQuiet(){
+    clearTimeout(quietTimer);quietTimer=0;
+    if(quietLeft<=0)return;
+    quietTimer=setTimeout(()=>{
+      quietTimer=0;
+      if(quietLeft<=0)return;
+      clockBell(isHall);quietLeft--;
+      if(quietLeft>0)scheduleQuiet();
+    },STRIKE_STEP);
+  }
+  return {primary:'dial-face',label:'strike the hour',drag:()=>false,stop,
+    activate(part,quiet){
+      if(part!=='dial-face'&&part!=='clock-hammer')return false;
+      if(striking||quietLeft>0){stop();return true;}
+      count=hourStrikes(new Date());
+      if(quiet){
+        clockBell(isHall);
+        quietLeft=count-1;
+        if(quietLeft>0)scheduleQuiet();
+        return true;
+      }
+      striking=true;started=performance.now();lastHit=-1;
       return true;
     },
-    paint(){setClock(hands,new Date());return false;},
+    paint(time,dt,pose,quiet){
+      setClock(hands,new Date());
+      if(!striking){
+        if(hands.hammer)hands.hammer.rotation.z=HAMMER_REST;
+        return false;
+      }
+      if(quiet){stop();return false;}
+      const next=strikePose(Math.max(0,time-started),count);
+      if(next.hitIndex>lastHit){
+        lastHit=next.hitIndex;
+        clockBell(isHall);
+      }
+      applyStrike(hands,next);
+      if(next.done){striking=false;return false;}
+      return true;
+    },
   };
 }
 
@@ -397,7 +444,7 @@ function starship(copy,parts) {
 
 export function shelfGems(copy,parts) {
   const hands=clockHands(copy);
-  if(hands)return clock(hands);
+  if(hands)return clock(copy,hands);
   const kind=copy.userData.shelfKind;
   if(kind==='starship')return starship(copy,parts);
   if(kind==='keys')return piano(parts);

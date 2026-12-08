@@ -3,14 +3,14 @@ import { furnish } from './desk-model.js?v=62';
 import { claimDeskStage, compactDesk, deskPixelRatio, driverIdle, pixelGridQuery, restingWork } from './desk-stage.js?v=2';
 import { deskOrigin } from './desk-surfaces.js?v=2';
 import { posterPickLayer } from './desk-poster-batch.js?v=3';
-import { inspectDeskObjects } from './desk-inspect.js?v=23';
+import { inspectDeskObjects } from './desk-inspect.js?v=24';
 
 import { attachDeskPointer } from './desk-pointer.js?v=28';
 
 import { deskLife } from './desk-life.js?v=21';
 import { deskView } from './desk-view.js?v=14';
 import { drawerTravel } from './desk-drawer.js?v=1';
-import { setClock } from './shelf-clock.js?v=1';
+import { setClock } from './shelf-clock.js?v=2';
 import { bindRoomActions } from './room-actions.js?v=4';
 
 // A 60 Hz display can alternate between 16 and 33 ms frames when overloaded.

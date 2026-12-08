@@ -276,6 +276,19 @@ export async function furnishRoomObjects({yieldToBrowser,walls, world, half, nar
         marker.rotation.z=-angle;
       }
       if(label.toLowerCase().endsWith('clock')){
+        // Small turned brass chime dome and shoulder striker hammer so hour strikes read without sound.
+        cylinder(p,.011,.014,.036,gilt,0,.426,0,10);
+        const bell=new T.Mesh(new T.LatheGeometry([
+          [.068,.441],[.082,.441],[.083,.445],[.076,.460],[.059,.476],[.033,.486],[0,.489]
+        ].map(([r,y])=>new T.Vector2(r,y)),18),gilt);
+        bell.castShadow=true;bell.receiveShadow=true;p.add(bell);
+        bead(p,0,.494,0,.013,.011,.013,gilt);
+        const lug=cylinder(p,.010,.012,.024,gilt,.112,.391,0,8);
+        lug.rotation.z=-.48;
+        const hammer=moving(p,'clock-hammer',.118,.394,0,true);
+        box(hammer,.007,.058,.007,gilt,0,.029,0,.001);
+        bead(hammer,0,.060,0,.015,.015,.015,gilt);
+        hammer.rotation.z=-.22;
         for(const [unit,length,width,tint,z] of [
           ['hour',.085,.016,line,.002],['minute',.121,.011,gilt,.007],
           ['second',.139,.005,finish(0xaa4b41,.56),.012],
@@ -857,9 +870,11 @@ export async function furnishRoomObjects({yieldToBrowser,walls, world, half, nar
       box(wall,length+.05,.038,.05,trim,x,y-.066,.512,.010);
       for(const sign of [-1,1])box(wall,.095,.21,.17,trim,x+sign*(length/2-.26),y-.15,.082,.012);
     }
-    // Choose the display before building any geometry or inspection copy.
-    const order=shuffled(rows);
-    const chosen=thinShelves ? order.slice(0,Math.floor(rows.length/2)) : order;
+    // Choose the display before building any geometry or inspection copy; keep both room clocks when thinned.
+    const isClock=row=>row[2]==='dial'&&row[0].endsWith('-clock');
+    const chosen=thinShelves
+      ? shuffled([...rows.filter(isClock),...shuffled(rows.filter(row=>!isClock(row)))].slice(0,Math.floor(rows.length/2)))
+      : shuffled(rows);
     const plan=chosen.map(row=>[row,(random()-.5)*.14]);
     if(defer){
       if(!deferredWalls.has(wall))deferredWalls.set(wall,[]);

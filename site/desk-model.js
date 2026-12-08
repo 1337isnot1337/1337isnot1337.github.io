@@ -5,8 +5,8 @@ import { lampProjection } from './desk-lamp.js?v=1';
 import { paintScope, followProbe, drawGraticule } from './desk-scope.js?v=2';
 import { airframeGeometry, wingUnderside } from './model-plane.js?v=2';
 import { batchDeskMeshes } from './desk-batch.js?v=2';
-import { decorateRoom, finePosterSheet, posterSheet } from './desk-room.js?v=32';
-import { clockHands, setClock } from './shelf-clock.js?v=1';
+import { decorateRoom, finePosterSheet, posterSheet } from './desk-room.js?v=33';
+import { clockHands, setClock } from './shelf-clock.js?v=2';
 import { corkMaterial, curledPrint, scopeScale } from './desk-finishes.js?v=1';
 import { batchWallPosters } from './desk-poster-batch.js?v=3';
 import { deskBox } from './desk-box.js?v=2';
@@ -711,10 +711,25 @@ export async function furnish(scene, narrow, repaint, software=false, posterMode
   const envelope=detail('wax',topEnvelope,0,0,0);
   cylinder(envelope,.125,.13,.031,finish(0x9e5353,.5),0,.11,-.026,12);
   letter(topEnvelope,'Letters',.84,.225,.21,.100,.20,{flat:true,italic:true,bold:true});
-  drawn(topEnvelope,.46,.22,(c,w,h)=>{
-    c.strokeStyle='#796c6f';c.lineWidth=.009;c.beginPath();c.arc(.085,h*.50,.077,0,2*Math.PI);c.stroke();
-    for(let i=0;i<3;i++){c.beginPath();c.moveTo(.13,.063+i*.04);c.bezierCurveTo(.23,i*.04,.29,.14+i*.04,w,.05+i*.04);c.stroke();}
-  },.34,.118,-.252,true);
+  drawn(topEnvelope,.50,.24,(c,w,h)=>{
+    const now=new Date();
+    const months=['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];
+    const month=months[now.getMonth()];
+    const day=String(now.getDate()).padStart(2,'0');
+    const ink='#53444a';
+    c.strokeStyle=ink;c.lineWidth=.009;c.beginPath();c.arc(.096,h*.50,.088,0,2*Math.PI);c.stroke();
+    for(let i=0;i<3;i++){c.beginPath();c.moveTo(.188,.066+i*.045);c.bezierCurveTo(.27,i*.045,.34,.15+i*.045,w,.055+i*.045);c.stroke();}
+    // Reset to pixel coordinates before text so small postal type survives alphaTest cleanly.
+    const sx=c.canvas.width/w,r=.088*sx;
+    c.save();c.resetTransform();
+    c.translate(.096*sx,.50*c.canvas.height);c.rotate(-.07);
+    c.fillStyle=ink;c.textAlign='center';c.textBaseline='middle';
+    c.font='800 '+Math.round(r*.48)+'px "DM Sans", Arial, sans-serif';
+    c.fillText(month,0,-r*.30,r*1.32);
+    c.font='800 '+Math.round(r*.64)+'px "Bricolage Grotesque", "DM Sans", Arial, sans-serif';
+    c.fillText(day,0,r*.33,r*1.28);
+    c.restore();
+  },.33,.118,-.252,true,512);
   // Plum cassette on the front-left of the blotter with two geared reels behind its window.
   const tape=tag(group(world,narrow?-1.16:-1.48,.045,narrow?1.49:1.59),'tape',[0,.07,0],1.04,.64);
   tape.rotation.y=.19;tape.scale.setScalar(narrow?.56:.68);tape.userData.quiet=software;

@@ -205,10 +205,10 @@
       '/vendor/three/three.core.min.js','/vendor/three/three.module.min.js','/desk-stage.js?v=2',
       '/desk-lighting.js?v=2','/desk-surfaces.js?v=2','/furniture.js?v=84','/desk-model.js?v=62',
       '/desk-botany.js?v=1','/desk-lamp.js?v=1','/desk-scope.js?v=2','/model-plane.js?v=2','/desk-batch.js?v=2',
-      '/desk-room.js?v=32','/room-objects.js?v=14','/room-print.js?v=2','/room-furnishings.js?v=5',
-      '/room-shell.js?v=19','/room-window-view.js?v=9','/room-posters.js?v=3','/shelf-clock.js?v=1',
+      '/desk-room.js?v=33','/room-objects.js?v=15','/room-print.js?v=2','/room-furnishings.js?v=5',
+      '/room-shell.js?v=19','/room-window-view.js?v=9','/room-posters.js?v=3','/shelf-clock.js?v=2',
       '/desk-finishes.js?v=1','/desk-poster-batch.js?v=3','/desk-box.js?v=2','/vendor/three/RoundedBoxGeometry.js',
-      '/desk-inspect.js?v=23','/desk-arrows.js?v=1','/shelf-inspection.js?v=4','/shelf-gems.js?v=3',
+      '/desk-inspect.js?v=24','/desk-arrows.js?v=1','/shelf-inspection.js?v=5','/shelf-gems.js?v=4',
       '/desk-pointer.js?v=28','/desk-life.js?v=21','/desk-fidget-physics.js?v=1','/desk-pencils.js?v=2','/desk-prints.js?v=2','/desk-view.js?v=14','/desk-drawer.js?v=1',
       '/room-actions.js?v=4']){
       const preload=document.createElement('link');
@@ -445,6 +445,21 @@
       clearTimeout(timeout);
     }
   }
+  function almanacNote(now){
+    const m=now.getMonth()+1,d=now.getDate();
+    if(now.getDay()===5&&d===13)return 'Friday the 13th';
+    const notes={
+      '2-4':'build table','3-14':'Pi Day · 3.14159','3-20':'equinox','3-26':'Erdős',
+      '4-15':'IMSAloquium','4-24':'Hubble','6-21':'solstice','7-4':'125 GeV',
+      '7-20':'Apollo 11','8-20':'Voyager 2','9-5':'Voyager 1','9-22':'equinox',
+      '10-13':'tower catch','11-20':'RH witness','12-21':'solstice',
+      '12-24':'Earthrise','12-25':'JWST','12-26':'Conway'
+    };
+    if(notes[m+'-'+d])return notes[m+'-'+d];
+    const synodic=29.530588853;
+    const age=(((now.getTime()-Date.UTC(2000,0,6,18,14))/86400000)%synodic+synodic)%synodic;
+    return Math.abs(age-synodic/2)<.85 ? 'full moon' : '';
+  }
   function addressVisitor(){
     const ua=navigator.userAgent;
     const browser=(/Edg(e|A|iOS)?\//.test(ua) && 'Edge') ||
@@ -465,8 +480,10 @@
     const zone=Intl.DateTimeFormat().resolvedOptions().timeZone || 'local';
     destination.textContent=zone.split('/').pop().replaceAll('_',' ')+' time';
     const ink=stage.classList.contains('is-rendered') ? 'WebGL 2' : 'paper edition';
+    const date=now.toLocaleDateString('en-US',{month:'short',day:'numeric'});
     const clock=now.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit',timeZoneName:'short'});
-    postmark.textContent=clock+' · '+ink;
+    const note=almanacNote(now);
+    postmark.textContent=[date,clock,note,ink].filter(Boolean).join(' · ');
 
     routingLookup??=lookupPostmark();
     routingLookup.then(address=>{
