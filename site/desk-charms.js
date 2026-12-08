@@ -18,6 +18,7 @@
 const details=[
   ()=>import('./charm-calendar.js?v=1'),
   ()=>(new Date().getMonth()+1)%12<3?import('./charm-winter-window.js?v=1'):{default(){}},
+  ()=>import('./charm-words.js?v=1'),
 ];
 
 export function deskCharms(host){
@@ -40,6 +41,7 @@ export function deskCharms(host){
     T:host.T,scene:host.scene,camera:host.camera,stage:host.stage,
     get model(){return host.model();},
     redraw:host.redraw,shadows:host.shadows,reduced:host.reduced,night:host.night,lampOn:host.lampOn,watching:host.watching,
+    summonMoth:host.summonMoth,spinProp:host.spinProp,lampPulse:host.lampPulse,setPosters:host.setPosters,
     touchable(group){touched.push(group);host.touchable(group);},
     every(least,most,run){
       const wait={timer:0};

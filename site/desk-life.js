@@ -161,6 +161,9 @@ export function deskLife(stage, getModel, redraw, reduced, isPerformance=()=>fal
     if(name==='ribbon'){ribbonVel=clamp(ribbonVel+(ribbonAngle>0?-1.4:1.4),-2.5,2.5);return true;}
     return false;
   }
+  function summonMoth(){
+    mothIdle=performance.now()-14000;mothRest=false;mothScared=0;redraw();
+  }
   function pointerMoved(x,y,time) {
     if(pointerSample){
       const dx=x-pointerSample.x,dy=y-pointerSample.y;
@@ -886,5 +889,5 @@ export function deskLife(stage, getModel, redraw, reduced, isPerformance=()=>fal
       (motion&&planePreview)||(spinTape&&tapePreview)||scanning||Math.abs(planeSpeed)>.025||propTravel>0||(!planeGrab&&lift>.005)||(!planeGrab&&Math.abs(aimOffset)>.01)||Math.hypot(marbleSpeed,marbleDepthSpeed)>.022||(motion&&swing<1)||linerLift!==linerGoal||
       afterglow>0||pencilMoving||bookMoving||letterMoving||clipMoving||sheetsMoving||guideLift!==foldGoal||(!folderHeld&&peekFolder>0)||(inHand==='plant'&&time-plantOpen<15600)||(inHand==='plant'&&dewTilt>0&&dew<1)||freeDrop.visible||ripple.visible||hop>0||leafBends.size||falling<1||cableMoving||resolution<1||stickerLift!==sticker||flying||(lampOn&&warm<1)), wakeAt};
   }
-  return {tap,gestures,movePrint,stow,drawerChange,drawerMomentum,pullComplaint,lampChange,brushLeaf,cupAction,aimPart,touchPart,pointerMoved,startleMoth,inspect,folderPose,pullSlip,windTape,tapeStanding,releaseProps,updateInspection,update};
+  return {tap,gestures,movePrint,stow,drawerChange,drawerMomentum,pullComplaint,lampChange,brushLeaf,cupAction,aimPart,touchPart,pointerMoved,startleMoth,summonMoth,inspect,folderPose,pullSlip,windTape,tapeStanding,releaseProps,updateInspection,update};
 }

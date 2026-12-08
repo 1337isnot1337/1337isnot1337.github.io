@@ -141,7 +141,7 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
   const travel=drawerTravel(drawer.getAttribute('aria-expanded')==='true');
   ray.layers.enable(posterPickLayer);
   const hitGroups=new Map(),bounds=new T.Box3(),intersection=new T.Vector3();
-  let lastTime=0,lampOn=false,lastClockSecond=-1;
+  let lastTime=0,lampOn=false,lampSignal=null,lastClockSecond=-1;
   let contextLost=false;
   const view=deskView();
   let gazeX=0,gazeY=0,targetX=0,targetY=0;
@@ -166,6 +166,10 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
         untouchable(group){group.traverse(mesh=>{const at=extraMeshes.indexOf(mesh);if(at>=0)extraMeshes.splice(at,1);});},
         reduced:()=>motion.matches,night:()=>nightTravel,lampOn:()=>lampOn,
         watching:()=>visible&&!document.hidden&&!opened&&!inspector.active()&&!paperDialogOpen(),
+        summonMoth:()=>life.summonMoth(),
+        spinProp:dx=>{life.gestures.propeller(dx,0);redraw();},
+        lampPulse:level=>{lampSignal=level;},
+        setPosters:mode=>{if(posterMode===mode||!model)return;posterMode=mode;const frivolous=mode==='frivolous';posterSwitch.setAttribute('aria-pressed',String(frivolous));model.showPosters(mode);model.posterCap.position.y=frivolous?.034:.053;targetStyles.clear();boundsDirty=true;redraw();},
       });
       wakeCharms();
     },()=>{});
@@ -644,7 +648,7 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
     shade.localToWorld(bulb.position.set(0,-.22,0));
     shade.localToWorld(beam.target.position.set(0,-2.8,0));
     beam.position.copy(bulb.position);
-    const warmth=night*events.warm;
+    const warmth=lampSignal===null?night*events.warm:lampSignal;
     const lightScale=model.deskScale**2;
     bulb.intensity=(14*warmth+peek('lamp')*.40)*lightScale;
     beam.intensity=16*warmth*lightScale;
