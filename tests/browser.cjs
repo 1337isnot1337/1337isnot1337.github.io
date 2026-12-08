@@ -56,7 +56,8 @@ async function enterDeskRoom(page) {
       errors.push(`HTTP ${response.status()} ${response.url()}`);
    });
    page.on('requestfailed', request => {
-    if (request.url().startsWith(base) && request.failure()?.errorText !== 'net::ERR_ABORTED')
+    // Leaving a page cancels what it was still fetching: Chromium calls that net::ERR_ABORTED, Firefox NS_BINDING_ABORTED.
+    if (request.url().startsWith(base) && !['net::ERR_ABORTED','NS_BINDING_ABORTED'].includes(request.failure()?.errorText))
       errors.push(`Failed resource ${request.url()}: ${request.failure()?.errorText}`);
    });
    let postLookups=0;
