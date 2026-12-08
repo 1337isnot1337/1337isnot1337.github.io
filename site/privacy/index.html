@@ -10,7 +10,7 @@
   <link rel="canonical" href="https://itsdavis.com/privacy/">
   <link rel="icon" type="image/png" sizes="48x48" href="/assets/prints/favicon.png">
   <link rel="stylesheet" href="/shelf.css?v=30">
-  <link rel="stylesheet" href="/projects/project-pages.css?v=4">
+  <link rel="stylesheet" href="/projects/project-pages.css?v=5">
   <style>
     .privacy-legal h2{font:650 clamp(22px,2.4vw,28px)/1.2 var(--headline);letter-spacing:var(--track-title);margin:28px 0 8px}
     .privacy-legal p{margin:0 0 12px;max-width:68ch;line-height:1.68}
@@ -65,7 +65,7 @@
 <script>
 (() => {
   const projects = { flyover: "DOPPLERGEIST", conjectures: "Solved conjectures", factoring: "Integer factoring", cpu: "The Hack CPU", schedule: "Schedule map", conway: "Conway\u2019s 99-graph" };
-  const folds = { "proof-card": "War card note", "research-erratum": "Research erratum" };
+  const folds = { "proof-card": "War card note", "research-erratum": "Research erratum", "research-question": "Endpoint theorem note" };
   const stops = { ...projects, desk: "The workbench", catalogue: "The project files", "about-robotics": "Robot code", "about-physics": "Particle physics", "about-teaching": "Teaching", "off-the-clock": "Off the clock", elsewhere: "Letters", "desk-numbers": "The number line" };
   const byId = id => document.getElementById(id);
   const sweep = byId("privacy-sweep"), status = byId("privacy-status"), summary = byId("receipt-summary");

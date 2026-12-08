@@ -28,8 +28,10 @@ test('privacy page keeps legal copy verbatim and inspects every real browser sto
     runScripts: 'dangerously',
     beforeParse(window) {
       window.localStorage.setItem('desk-performance-mode', 'on');
+      window.localStorage.setItem('desk-sound-mode', 'on');
       window.localStorage.setItem('shelf-paperclips', JSON.stringify(['flyover', 'conway']));
       window.localStorage.setItem('desk-fold:proof-card', '1');
+      window.localStorage.setItem('desk-fold:research-question', '1');
       window.localStorage.setItem('unrelated-note', 'keep');
       window.sessionStorage.setItem('cinna-postcard', JSON.stringify(['desk', 'flyover']));
       window.sessionStorage.setItem('desk-return', 'plane');
@@ -40,8 +42,9 @@ test('privacy page keeps legal copy verbatim and inspects every real browser sto
   assert.equal(doc.getElementById('receipt-stamp').textContent, 'Right now');
   assert.match(doc.getElementById('receipt-cookies').textContent, /^0\b/);
   assert.match(doc.getElementById('receipt-perf').textContent, /^On\b/);
+  assert.match(doc.getElementById('receipt-sound').textContent, /^On\b/);
   assert.match(doc.getElementById('receipt-clips').textContent, /2 clipped prints: DOPPLERGEIST, Conway’s 99-graph/);
-  assert.match(doc.getElementById('receipt-folds').textContent, /1 flattened slip: War card note/);
+  assert.match(doc.getElementById('receipt-folds').textContent, /2 flattened slips: War card note, Endpoint theorem note/);
   assert.match(doc.getElementById('receipt-postcard').textContent, /2 stops in this tab: The workbench, DOPPLERGEIST/);
   assert.match(doc.getElementById('receipt-return').textContent, /plane/);
   assert.match(doc.getElementById('receipt-slip').textContent, /\/solved-conjectures\/docs\/line-size-candidates\//);
@@ -50,8 +53,10 @@ test('privacy page keeps legal copy verbatim and inspects every real browser sto
 
   sweep.click();
   assert.equal(dom.window.localStorage.getItem('desk-performance-mode'), null);
+  assert.equal(dom.window.localStorage.getItem('desk-sound-mode'), null);
   assert.equal(dom.window.localStorage.getItem('shelf-paperclips'), null);
   assert.equal(dom.window.localStorage.getItem('desk-fold:proof-card'), null);
+  assert.equal(dom.window.localStorage.getItem('desk-fold:research-question'), null);
   assert.equal(dom.window.localStorage.getItem('unrelated-note'), 'keep', 'sweep only removes this site’s keys');
   assert.equal(dom.window.sessionStorage.getItem('cinna-postcard'), null);
   assert.equal(dom.window.sessionStorage.getItem('desk-return'), null);

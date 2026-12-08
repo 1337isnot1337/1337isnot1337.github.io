@@ -13,9 +13,11 @@
 .project-page .hero-actions a.primary {text-decoration:none;background:var(--ink);color:white;border-radius:30px;padding:12px 20px;font:620 14px/1.4 var(--headline)}
 .project-page .hero-actions a:not(.primary) {font-size:14px}
 .project-page .content-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(230px,.4fr);gap:clamp(28px,7vw,110px);padding-top:46px}
+.project-page .prose{min-width:0}
 .project-page .prose h2{font:650 clamp(26px,3vw,36px)/1.15 var(--headline);letter-spacing:var(--track-headline);margin:0 0 19px}
 .project-page .prose h3{font:650 21px/1.25 var(--headline);margin:34px 0 12px}
 .project-page .prose p{margin:0 0 17px;font-size:17px;line-height:1.7;max-width:68ch}
+.project-page .prose code{overflow-wrap:anywhere}
 .project-page .prose p + h2,.project-page .prose ul + h2{margin-top:43px}
 .project-page .prose ul {padding-left:23px;margin:10px 0 24px;line-height:1.7}
 .project-page .prose li {margin:8px 0}
@@ -56,7 +58,7 @@
 .project-footer p{font-size:13px;color:var(--muted)}
 .project-footer nav{display:flex;gap:24px;font-size:13px}
 @media(max-width:850px){.project-page .cards{grid-template-columns:repeat(2,minmax(0,1fr))}.project-page .content-grid{gap:35px}.project-page .hero{gap:30px}}
-@media(max-width:650px){.project-page{padding-top:26px}.project-page .hero,.project-page .content-grid,.project-page .profile-columns{grid-template-columns:1fr}.project-page .hero-figure{max-width:400px;transform:none}.project-page .info{position:static;order:-1}.project-page .cards{grid-template-columns:1fr}.project-page .project-card{flex-direction:row}.project-page .project-card img{width:110px;height:100%;min-height:165px;object-fit:cover}.project-page .project-card .card-content{padding:20px}.project-page .project-card h2{font-size:21px}}
+@media(max-width:650px){.project-page{padding-top:26px}.project-page .hero,.project-page .content-grid,.project-page .profile-columns{grid-template-columns:minmax(0,1fr)}.project-page .hero-figure{max-width:400px;transform:none}.project-page .info{position:static;order:-1}.project-page .cards{grid-template-columns:minmax(0,1fr)}.project-page .project-card{flex-direction:row}.project-page .project-card img{width:110px;height:100%;min-height:165px;object-fit:cover}.project-page .project-card .card-content{padding:20px}.project-page .project-card h2{font-size:21px}}
 @media(prefers-reduced-motion:reduce){.project-page .project-card{transition:none}}
 
 .project-page .profile-internship { max-width:700px; margin:0 0 38px; }
