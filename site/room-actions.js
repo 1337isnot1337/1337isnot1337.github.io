@@ -16,8 +16,28 @@ export function bindRoomActions(links,redraw) {
   }
 
   const lamp=links.get('reading-lamp'), rover=links.get('cart-rover');
-  const curtains=links.get('window-drapes');
+  const curtains=links.get('window-drapes'), wallSwitch=links.get('wall-switch');
   let drapesClosed=false, drapes=0, coverage=0, cloth, rings, ties;
+  let covesOn=true, coveTravel=1, avatarCoves=false, coveModeTravel=0;
+  let rocker, opal, rockerAngle=.22, switchFrom=.22, switchGoal=.22, switchStarted=-Infinity;
+  const switchClicks=[];
+  wallSwitch?.addEventListener('click',()=>{
+    const now=performance.now();
+    if(switchClicks.length&&now-switchClicks[switchClicks.length-1]>750)switchClicks.length=0;
+    while(switchClicks.length&&now-switchClicks[0]>2200)switchClicks.shift();
+    switchClicks.push(now);
+    const wasOn=covesOn;
+    if(switchClicks.length>=3){
+      switchClicks.length=0;
+      avatarCoves=!avatarCoves;
+      covesOn=true;
+    }else covesOn=!covesOn;
+    wallSwitch.setAttribute('aria-pressed',String(covesOn));
+    switchGoal=covesOn?.22:-.22;
+    switchFrom=wasOn&&covesOn?-.08:rockerAngle;
+    switchStarted=now;
+    redraw();
+  });
   curtains.addEventListener('click',()=>{
     drapesClosed=!drapesClosed;
     curtains.setAttribute('aria-pressed',String(drapesClosed));
@@ -63,6 +83,9 @@ export function bindRoomActions(links,redraw) {
       }
       chain=model.details.get('reading-chain');
       shade=model.details.get('reading-shade').children[0].material;
+      rocker=model.details.get('wall-switch-rocker');
+      opal=model.details.get('ceiling-opal')?.children[0]?.material;
+      if(rocker)rocker.rotation.x=rockerAngle;
       stems=model.details.get('rubber-plant-stems');
       wheels=[0,1,2,3].map(i=>model.details.get('rover-wheel-'+i));
       diode=model.details.get('rover-diode').children[0].material;
@@ -72,7 +95,7 @@ export function bindRoomActions(links,redraw) {
       ties=drapeParts.filter(part=>part.userData.drapeCord);
       setDrapes(drapes);
     },
-    paint({time,dt,night,nightGoal,reduced,ease}){
+    paint({time,dt,night,nightGoal,reduced,simple=false,ease}){
       let moving=false, geometryMoved=false;
       for(const hinge of hinges){
         const {joint,axis}=hinge, before=joint[axis], goal=goalFor(hinge);
@@ -121,7 +144,42 @@ export function bindRoomActions(links,redraw) {
         geometryMoved=true;
         moving ||= drapes!==curtainGoal;
       }
-      return {moving,geometryMoved,readingLevel:lampLevel,drapes:coverage};
+      const snap=reduced||simple;
+      const coveGoal=Number(covesOn);
+      if(coveTravel!==coveGoal){
+        if(snap)coveTravel=coveGoal;
+        else{
+          const step=dt/(covesOn?.34:.44);
+          coveTravel=covesOn?Math.min(1,coveTravel+step):Math.max(0,coveTravel-step);
+        }
+        moving ||= coveTravel!==coveGoal;
+      }
+      const coveModeGoal=Number(avatarCoves);
+      if(coveModeTravel!==coveModeGoal){
+        if(snap)coveModeTravel=coveModeGoal;
+        else{
+          const step=dt/.56;
+          coveModeTravel=avatarCoves?Math.min(1,coveModeTravel+step):Math.max(0,coveModeTravel-step);
+        }
+        moving ||= coveModeTravel!==coveModeGoal;
+      }
+      if(rocker){
+        if(snap){
+          rockerAngle=switchGoal;
+          switchStarted=-Infinity;
+        }else if(Number.isFinite(switchStarted)){
+          const u=Math.min(1,Math.max(0,(time-switchStarted)/165));
+          if(u>=1){rockerAngle=switchGoal;switchStarted=-Infinity;}
+          else{
+            rockerAngle=switchFrom+(switchGoal-switchFrom)*(1-Math.exp(-u*4.2)*Math.cos(u*Math.PI*1.5));
+            moving=true;
+          }
+        }
+        rocker.rotation.x=rockerAngle;
+      }
+      const coveLevel=smooth(coveTravel), coveMode=smooth(coveModeTravel);
+      if(opal)opal.emissiveIntensity=(.28+night*.62)*coveLevel;
+      return {moving,geometryMoved,readingLevel:lampLevel,drapes:coverage,coveLevel,coveMode};
     }
   };
 }

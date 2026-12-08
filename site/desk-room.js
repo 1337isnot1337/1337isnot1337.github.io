@@ -43,7 +43,7 @@ function ivyGeometry(smallGraphics, performanceMode=false) {
 
 export async function decorateRoom(world, { yieldToBrowser, desk, narrow, smallGraphics, performanceMode=false, thinShelves=false, deferFarWalls=false, half, group, box, bead, cylinder, wire, finish, photo, tag, detail, drawn, weave, wood, trim, floorMat, night }) {
   const ivyLeaf=ivyGeometry(smallGraphics, performanceMode);
-  const {walls,coves,readingBulb,outdoors,windowBounds,updateSky}=buildRoomShell(world,{smallGraphics,group,box,bead,cylinder,wire,finish,photo,drawn,weave,wood,trim,floorMat,night,tag,detail});
+  const {walls,coves,ceilingPlaster,readingBulb,outdoors,windowBounds,updateSky}=buildRoomShell(world,{smallGraphics,group,box,bead,cylinder,wire,finish,photo,drawn,weave,wood,trim,floorMat,night,tag,detail});
   await yieldToBrowser();
   const prints = new Map();
   const paper = new T.MeshStandardMaterial({ color: 0xe8dfce, roughness: .97, side: T.BackSide });
@@ -211,5 +211,5 @@ export async function decorateRoom(world, { yieldToBrowser, desk, narrow, smallG
     });
   }
   const posterAtlases = new Map([...prints].map(([name, { atlas }]) => [name, atlas]));
-  return {coves,walls,shelfGardens,showPosters,posterAtlases,readingBulb,outdoors,windowBounds,updateSky,deferredWalls};
+  return {coves,ceilingPlaster,walls,shelfGardens,showPosters,posterAtlases,readingBulb,outdoors,windowBounds,updateSky,deferredWalls};
 }
