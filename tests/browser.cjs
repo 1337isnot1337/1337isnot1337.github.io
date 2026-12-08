@@ -773,6 +773,8 @@ async function enterDeskRoom(page) {
   const accelerated=await browser.newPage({viewport:{width:960,height:680}});
   const acceleratedErrors=[];
   accelerated.on('pageerror',e=>acceleratedErrors.push(e.message));
+  // A detail that throws is put away with a console error, and the desk carries on without it.
+  accelerated.on('console',message=>{if(message.type()==='error' && /desk detail/i.test(message.text()))acceleratedErrors.push(message.text());});
   await accelerated.addInitScript(()=>{
     const original=WebGL2RenderingContext.prototype.getParameter;
     WebGL2RenderingContext.prototype.getParameter=function(name){
@@ -806,6 +808,12 @@ async function enterDeskRoom(page) {
     await accelerated.waitForTimeout(400);
     assert.deepEqual(await accelerated.evaluate(()=>[...globalThis.__canvasSizes]),[],'turning the view keeps the canvas size');
     assert.equal(await deskCanvas.evaluate(el=>el.width+'x'+el.height),resting);
+    // A drag that starts on the bare hutch back names no part; the details must let it pass.
+    await accelerated.locator('[data-object="desk-calendar"]').waitFor({state:'attached',timeout:120000});
+    await accelerated.mouse.move(620,250);await accelerated.mouse.down();
+    for(let i=1;i<=3;i++)await accelerated.mouse.move(620-i*24,250);
+    await accelerated.mouse.up();
+    await accelerated.waitForTimeout(400);
   }
   assert.deepEqual(acceleratedErrors,[]);
   await accelerated.close();
