@@ -16,6 +16,7 @@
 // only while someone is looking at a resting desk: the way to start a rare idle event), reduced(), night()
 // (0 day to 1 night), lampOn(), watching().
 const details=[
+  ()=>import('./charm-calendar.js?v=1'),
 ];
 
 export function deskCharms(host){
