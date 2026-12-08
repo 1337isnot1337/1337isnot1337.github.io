@@ -465,6 +465,99 @@
     } finally { save.disabled = false; }
   });
 
+  // Populate the desk's archival ledger only for printing so normal DOM and screen readers never see it.
+  const printLedger = overview.querySelector(".desk-print-ledger");
+  const clearPrintLedger = () => {
+    if (!printLedger) return;
+    printLedger.replaceChildren();
+    printLedger.hidden = true;
+  };
+  const buildPrintLedger = () => {
+    if (!printLedger || page.dataset.view !== "desk" || current
+        || document.body.classList.contains("modal-open")
+        || document.body.hasAttribute("data-print-research")
+        || document.querySelector("dialog[open]")) return;
+    let clips = [];
+    try {
+      const saved = JSON.parse(localStorage.getItem("shelf-paperclips") || "[]");
+      if (Array.isArray(saved)) clips = saved.filter(id => stops.has(id));
+    } catch {}
+    const clipped = new Set(clips);
+
+    const printsSection = document.createElement("section");
+    printsSection.className = "desk-print-prints";
+    const printsHeading = document.createElement("h2");
+    printsHeading.textContent = "02 · Pinned above the desk";
+    const printsList = document.createElement("ol");
+    for (const link of document.querySelectorAll(".index a[data-project]")) {
+      const id = link.dataset.project;
+      const item = document.createElement("li");
+      const title = document.createElement("strong");
+      title.textContent = link.querySelector("strong").textContent.trim();
+      if (clipped.has(id)) {
+        const mark = document.createElement("span");
+        mark.className = "desk-print-clip";
+        mark.textContent = " · clipped";
+        title.append(mark);
+      }
+      const note = document.createElement("span");
+      note.className = "desk-print-note";
+      note.textContent = link.querySelector("small").textContent.trim();
+      const addr = document.createElement("code");
+      addr.textContent = "itsdavis.com/" + link.getAttribute("href");
+      item.append(title, note, addr);
+      printsList.append(item);
+    }
+    printsSection.append(printsHeading, printsList);
+
+    const sessionSection = document.createElement("section");
+    sessionSection.className = "desk-print-session";
+    const sessionHeading = document.createElement("h2");
+    sessionHeading.textContent = "03 · At time of printing";
+    const rows = document.createElement("dl");
+    const addRow = (label, value) => {
+      const dt = document.createElement("dt"), dd = document.createElement("dd");
+      dt.textContent = label; dd.textContent = value;
+      rows.append(dt, dd);
+    };
+    const lampOn = stage.querySelector('[data-object="lamp"]')?.getAttribute("aria-pressed") === "true";
+    const frivolous = stage.querySelector('[data-object="poster-switch"]')?.getAttribute("aria-pressed") === "true";
+    const rendered = stage.classList.contains("is-rendered");
+    addRow("Lamp", lampOn ? "on" : "off");
+    addRow("Wall posters", frivolous ? "frivolous" : "science");
+    addRow("Paperclipped", clips.length ? clips.map(id => stops.get(id)).join(", ") : "none");
+    addRow("Postcard stops", route.length ? route.map(id => stops.get(id)).join(" → ") : "none yet");
+    addRow("Edition", rendered ? (performanceMode ? "3D study · performance mode" : "3D study") : "Paper edition");
+    addRow("Flat shelf", "itsdavis.com/boring/");
+    addRow("Profiles", "github.com/1337isnot1337 · linkedin.com/in/cinna-davis · x.com/1337isnot1337");
+
+    const sketch = document.querySelector(".sketch-paper");
+    if (sketch?.querySelector("path,image")) {
+      sessionSection.classList.add("has-sketch");
+      const figure = document.createElement("figure");
+      figure.className = "desk-print-sketch-box";
+      const copy = sketch.cloneNode(true);
+      copy.removeAttribute("role");
+      copy.setAttribute("aria-hidden", "true");
+      copy.classList.remove("sketch-paper");
+      copy.classList.add("desk-print-sketch");
+      for (const dust of copy.querySelectorAll(".eraser-dust")) dust.remove();
+      const caption = document.createElement("figcaption");
+      caption.textContent = "Blotter sketch · from the drawing mat";
+      figure.append(copy, caption);
+      sessionSection.append(sessionHeading, rows, figure);
+    } else {
+      sessionSection.append(sessionHeading, rows);
+    }
+
+    printLedger.replaceChildren(printsSection, sessionSection);
+    printLedger.hidden = false;
+  };
+  window.addEventListener("beforeprint", buildPrintLedger);
+  window.addEventListener("afterprint", clearPrintLedger);
+  const printMedia = matchMedia("print");
+  printMedia.addEventListener?.("change", event => event.matches ? buildPrintLedger() : clearPrintLedger());
+
   bookmarks.hidden = false;
   notebook.querySelector(".leaf-pager").hidden = false;
   studio.querySelector(".post-controls").hidden = false;
