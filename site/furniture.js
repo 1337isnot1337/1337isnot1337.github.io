@@ -200,8 +200,46 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
     addEventListener(type,()=>{stirred=performance.now();},{capture:true,passive:true});
   // An object in hand is shown against a softened picture of the room, drawn off screen.
   const softened=later && new T.WebGLRenderTarget(1,1);
+  function addRoomPropButtons(entries){
+    for(const [id,{root}] of entries){
+      if(links.has(id))continue;
+      const button=document.createElement('button');
+      button.type='button';button.dataset.object=id;button.dataset.roomProp='';
+      button.hidden=true;button.setAttribute('aria-label',root.userData.roomProp);
+      button.addEventListener('click',()=>inspector.open(id,root.userData.roomProp));
+      navigation.append(button);links.set(id,button);
+    }
+  }
+  function mountDeferredWall({addedProps,created}){
+    addRoomPropButtons(addedProps);
+    for(const [,item] of addedProps)cacheRoomTransforms(item.root);
+    for(const node of created)cacheRoomTransforms(node);
+    for(const node of created){
+      let owner=node.parent;
+      while(owner && !owner.userData.pick)owner=owner.parent;
+      if(owner){
+        const id=owner.userData.pick;
+        if(!hitGroups.has(id))hitGroups.set(id,{meshes:[],box:new T.Box3()});
+        hitGroups.get(id).meshes.push(node);
+        boundsDirty=true;
+      }
+    }
+    if(addedProps.some(([,item])=>viewFrustum.intersectsBox(item.bounds)))redraw();
+  }
   function prepareLater(){
     if(!later)return;
+    if(model.pendingWallCount()){
+      const current=model;
+      const steps=Array.from({length:current.pendingWallCount()},()=>()=>{
+        if(model!==current)return false;
+        const finished=current.stepPendingWall();
+        if(finished)mountDeferredWall(finished);
+        return false;
+      });
+      steps.push(()=>{if(model===current)prepareLater();return false;});
+      later.replace(steps);
+      return;
+    }
     const room=[],inView=[],inHand=[];
     scene.traverse(node=>{
       if(!node.isMesh)return;
@@ -304,7 +342,7 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
   let building=false;
   async function rebuild(compact) {
     const initialPosters=posterMode;
-    const next=await furnish(scene,compact,redraw,software,initialPosters,smallGraphics,shadowDepth,performanceMode);
+    const next=await furnish(scene,compact,redraw,software,initialPosters,smallGraphics,shadowDepth,performanceMode,software||performanceMode,!software);
     if(initialPosters!==posterMode)next.showPosters(posterMode);
     const firstBuild=!model;
     charms?.sleep();
@@ -323,14 +361,10 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
     readingLight.position.copy(model.readingBulb);
     roomActions.mount(model);
     model.posterCap.position.y=posterMode==='frivolous'?.034:.053;
-    for(const [id,{root}] of model.roomProps){
-      if(links.has(id))continue;
-      const button=document.createElement('button');
-      button.type='button';button.dataset.object=id;button.dataset.roomProp='';
-      button.hidden=true;button.setAttribute('aria-label',root.userData.roomProp);
-      button.addEventListener('click',()=>inspector.open(id,root.userData.roomProp));
-      navigation.append(button);links.set(id,button);
+    for(const [id,el] of links){
+      if(el.hasAttribute('data-room-prop') && !model.roomProps.has(id)){el.remove();links.delete(id);}
     }
+    addRoomPropButtons(model.roomProps);
     stage.closest('#studio').dispatchEvent(new Event('desk-sketch-request'));
     try{
       const destination=sessionStorage.getItem('desk-return');

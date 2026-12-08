@@ -1,6 +1,6 @@
 import * as T from './vendor/three/three.module.min.js';
 import { paintRoomPrint } from './room-print.js?v=2';
-import { addBookcase, addLowCabinet } from './room-furnishings.js?v=4';
+import { addBookcase, addLowCabinet } from './room-furnishings.js?v=5';
 
 // Independent props grouped by where they live. Dimensions are relative to the desk.
 const collections = {
@@ -68,7 +68,7 @@ const collections = {
 
 // Match compact and wide layouts within one visit. A fresh load gets a new order.
 const placementSeed=Math.floor(Math.random()*2**32);
-export async function furnishRoomObjects({yieldToBrowser,walls, world, half, narrow, group, box, bead, cylinder, wire, finish, drawn, tag, detail, weave, wood, trim}) {
+export async function furnishRoomObjects({yieldToBrowser,walls, world, half, narrow, thinShelves=false, deferFarWalls=false, group, box, bead, cylinder, wire, finish, drawn, tag, detail, weave, wood, trim}) {
   const line = finish(0x4e3b3e), page = finish(0xece0c7,.92);
   const gilt = finish(0xb4965e,.43,.35), glaze = finish(0x829c9e,.25,.12);
   const shadow = finish(0x51474d,.76);
@@ -799,7 +799,7 @@ export async function furnishRoomObjects({yieldToBrowser,walls, world, half, nar
     }
     return order;
   }
-  function piece(parent, row, x,y,z, scale=1, angle=0, grounded=false) {
+  function piece(parent, row, x,y,z, scale=1, angle=0, grounded=false, register=tag) {
     const [id,label,kind,color]=row;
     const prop=group(parent,x,y,z);
     if(grounded)prop.rotation.y=angle;else prop.rotation.z=angle;
@@ -811,7 +811,7 @@ export async function furnishRoomObjects({yieldToBrowser,walls, world, half, nar
     const surface=kind==='book'||kind==='fabric' ? covers.get(color) : finish(color,...(finishes[kind]||[.59,0]));
     builders[kind](prop,surface,label,color);
     if(grounded)prop.position.y+=y-new T.Box3().setFromObject(prop).min.y;
-    tag(prop,'prop-'+id,[0,0,0],.5,.5);
+    register(prop,'prop-'+id,[0,0,0],.5,.5);
     prop.userData.roomProp=label;
     prop.userData.shelfKind=kind;
     if(kind==='cat')prop.userData.shelfControl='cat-tail';
@@ -819,30 +819,21 @@ export async function furnishRoomObjects({yieldToBrowser,walls, world, half, nar
     if(kind==='dial')prop.userData.dialLabel=label;
     return prop;
   }
-  function ledge(wall, x,y, length, rows, scale=.92, cabinet) {
-    if(cabinet==='library')addBookcase(wall,x,y,length,{group,box,finish,wood,trim,tag,detail});
-    else if(cabinet)addLowCabinet(wall,x,y,length,cabinet,{box,bead,finish,wood,trim});
-    else{
-      box(wall,length,.073,.54,wood,x,y-.038,.24,.014);
-      box(wall,length+.05,.038,.05,trim,x,y-.066,.512,.010);
-      for(const sign of [-1,1])box(wall,.095,.21,.17,trim,x+sign*(length/2-.26),y-.15,.082,.012);
-    }
-    wall.updateWorldMatrix(true,false);
-    const local=wall.matrixWorld.clone().invert();
-    const clearance=.12,shelfFront=.49;
-    // Choose the display before building any geometry or inspection copy.
-    const props=shuffled(rows).slice(0,Math.floor(rows.length/2)).map(row=>{
-      const root=piece(wall,row,0,0,0,scale);
-      root.rotation.y=(random()-.5)*.14;
-      const bounds=new T.Box3().setFromObject(root).applyMatrix4(local);
-      const size=bounds.getSize(new T.Vector3());
-      const support=Math.min(1,(shelfFront-clearance)/size.z);
-      return {root,bounds,width:size.x*support,support};
-    });
+  const clearance=.12,shelfFront=.49;
+  function measureProp(parent, local, row, scale, yaw, register=tag) {
+    const root=piece(parent,row,0,0,0,scale,0,false,register);
+    root.rotation.y=yaw;
+    const bounds=new T.Box3().setFromObject(root).applyMatrix4(local);
+    const size=bounds.getSize(new T.Vector3());
+    const support=Math.min(1,(shelfFront-clearance)/size.z);
+    return {root,bounds,width:size.x*support,support};
+  }
+  function placeLedge(wall, x,y, length, props) {
     const contentWidth=props.reduce((width,item)=>width+item.width,0);
     const fit=Math.min(1,(length-.085*(props.length+1))/contentWidth);
     const gap=(length-contentWidth*fit)/(props.length+1);
     let cursor=x-length/2+gap;
+    const contacts=[];
     for(const {root,bounds,width,support} of props){
       const ratio=support*fit;
       root.scale.multiplyScalar(ratio);
@@ -852,9 +843,33 @@ export async function furnishRoomObjects({yieldToBrowser,walls, world, half, nar
       const contact=new T.Mesh(new T.PlaneGeometry(width*fit*1.21,Math.min(.39,depth*1.28+.08)),shelfContact);
       contact.rotation.x=-Math.PI/2;
       contact.position.set(cursor+width*fit/2,y+.0016,(clearance+shelfFront)/2);
-      wall.add(contact);
+      wall.add(contact);contacts.push(contact);
       cursor+=width*fit+gap;
     }
+    return contacts;
+  }
+  const deferredWalls=new Map();
+  function ledge(wall, x,y, length, rows, scale=.92, cabinet, defer=false) {
+    if(cabinet==='library')addBookcase(wall,x,y,length,{group,box,finish,wood,trim,tag,detail,thinShelves});
+    else if(cabinet)addLowCabinet(wall,x,y,length,cabinet,{box,bead,finish,wood,trim});
+    else{
+      box(wall,length,.073,.54,wood,x,y-.038,.24,.014);
+      box(wall,length+.05,.038,.05,trim,x,y-.066,.512,.010);
+      for(const sign of [-1,1])box(wall,.095,.21,.17,trim,x+sign*(length/2-.26),y-.15,.082,.012);
+    }
+    // Choose the display before building any geometry or inspection copy.
+    const order=shuffled(rows);
+    const chosen=thinShelves ? order.slice(0,Math.floor(rows.length/2)) : order;
+    const plan=chosen.map(row=>[row,(random()-.5)*.14]);
+    if(defer){
+      if(!deferredWalls.has(wall))deferredWalls.set(wall,[]);
+      deferredWalls.get(wall).push({x,y,length,scale,plan});
+      return;
+    }
+    wall.updateWorldMatrix(true,false);
+    const local=wall.matrixWorld.clone().invert();
+    const props=plan.map(([row,yaw])=>measureProp(wall,local,row,scale,yaw));
+    placeLedge(wall,x,y,length,props);
   }
   const {back,front,music,science}=walls;
   const window=collections.window;
@@ -863,23 +878,23 @@ export async function furnishRoomObjects({yieldToBrowser,walls, world, half, nar
   ledge(back,-6.07,3.78,4.32,window.slice(10,15),1.30);
   ledge(back,6.11,3.43,4.22,window.slice(15),1.16);
 
-  await yieldToBrowser();
+  if(!deferFarWalls)await yieldToBrowser();
   const records=collections.records;
-  ledge(music,-.18,-2.25,8.35,records.slice(0,10),1.20,'records');
-  ledge(music,-1.66,4.27,6.40,records.slice(10,16),1.16);
-  ledge(music,5.18,1.32,1.78,records.slice(16),1.07);
+  ledge(music,-.18,-2.25,8.35,records.slice(0,10),1.20,'records',deferFarWalls);
+  ledge(music,-1.66,4.27,6.40,records.slice(10,16),1.16,undefined,deferFarWalls);
+  ledge(music,5.18,1.32,1.78,records.slice(16),1.07,undefined,deferFarWalls);
 
-  await yieldToBrowser();
+  if(!deferFarWalls)await yieldToBrowser();
   const instruments=collections.instruments;
-  ledge(science,.13,-2.04,8.8,instruments.slice(0,10),1.16,'instruments');
-  ledge(science,.68,4.35,7.35,instruments.slice(10,16),1.16);
-  ledge(science,-4.97,1.91,2.15,instruments.slice(16),1.10);
+  ledge(science,.13,-2.04,8.8,instruments.slice(0,10),1.16,'instruments',deferFarWalls);
+  ledge(science,.68,4.35,7.35,instruments.slice(10,16),1.16,undefined,deferFarWalls);
+  ledge(science,-4.97,1.91,2.15,instruments.slice(16),1.10,undefined,deferFarWalls);
 
-  await yieldToBrowser();
+  if(!deferFarWalls)await yieldToBrowser();
   const entry=collections.entry;
-  ledge(front,-4.12,-1.31,6.33,entry.slice(0,7),1.28,'library');
-  ledge(front,-3.90,1.70,6.0,entry.slice(7,13),1.22);
-  ledge(front,6.72,-.61,4.40,entry.slice(13),1.09);
+  ledge(front,-4.12,-1.31,6.33,entry.slice(0,7),1.28,'library',deferFarWalls);
+  ledge(front,-3.90,1.70,6.0,entry.slice(7,13),1.22,undefined,deferFarWalls);
+  ledge(front,6.72,-.61,4.40,entry.slice(13),1.09,undefined,deferFarWalls);
 
   const desk=collections.desk;
   piece(world,desk[4],.18+(random()-.5)*.13,1.52,-1.42,narrow?.49:.80,(random()-.5)*.14,true);
@@ -892,10 +907,50 @@ export async function furnishRoomObjects({yieldToBrowser,walls, world, half, nar
     for(const z of [-1.62,-.22])for(const off of [-.51,.51]){
       box(world,.104,1.54,.11,trim,x+off,-2.30,z,.021);
     }
-    piece(world,shuffled(items)[0],x,-1.424,-.92,.82,(random()-.5)*.12,true);
+    if(thinShelves)piece(world,shuffled(items)[0],x,-1.424,-.92,.82,(random()-.5)*.12,true);
+    else shuffled(items).forEach((row,i)=>piece(world,row,x+((i%2)*2-1)*.25,-1.424,-1.48+Math.floor(i/2)*.56,.82,(random()-.5)*.12,true));
   }
-  ledge(front,-4.05,3.46,6.42,desk.slice(10,17),1.10);
+  ledge(front,-4.05,3.46,6.42,desk.slice(10,17),1.10,undefined,deferFarWalls);
   for(const [i,row] of desk.slice(17).entries()){
     piece(world,row,-half-1.06-i*.62,-3.062,-1.74+i*.12,1.12,0,true);
   }
+  return Array.from(deferredWalls,([wall,ledges])=>{
+    let holder=null,local=null,built=null;
+    const targetList=[];
+    const collectTag=(root,id,center,w,h)=>{
+      root.userData.pick=id;
+      targetList.push([id,{root,point:new T.Vector3(...center),w,h}]);
+      return root;
+    };
+    const propSteps=[];
+    for(const entry of ledges){
+      const props=[];
+      for(const [row,yaw] of entry.plan){
+        propSteps.push(()=>{
+          if(!holder){
+            wall.updateWorldMatrix(true,false);
+            local=wall.matrixWorld.clone().invert();
+            holder=new T.Group();holder.visible=false;wall.add(holder);
+            holder.updateMatrixWorld(true);
+            built=[];
+          }
+          props.push(measureProp(holder,local,row,entry.scale,yaw,collectTag));
+        });
+      }
+      propSteps.push(()=>{built.push([entry,props]);});
+    }
+    return {
+      wall,
+      propSteps,
+      assemble(){
+        const nodes=[];
+        for(const [entry,props] of built){
+          for(const {root} of props){wall.add(root);nodes.push(root);}
+          nodes.push(...placeLedge(wall,entry.x,entry.y,entry.length,props));
+        }
+        holder?.removeFromParent();holder=null;
+        return {nodes,targets:targetList};
+      },
+    };
+  });
 }

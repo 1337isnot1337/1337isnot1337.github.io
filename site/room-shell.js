@@ -1,6 +1,6 @@
 import * as T from './vendor/three/three.module.min.js';
 import { buildWindowView } from './room-window-view.js?v=9';
-import { addRug, furnishReadingCorner, furnishSharedStudy } from './room-furnishings.js?v=4';
+import { addRug, furnishReadingCorner, furnishSharedStudy } from './room-furnishings.js?v=5';
 
 // The hutch sits against the window wall.
 export function buildRoomShell(world, {smallGraphics,group,box,bead,cylinder,wire,finish,photo,drawn,weave,wood,trim,floorMat,night,tag,detail}) {

@@ -12,12 +12,12 @@ import { batchWallPosters } from './desk-poster-batch.js?v=3';
 import { deskBox } from './desk-box.js?v=2';
 
 import { prepareDeskLighting } from './desk-lighting.js?v=2';
-import { deskScale, deskOrigin, deskWidth, lightRoomSurface, shareDeskSurfacePrograms } from './desk-surfaces.js?v=1';
+import { deskScale, deskOrigin, deskWidth, lightRoomSurface, shareDeskSurface, shareDeskSurfacePrograms } from './desk-surfaces.js?v=1';
 
 // Let navigation and input run between the expensive stages of room construction.
 const yieldToBrowser=()=>globalThis.scheduler?.yield?.() ?? new Promise(done=>setTimeout(done,0));
 
-export async function furnish(scene, narrow, repaint, software=false, posterMode='professional', smallGraphics=software, shadowDepth=null, performanceMode=false) {
+export async function furnish(scene, narrow, repaint, software=false, posterMode='professional', smallGraphics=software, shadowDepth=null, performanceMode=false, thinShelves=software||performanceMode, deferFarWalls=false) {
   const skipDarkLights=shader=>prepareDeskLighting(shader,shadowDepth);
   // The walls are hung last, and their sheet of prints is the largest download. Ask for it now.
   new Image().src=posterSheet(posterMode,smallGraphics);
@@ -39,14 +39,17 @@ export async function furnish(scene, narrow, repaint, software=false, posterMode
     details.set(name,part);
     return part;
   }
-  const cache = new Map();
+  const cache = new Map(), finishes = new Set();
   const geometry = new Map();
   const group = (parent, x, y, z) => {
     const g = new T.Group(); g.position.set(x,y,z); parent.add(g); return g;
   };
   function finish(color, roughness = .77, metalness = 0) {
     const key = [color,roughness,metalness].join('/');
-    if (!cache.has(key)) cache.set(key,new T.MeshStandardMaterial({color,roughness,metalness}));
+    if (!cache.has(key)){
+      const mat=new T.MeshStandardMaterial({color,roughness,metalness});
+      cache.set(key,mat);finishes.add(mat);
+    }
     return cache.get(key);
   }
   function mesh(parent, geo, material, x=0, y=0, z=0) {
@@ -391,13 +394,14 @@ export async function furnish(scene, narrow, repaint, software=false, posterMode
   const proofX=narrow?-.60:-1.12, researchX=narrow?.80:1.58;
   const proof=collection('proof',proofX,narrow?1.32:1.68,narrow?1.38:1.43,0x694357,'assets/furniture/conjectures-binding.webp?v=3');
   const archive=collection('archive',researchX,narrow?.93:1.25,narrow?1.10:1.25,0x536760,'assets/furniture/research-binding.webp?v=3');
-  const titles=['War','Graph theory'];
-  const companions=narrow?1:2;
+  const titles=['War','Graph theory','Proofs','Sequences'];
+  const companions=thinShelves ? (narrow ? 1 : 2) : (narrow ? 2 : 4);
   for(let i=0;i<companions;i++){
     shelvedBook(proof,proofX-(narrow?.84:1.08)-i*.27,1.52,.94+i*.064,.23,bookColors[i],titles[i],i===0?-.075:0);
   }
   if(!narrow){
     shelvedBook(archive,2.37,1.52,1.03,.26,bookColors[1],'Field notes');
+    if(!thinShelves)shelvedBook(archive,2.68,1.52,.96,.25,bookColors[3],'Mechanics',.045);
   }
   // The club booklet and team photograph share the far end of the shelf.
   const zine=tag(group(world,narrow?1.54:3.15,1.52,-1.49),'epoch',[0,.25,.05],.51,.53);
@@ -1195,7 +1199,7 @@ export async function furnish(scene, narrow, repaint, software=false, posterMode
   stagePool.castShadow=false;stagePool.receiveShadow=false;
   stageLights.visible=false;
   await yieldToBrowser();
-  const {coves,walls,shelfGardens,showPosters:displayPosters,posterAtlases,readingBulb,outdoors,windowBounds,updateSky}=await decorateRoom(room,{yieldToBrowser,desk:world,narrow,smallGraphics,performanceMode,half,group,box,bead,cylinder,wire,finish,photo,tag,detail,drawn,weave,wood,trim,floorMat,night});
+  const {coves,walls,shelfGardens,showPosters:displayPosters,posterAtlases,readingBulb,outdoors,windowBounds,updateSky,deferredWalls}=await decorateRoom(room,{yieldToBrowser,desk:world,narrow,smallGraphics,performanceMode,thinShelves,deferFarWalls,half,group,box,bead,cylinder,wire,finish,photo,tag,detail,drawn,weave,wood,trim,floorMat,night});
   displayPosters(posterMode);
   // Small displayed pieces come forward at their existing mounting points.
   const displayPoses=new Map();
@@ -1272,7 +1276,6 @@ export async function furnish(scene, narrow, repaint, software=false, posterMode
     roomProps.set(id,item);
   }
   const batches=new Map(),source=new Set(),solidVariants=new Map(),fastMaterials=new Map();
-  const finishes=new Set(cache.values());
   const occluders=Array.from(roomProps.values(),item=>item.bounds);
   // Carry tints in vertex colors when parts share a finish or a texture.
   function batchMaterial(mat) {
@@ -1340,12 +1343,99 @@ export async function furnish(scene, narrow, repaint, software=false, posterMode
   scene.add(room);
   room.updateMatrixWorld(true);
   const {sync:syncPosters,cull:cullPosters}=batchWallPosters(targets);
-  if(!software)shareDeskSurfacePrograms(room,targets);
+  const litMaterials=new Set(materials);
+  const sharedMaterials=new Set();
+  if(!software){
+    shareDeskSurfacePrograms(room,targets);
+    room.traverse(node=>{
+      if(node.isMesh && !node.parent?.userData.roomPoster && node.material?.isMeshStandardMaterial && !node.material.isMeshPhysicalMaterial)
+        sharedMaterials.add(node.material);
+    });
+  }
+  function finalizeWall(wall, nodes, newTargets){
+    const freshMaterials=new Set();
+    for(const node of nodes){
+      node.updateMatrixWorld(true);
+      node.traverse(m=>{if(m.isMesh && !litMaterials.has(m.material))freshMaterials.add(m.material);});
+    }
+    for(const mat of freshMaterials){
+      litMaterials.add(mat);
+      if(!mat.isMeshBasicMaterial)lightRoomSurface(mat,lighting,false);
+    }
+    const addedProps=[];
+    for(const [id,item] of newTargets){
+      targets.set(id,item);
+      const {root}=item;
+      item.bounds=new T.Box3().setFromObject(root);
+      item.point.copy(root.worldToLocal(item.bounds.getCenter(new T.Vector3())));
+      const size=item.bounds.getSize(new T.Vector3());
+      item.w=Math.max(size.x,size.z)/root.scale.x;
+      item.h=size.y/root.scale.y;
+      const hands=clockHands(root);
+      if(hands){
+        roomClocks.set(id,hands);
+        Object.values(hands).forEach(hand=>rigid.add(hand));
+        setClock(hands,new Date());
+      }
+      item.preview=root.clone(true);
+      item.preview.traverse(m=>{if(m.isMesh)previewGeometry.add(m.geometry);});
+      const tucked=[];
+      root.traverse(part=>{if(!part.visible)tucked.push(part);});
+      tucked.forEach(part=>part.removeFromParent());
+      roomProps.set(id,item);
+      occluders.push(item.bounds);
+      addedProps.push([id,item]);
+    }
+    const wallBatches=new Map(), wallSource=new Set();
+    for(const node of nodes)node.traverse(m=>{
+      if(!m.isMesh||m.morphTargetInfluences)return;
+      let parent=m.parent;while(!rigid.has(parent))parent=parent.parent;
+      const mat=batchMaterial(m.material);
+      const key=parent.id+'/'+mat.id+'/'+(m.castShadow&&!software);
+      if(!wallBatches.has(key))wallBatches.set(key,{parent,mat,cast:m.castShadow,meshes:[]});
+      wallBatches.get(key).meshes.push(m);wallSource.add(m.geometry);
+    });
+    const created=[];
+    for(const {parent,mat,cast,meshes} of wallBatches.values()){
+      const [first]=meshes;
+      if(meshes.length===1 && first.parent===parent && first.material===mat){
+        wallSource.delete(first.geometry);
+        if(!first.geometry.boundingBox)first.geometry.computeBoundingBox();
+        if(!first.geometry.boundingSphere)first.geometry.computeBoundingSphere();
+        created.push(first);
+        continue;
+      }
+      const combined=batchDeskMeshes(meshes,parent,mat);
+      meshes.forEach(m=>m.removeFromParent());
+      const done=mesh(parent,combined,mat);done.castShadow=cast;done.matrixAutoUpdate=false;
+      if(parent!==wall)parent.updateMatrixWorld(true);
+      done.updateMatrixWorld(true);
+      combined.computeBoundingBox();combined.computeBoundingSphere();
+      created.push(done);
+    }
+    wallSource.forEach(g=>{if(!previewGeometry.has(g))g.dispose();});
+    if(!software)for(const m of created){
+      const mat=m.material;
+      if(mat?.isMeshStandardMaterial && !mat.isMeshPhysicalMaterial && !sharedMaterials.has(mat)){
+        sharedMaterials.add(mat);shareDeskSurface(mat);
+      }
+    }
+    return {addedProps,created};
+  }
+  const pendingWalls=[];
+  for(const {wall,propSteps,assemble} of deferredWalls){
+    for(const step of propSteps)pendingWalls.push(()=>{step();return null;});
+    pendingWalls.push(()=>{
+      const {nodes,targets:newTargets}=assemble();
+      return finalizeWall(wall,nodes,newTargets);
+    });
+  }
+  let pendingIndex=0;
   function showPosters(name){displayPosters(name);syncPosters();}
   const fineWood={url:'assets/furniture/grain-fine.webp',textures:[woodMap,floorMap]};
   const finePoster=name=>{
     const atlas=posterAtlases.get(name);
     return atlas?{url:finePosterSheet(name),textures:[atlas]}:null;
   };
-  return {syncPosters,cullPosters,outdoors,windowBounds,updateSky,shelfGardens,world:room,desk:world,deskScale,targets,roomProps,roomClocks,details,occluders,drawer,drawerInterior,flap,cover,lamp,bulbGlass:fastMaterials.get(bulbGlass)||bulbGlass,scopeScreen:fastMaterials.get(scopeScreen)||scopeScreen,tuneScope,contactMap,daylight,night,coves,showPosters,posterCap,poseHover,projectLampShadow,flexCable,titleLooseFile,pencilBounds:{book:book.position.x+(narrow?.24:.43),mat:matRight-.10},sketchTexture:sketchFace.material.map,readingBulb,fineWood,finePoster};
+  return {syncPosters,cullPosters,outdoors,windowBounds,updateSky,shelfGardens,world:room,desk:world,deskScale,targets,roomProps,roomClocks,details,occluders,drawer,drawerInterior,flap,cover,lamp,bulbGlass:fastMaterials.get(bulbGlass)||bulbGlass,scopeScreen:fastMaterials.get(scopeScreen)||scopeScreen,tuneScope,contactMap,daylight,night,coves,showPosters,posterCap,poseHover,projectLampShadow,flexCable,titleLooseFile,pencilBounds:{book:book.position.x+(narrow?.24:.43),mat:matRight-.10},sketchTexture:sketchFace.material.map,readingBulb,fineWood,finePoster,pendingWallCount:()=>pendingWalls.length-pendingIndex,stepPendingWall:()=>pendingIndex<pendingWalls.length?pendingWalls[pendingIndex++]():null};
 }
