@@ -205,7 +205,7 @@
       '/vendor/three/three.core.min.js','/vendor/three/three.module.min.js','/desk-stage.js?v=2',
       '/desk-lighting.js?v=2','/desk-surfaces.js?v=2','/furniture.js?v=85','/desk-model.js?v=63',
       '/desk-botany.js?v=1','/desk-lamp.js?v=1','/desk-scope.js?v=2','/model-plane.js?v=2','/desk-batch.js?v=2',
-      '/desk-room.js?v=33','/room-objects.js?v=15','/room-print.js?v=2','/room-furnishings.js?v=5',
+      '/desk-room.js?v=34','/room-objects.js?v=16','/room-print.js?v=2','/room-furnishings.js?v=5',
       '/room-shell.js?v=19','/room-window-view.js?v=9','/room-posters.js?v=3','/shelf-clock.js?v=2',
       '/desk-finishes.js?v=1','/desk-poster-batch.js?v=3','/desk-box.js?v=2','/vendor/three/RoundedBoxGeometry.js',
       '/desk-inspect.js?v=24','/desk-arrows.js?v=1','/shelf-inspection.js?v=5','/shelf-gems.js?v=4',
