@@ -43,7 +43,7 @@
     history.replaceState(history.state, "", modeAddress("shelf")+fragment);
   }
   const qualityButton=overview.querySelector('.desk-performance');
-  let performanceMode=false, setPerformanceMode, qualityNamed;
+  let performanceMode=false, software=false, setPerformanceMode, qualityNamed;
   try{performanceMode=localStorage.getItem('desk-performance-mode')==='on';}catch{}
   qualityButton.setAttribute('aria-pressed',String(performanceMode));
   qualityButton.addEventListener('click',()=>{
@@ -51,11 +51,72 @@
     qualityButton.setAttribute('aria-pressed',String(performanceMode));
     try{localStorage.setItem('desk-performance-mode',performanceMode?'on':'off');}catch{}
     setPerformanceMode?.(performanceMode);
+    syncTab();
     // The switch shows no words at rest. Name it for a moment after use, for a touch that cannot hover.
     qualityButton.dataset.named='';
     clearTimeout(qualityNamed);
     qualityNamed=setTimeout(()=>delete qualityButton.dataset.named,2200);
   });
+  const homeTitle=document.title;
+  const lampButton=stage.querySelector('[data-object="lamp"]');
+  const iconLink=document.querySelector('link[rel="icon"]');
+  const dayIcon=iconLink?.getAttribute('href')||'/assets/prints/favicon.png';
+  let nightIcon=null, paintingIcon=false;
+  function paintNightIcon(){
+    if(paintingIcon||nightIcon)return;
+    paintingIcon=true;
+    const img=new Image();
+    img.onload=()=>{
+      paintingIcon=false;
+      try{
+        const canvas=document.createElement('canvas');
+        canvas.width=48;canvas.height=48;
+        const ctx=canvas.getContext('2d');
+        if(!ctx)return;
+        // Drop the print's white side margins so the moonlit card floats on light and dark tabs alike.
+        ctx.beginPath();ctx.rect(5,0,38,48);ctx.clip();
+        ctx.drawImage(img,0,0,48,48);
+        ctx.globalCompositeOperation='saturation';
+        ctx.fillStyle='rgba(0,0,0,.72)';
+        ctx.fillRect(5,0,38,48);
+        ctx.globalCompositeOperation='multiply';
+        ctx.fillStyle='#405b96';
+        ctx.fillRect(5,0,38,48);
+        ctx.globalCompositeOperation='screen';
+        const glow=ctx.createRadialGradient(31,27,0,31,27,16);
+        glow.addColorStop(0,'rgba(255,211,154,.88)');
+        glow.addColorStop(.45,'rgba(255,211,154,.44)');
+        glow.addColorStop(1,'rgba(255,211,154,0)');
+        ctx.fillStyle=glow;
+        ctx.fillRect(5,0,38,48);
+        ctx.globalCompositeOperation='source-over';
+        ctx.fillStyle='#d8e8fc';
+        ctx.fillRect(11,6,2,2);ctx.fillRect(34,8,2,2);
+        ctx.fillStyle='#c3d7f5';
+        ctx.fillRect(24,4,1,1);
+        nightIcon=canvas.toDataURL('image/png');
+        syncTab();
+      }catch{}
+    };
+    img.onerror=()=>{paintingIcon=false;};
+    img.src=dayIcon;
+  }
+  function syncTab(){
+    const lit=page.dataset.view==='desk'&&lampButton?.getAttribute('aria-pressed')==='true';
+    const nextTitle=document.hidden&&lit ? 'Cinna Davis · (you left the lamp on)' : homeTitle;
+    if(document.title!==nextTitle)document.title=nextTitle;
+    if(!iconLink)return;
+    if(!lit||performanceMode||software){
+      if(iconLink.getAttribute('href')!==dayIcon)iconLink.href=dayIcon;
+      return;
+    }
+    if(nightIcon){
+      if(iconLink.getAttribute('href')!==nightIcon)iconLink.href=nightIcon;
+    }else paintNightIcon();
+  }
+  if(lampButton)new MutationObserver(syncTab).observe(lampButton,{attributes:true,attributeFilter:['aria-pressed']});
+  document.addEventListener('visibilitychange',syncTab);
+  document.addEventListener('portfolio-view',syncTab);
   function showGraphicsFallback(message) {
     qualityButton.hidden=true;
     stage.classList.remove("is-loading","is-rendered");
@@ -75,7 +136,8 @@
     if (sceneStarted || !deskIsReadyToMount()) return;
     if(!request3D){start3D.hidden=false;stage.classList.remove("is-loading");return;}
     sceneStarted=true;
-    let context=null, software=false;
+    let context=null;
+    software=false;
     try{
       context=sceneCanvas.getContext('webgl2',{alpha:false,antialias:false,powerPreference:'default'});
       const info=context?.getExtension('WEBGL_debug_renderer_info');
@@ -83,6 +145,7 @@
       software=/swiftshader|llvmpipe|softpipe|software rasterizer|microsoft basic render driver/i.test(renderer||'');
     }catch{}
     if(!context){showGraphicsFallback();return;}
+    if(software)syncTab();
     qualityButton.hidden=false;
     deskProgress.value=2;
     // Start every module of the room on the same round trip as the renderer, the stage's first.
@@ -128,7 +191,9 @@
       if(keyboard)stage.querySelector('.desk-objects a').focus({preventScroll:true});
       showFurniture();
     });
-    import("./desk-moths.js?v=1");
+    import("./desk-moths.js?v=1").then(()=>{
+      console.log("Cinna Davis · itsdavis.com\nHand-built desk, zero frames at rest.\nSomething fluttered into the drawer — try deskMoths().");
+    },()=>{});
     if ("IntersectionObserver" in window) {
       new IntersectionObserver(([entry]) => {
         sceneNearby=entry.isIntersecting;
