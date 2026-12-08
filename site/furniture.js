@@ -956,7 +956,8 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
         inspector.open(name,labels[name],name==='shim'?life.shimAction():undefined);
         return true;
       }
-      return life.tap(name)||Boolean(charms?.tap(name));
+      if(life.tap(name)){detailMoved=true;return true;}
+      return Boolean(charms?.tap(name));
     },
     gesture(name,dx,dy,time,start){
       if(['glass-glare','scope-glow','scope-strip','scope-cursor'].includes(name))name='scope';
