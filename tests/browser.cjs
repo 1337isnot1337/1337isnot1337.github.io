@@ -453,7 +453,7 @@ async function enterDeskRoom(page) {
    await page.locator('.back-to-desk').click();
    if(await page.locator('html').getAttribute('data-view')==='shelf')await page.locator('.mode-switch').click();
    await page.locator('.object-letters').click();
-   assert.equal(await page.locator('.address-links a:visible').count(),3);
+   assert.equal(await page.locator('.address-links a:visible').count(),4);
    assert.equal(await page.locator('#flip-post').isVisible(),false);
    const sheetMargin=(await page.locator('.desk-reading').boundingBox()).x/2;
    await page.mouse.move(sheetMargin,120);await page.mouse.down();
