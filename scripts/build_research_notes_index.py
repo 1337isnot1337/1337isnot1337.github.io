@@ -130,7 +130,7 @@ def render(entries: list[dict]) -> str:
   <meta name="twitter:image:alt" content="Research notes, beside the illustrated orbital diagram on the desk’s research volume.">
   <link rel="icon" href="/assets/prints/favicon.png">
   <link rel="stylesheet" href="/shelf.css?v=31">
-  <link rel="stylesheet" href="/projects/project-pages.css?v=4">
+  <link rel="stylesheet" href="/projects/project-pages.css?v=5">
   <link rel="stylesheet" href="/research-notes/notes.css?v=4">
   <link rel="stylesheet" href="/desk-extras.css?v=13">
   <script defer src="/project-paper.js?v=2"></script>

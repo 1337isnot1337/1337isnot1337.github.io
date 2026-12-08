@@ -43,7 +43,7 @@ function save(page, title, description, content, kind, parts) {
   <meta name="twitter:image:alt" content="Project shelf, with a selection of illustrated project prints.">
   <link rel="icon" href="/favicon.ico">
   <link rel="stylesheet" href="/shelf.css?v=30">
-  <link rel="stylesheet" href="/projects/project-pages.css?v=4">
+  <link rel="stylesheet" href="/projects/project-pages.css?v=5">
   <script type="application/ld+json">${JSON.stringify(data).replace(/</g, '\\u003c')}</script>
 </head>
 <body>
