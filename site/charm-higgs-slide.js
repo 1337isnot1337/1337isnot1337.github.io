@@ -359,15 +359,16 @@ export default function higgsSlide(desk){
   const bodyGeo=buildGlassBody(T,W,D,H);
 
   const trackScene=buildTracks();
-  const CW=512,CH=256;
+  const CW=512,CH=256,PW=CW,PH=CH;
   const dayCanvas=document.createElement('canvas');dayCanvas.width=CW;dayCanvas.height=CH;
-  paintDaylight(dayCanvas.getContext('2d'),CW,CH,trackScene);
+  const dayCtx=dayCanvas.getContext('2d');dayCtx.scale(CW/PW,CH/PH);
+  paintDaylight(dayCtx,PW,PH,trackScene);
   const dayTex=new T.CanvasTexture(dayCanvas);
   dayTex.colorSpace=T.SRGBColorSpace;dayTex.anisotropy=4;
 
   const glowCanvas=document.createElement('canvas');glowCanvas.width=CW;glowCanvas.height=CH;
-  const glowCtx=glowCanvas.getContext('2d');
-  paintEmissive(glowCtx,CW,CH,trackScene,0,0,.64,0);
+  const glowCtx=glowCanvas.getContext('2d');glowCtx.scale(CW/PW,CH/PH);
+  paintEmissive(glowCtx,PW,PH,trackScene,0,0,.64,0);
   const glowTex=new T.CanvasTexture(glowCanvas);
   glowTex.colorSpace=T.SRGBColorSpace;glowTex.anisotropy=4;
 
@@ -465,7 +466,7 @@ export default function higgsSlide(desk){
     ].join('/');
     if(key===lastPaintKey || (throttle && time-lastPaintTime<32))return false;
     lastPaintKey=key;lastPaintTime=time;
-    paintEmissive(glowCtx,CW,CH,trackScene,glow,glintPos,glintAngle,tiltMag);
+    paintEmissive(glowCtx,PW,PH,trackScene,glow,glintPos,glintAngle,tiltMag);
     glowTex.needsUpdate=true;
     return true;
   }

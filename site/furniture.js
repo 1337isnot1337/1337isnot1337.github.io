@@ -588,7 +588,7 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
     dirty=false;
 
     const elapsed=Math.max(.001,(time-lastTime)/1000);lastTime=time;
-    const waking=!animating || elapsed>.1;animating=false;
+    const waking=!animating;animating=false;
     const dt=waking?.016:Math.min(.06,Math.max(.016,elapsed));
     const nightGoal=Number(lampOn);
     if(nightTravel!==nightGoal){
@@ -663,7 +663,7 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
     model.drawer.position.z=2.17+drawerAmount*1.53+(1-drawerAmount)*peek('drawer')*.043;
     model.flap.rotation.x=-fileAngle*1.22;model.cover.rotation.z=bookAngle*2.40;
     if((prevDrawer!==drawerAmount && (drawerAmount===0||drawerAmount===1)) ||
-       (prevFile!==fileAngle && fileAngle===folderGoal) || (previewMoved && !previewMoving) ||
+       (prevFile!==fileAngle && !previewMoving && fileAngle===folderGoal) || (previewMoved && !previewMoving) ||
        (prevBook!==bookAngle && (bookAngle===0||bookAngle===1)))engine.shadowMap.needsUpdate=true;
     const posture=view.step(Math.min(.12,elapsed),motion.matches);
     const cameraMoved=posture.yaw!==lastYaw || posture.below!==lastBelow;

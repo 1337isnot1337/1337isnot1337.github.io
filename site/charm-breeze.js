@@ -1,6 +1,6 @@
 // One valley-breeze conductor for the open window: no new objects, zero frames when the
 // sash is shut or between gusts, and a distance-ordered wave across the room when air enters.
-import { BOARD_PRINTS } from './desk-prints.js?v=1';
+import { BOARD_PRINTS } from './desk-prints.js?v=2';
 
 const clamp=(value,low,high)=>Math.min(high,Math.max(low,value));
 
