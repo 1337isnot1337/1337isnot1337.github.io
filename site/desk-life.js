@@ -29,14 +29,21 @@ export function deskLife(stage, getModel, redraw, reduced) {
   let cableGrip=false,stickerLift=0;
   let guide=false,guideLift=0,bookmark=false,currentFile='',sleeve=false,wrote=false;
   const pencils=deskPencils();
-  let ribbonFlick=0,sheetHeld=false,sheetX=0,sheetZ=0,sheetHeight=0;
+  let ribbonAngle=0,ribbonVel=0,ribbonSlack=0,coverAngle=0,coverVel=0,aimedPart='',sheetHeld=false,sheetX=0,sheetZ=0,sheetHeight=0;
+  let letterLift=0,letterLiftVel=0,sealHold=0,waxTug=0,waxHovered=false;
   const started=performance.now();
   let recording=null,chewed=false,folded=false,unclipped=false,split=false,ribbonShift=0;
   let envelopeLift=0;
   let serviceOpened=false,deskLeafFile=null,drawnFile='',stowedScrew=false,lookedAtScrew=false;
 
   const reversedBooks=new Set();
-  let peekFolder=0,folderHeld=false,clipCompression=0;
+  let peekFolder=0,folderHeld=false,clipCompression=0,clipVel=0,clipHeld=false;
+  const sheetLag=[0,0,0,0];
+  function stepSpring(value,vel,goal,k,c,dt){
+    const steps=Math.ceil(dt/.016),h=dt/steps;
+    for(let i=0;i<steps;i++){vel+=((goal-value)*k-c*vel)*h;value+=vel*h;}
+    return [value,vel];
+  }
   const pulledSlips=new Map(),slipHome=new WeakMap();
   const prints = new Map(),printOffsets=new Map(),paperclips=new Map();
   let printGrip=null,stripTime=null;
@@ -142,12 +149,27 @@ export function deskLife(stage, getModel, redraw, reduced) {
     }
     mothIdle=time;
   }
+  function aimPart(name){aimedPart=name||'';}
+  function touchPart(name){
+    if(reduced.matches)return false;
+    if(['binder','binder-arm--1','binder-arm-1'].includes(name)&&!unclipped){
+      clipVel=Math.max(clipVel,3.4);return true;
+    }
+    if(name==='wax'&&!split){waxTug=1;return true;}
+    if(name==='ribbon'){ribbonVel=clamp(ribbonVel+(ribbonAngle>0?-1.4:1.4),-2.5,2.5);return true;}
+    return false;
+  }
   function pointerMoved(x,y,time) {
     if(pointerSample){
-      const distance=Math.hypot(x-pointerSample.x,y-pointerSample.y);
+      const dx=x-pointerSample.x,dy=y-pointerSample.y;
+      const distance=Math.hypot(dx,dy);
       const elapsed=time-pointerSample.time;
       if(elapsed<130&&distance>.16)startleMoth(time);
       else if(distance>.025 && time-mothIdle<14000)mothIdle=time;
+      if(aimedPart==='ribbon'&&!reduced.matches&&distance>.0015){
+        ribbonVel=clamp(ribbonVel+dx*64+dy*22,-3.2,3.2);
+        redraw();
+      }
     }
     pointerSample={x,y,time};
   }
@@ -216,6 +238,7 @@ export function deskLife(stage, getModel, redraw, reduced) {
     if(envelopeLift>.15)split=true;
   }
   function moveClip(dx,dy){
+    clipHeld=true;clipVel=0;
     clipCompression=clamp(clipCompression+Math.abs(dx)*7+Math.abs(dy)*7,0,1);
     if(clipCompression>.46)unclipped=true;
   }
@@ -355,7 +378,7 @@ export function deskLife(stage, getModel, redraw, reduced) {
     afterglow=.42;
   }
   function releaseProps(cancelled){
-    planeGrab=false;folderHeld=false;
+    planeGrab=false;folderHeld=false;clipHeld=false;
     if(printGrip&&cancelled)printOffsets.set(printGrip.id,printGrip.original);
     printGrip=null;
     pencils.release(cancelled);dropSheet(cancelled);
@@ -421,8 +444,8 @@ export function deskLife(stage, getModel, redraw, reduced) {
       node.position.copy(original.position);node.quaternion.copy(original.quaternion);
     });
   }
-  function update(time,dt,drawerAmount,lampOn,inHand,{yaw,below,rear},flap,previews) {
-    const model=getModel(),motion=!reduced.matches;
+  function update(time,dt,drawerAmount,lampOn,inHand,{yaw,below,rear},flap,previews,bookAngle=0,activePart='',simple=false) {
+    const model=getModel(),motion=!reduced.matches,animate=motion&&!simple;
     const peek=id=>previews.get(id)||0;
     const planePreview=peek('plane');
     const drift=motion?Math.sin((time-started)/90000)*.32:0;
@@ -483,15 +506,52 @@ export function deskLife(stage, getModel, redraw, reduced) {
     guideLift=!motion||Math.abs(guideLift-foldGoal)<.004?foldGoal:lerp(guideLift,foldGoal,dt*11);
     part('pad-guide').visible=guideLift>.11;
     part('pad-corner').rotation.x=-guideLift*1.36-peek('blotter')*.055;
-    part('bookmark').visible=bookmark;part('ribbon').position.x=.39+ribbonShift;
+    part('bookmark').visible=bookmark;
     part('wax').visible=!split;part('split-wax').visible=split;
-    part('split-wax').position.x=-.04-envelopeLift*.082;
-    part('split-wax').rotation.y=envelopeLift*.22;
-    part('top-envelope').rotation.x=-peek('letters')*.073;
-    part('envelope-flap').rotation.x=-Math.max(0,(envelopeLift-.15)/.85)*1.65;
+    const letterPeek=peek('letters');
+    const onWax=activePart==='wax'&&letterPeek>0;
+    if(!split&&onWax&&!waxHovered&&animate)waxTug=1;
+    waxHovered=onWax;
+    const prevLetterLift=letterLift;
+    let letterSettled=false;
+    if(!animate){
+      letterLift=letterPeek;letterLiftVel=0;sealHold=letterPeek>0?1:0;waxTug=0;
+    }else{
+      if(waxTug>0)waxTug=Math.max(0,waxTug-dt/.24);
+      if(!split&&letterPeek>0){
+        if(sealHold===0)waxTug=Math.max(waxTug,.75);
+        sealHold=Math.min(1,sealHold+dt/.17);
+      }else if(letterPeek===0){
+        sealHold=0;
+      }
+      // Sealed wax holds the envelope back for a beat before yielding; cracked letters lift freely.
+      const resisted=!split&&letterPeek>0&&sealHold<1;
+      const letterGoal=resisted?letterPeek*(.16+.12*sealHold):letterPeek;
+      if(letterLift!==letterGoal||letterLiftVel!==0){
+        const [k,c]=letterGoal>letterLift?(split?[185,22]:[170,21]):[210,20];
+        [letterLift,letterLiftVel]=stepSpring(letterLift,letterLiftVel,letterGoal,k,c,dt);
+        if(letterLift<0){
+          letterLift=0;
+          letterLiftVel=Math.abs(letterLiftVel)>.35?-letterLiftVel*.22:0;
+        }
+        if(Math.abs(letterLift-letterGoal)<.002&&Math.abs(letterLiftVel)<.01){
+          letterLift=letterGoal;letterLiftVel=0;
+        }
+      }
+      if(prevLetterLift!==letterLift&&letterLift===letterGoal&&letterLiftVel===0&&!resisted)letterSettled=true;
+    }
+    part('split-wax').position.x=-.04-envelopeLift*.082-(split?letterLift*.014:0);
+    part('split-wax').rotation.y=envelopeLift*.22+(split?letterLift*.08:0);
+    part('top-envelope').rotation.x=-letterLift*.073;
+    const peelFlap=Math.max(0,(envelopeLift-.15)/.85)*1.65;
+    // Cap sealed flap flex under .032 rad so the paper point stays tucked beneath the wax rim.
+    const hoverFlap=split?letterLift*.52:letterPeek*.022+(animate?Math.abs(Math.sin((1-waxTug)*Math.PI*2))*waxTug*.010:0);
+    part('envelope-flap').rotation.x=-Math.max(peelFlap,hoverFlap);
     const visiting=part('contact-card');
-    visiting.visible=envelopeLift>.44;
-    visiting.position.z=-.112+Math.max(0,envelopeLift-.40)*.24;
+    const cardPeek=split?Math.max(0,(letterLift-.34)/.66):0;
+    visiting.visible=envelopeLift>.44||cardPeek>0;
+    visiting.position.z=-.112+Math.max(Math.max(0,envelopeLift-.40)*.24,cardPeek*.085);
+    const letterMoving=animate&&(waxTug>0||letterLift!==letterPeek||letterLiftVel!==0||(!split&&letterPeek>0&&sealHold<1));
     part('errata').visible=Boolean(currentFile);
     const fileSlip=part('loose-sheet');
     fileSlip.visible=Boolean(deskLeafFile);
@@ -644,30 +704,93 @@ export function deskLife(stage, getModel, redraw, reduced) {
     part('paper-star').visible=borrowedIndex>=0;
     for(let i=0;i<4;i++)part('cup-pencil-'+i).visible=i!==borrowedIndex;
     const pencilMoving=pencils.update(dt,!motion,model,speed=>{
-      ribbonFlick=Math.max(ribbonFlick,Math.min(.19,.027+Math.abs(speed)*.05));
+      if(animate)ribbonVel=clamp(ribbonVel+clamp((speed||.4)*1.3,-1.6,1.6),-2.5,2.5);
     });
     for(const id of ['pencil','rose-pencil'])object(id).position.y+=peek(id)*.035;
+    const prevCover=coverAngle;
+    let coverSettled=false;
+    if(!animate){
+      coverAngle=bookAngle;coverVel=0;
+    }else if(coverAngle!==bookAngle||coverVel!==0){
+      const [k,c]=bookAngle>=coverAngle?[110,17.5]:[92,14.5];
+      [coverAngle,coverVel]=stepSpring(coverAngle,coverVel,bookAngle,k,c,dt);
+      if(coverAngle<0){
+        coverAngle=0;
+        coverVel=Math.abs(coverVel)>.14?-coverVel*.16:0;
+      }
+      if(Math.abs(coverAngle-bookAngle)<.0015&&Math.abs(coverVel)<.008){
+        coverAngle=bookAngle;coverVel=0;
+      }
+      if(coverAngle===bookAngle&&coverVel===0&&prevCover!==bookAngle)coverSettled=true;
+    }
+    model.cover.rotation.z=coverAngle*2.40;
+    const prevSlack=ribbonSlack;
+    const onRibbon=activePart==='ribbon'&&peek('book')>0;
+    if(!animate){
+      ribbonSlack=coverAngle;ribbonAngle=onRibbon?.10:0;ribbonVel=0;
+    }else{
+      const slackNext=lerp(ribbonSlack,coverAngle,1-Math.exp(-dt*9.2));
+      ribbonSlack=Math.abs(slackNext-coverAngle)<.0015?coverAngle:slackNext;
+      if(Math.abs(coverVel)>.06)ribbonVel=clamp(ribbonVel-coverVel*.32*dt,-2.5,2.5);
+      if(ribbonAngle!==0||ribbonVel!==0){
+        [ribbonAngle,ribbonVel]=stepSpring(ribbonAngle,ribbonVel,0,46,6.2,dt);
+        ribbonAngle=clamp(ribbonAngle,-.46,.46);
+        if(Math.abs(ribbonAngle)<.0025&&Math.abs(ribbonVel)<.012){ribbonAngle=0;ribbonVel=0;}
+      }
+    }
     const ribbon=part('ribbon');
-    ribbon.position.y=.07+(motion?ribbonFlick*.18:0)+peek('book')*.021;
-    ribbon.rotation.y=motion?ribbonFlick:0;
-    ribbonFlick*=Math.exp(-dt*8);
+    const ribbonYaw=ribbonAngle+ribbonSlack*.38;
+    // Offset the ribbon by its page-edge exit so the tail swings from between the leaves.
+    ribbon.position.set(
+      .39+ribbonShift+.09*Math.sin(ribbonYaw),
+      .07+Math.abs(ribbonAngle)*.018+ribbonSlack*.13,
+      .88-ribbonSlack*.055-(1-Math.cos(ribbonYaw))*.09);
+    ribbon.rotation.y=ribbonYaw;
+    ribbon.rotation.x=-Math.abs(ribbonAngle)*.22-ribbonSlack*.18;
+    const bookMoving=animate&&(coverAngle!==bookAngle||coverVel!==0||ribbonSlack!==coverAngle||ribbonAngle!==0||ribbonVel!==0);
+    const ribbonSettled=prevSlack!==coverAngle&&ribbonSlack===coverAngle;
     object('file').rotation.y=-.14;
     if(!folderHeld){
       peekFolder=motion&&peekFolder>.003?peekFolder*Math.exp(-dt*12):0;
       if(peekFolder<.10)sleeve=false;
     }
-    const clipGoal=unclipped?1:0;
-    clipCompression=Math.abs(clipCompression-clipGoal)<.004||!motion?clipGoal:lerp(clipCompression,clipGoal,dt*13);
+    const onBinder=['binder','binder-arm--1','binder-arm-1'].includes(activePart);
+    const clipGoal=unclipped?1:onBinder&&peek('file')>0?.46:0;
+    const prevClip=clipCompression;
+    if(!clipHeld){
+      if(!animate){clipCompression=clipGoal;clipVel=0;}
+      else if(clipCompression!==clipGoal||clipVel!==0){
+        const [k,c]=clipGoal>0?[210,25]:[340,15.5];
+        [clipCompression,clipVel]=stepSpring(clipCompression,clipVel,clipGoal,k,c,dt);
+        if(Math.abs(clipCompression-clipGoal)<.002&&Math.abs(clipVel)<.01){
+          clipCompression=clipGoal;clipVel=0;
+        }
+      }
+    }
     for(const side of [-1,1]){
       const arm=part('binder-arm-'+side);
       arm.rotation.x=side*lerp(.28,.06,clipCompression);
     }
-    part('binder').rotation.x=-.28*clipCompression;
+    part('binder').rotation.x=-.28*Math.max(-.08,clipCompression);
+    const clipMoving=!clipHeld&&(clipCompression!==clipGoal||clipVel!==0);
+    const clipSettled=prevClip!==clipGoal&&clipCompression===clipGoal&&clipVel===0;
+    let sheetsMoving=false,sheetsSettled=false;
     for(let i=0;i<4;i++){
+      const prev=sheetLag[i];
+      if(!animate||i===0){sheetLag[i]=flap;}
+      else{
+        const rate=flap>=prev?3.4+i*2.0:11.2-i*2.0;
+        const next=lerp(prev,flap,1-Math.exp(-dt*rate));
+        const bounded=flap<prev?Math.min(next,flap+.15):next;
+        sheetLag[i]=Math.abs(bounded-flap)<.002?flap:bounded;
+      }
+      if(sheetLag[i]!==flap)sheetsMoving=true;
+      else if(prev!==flap)sheetsSettled=true;
+      const s=sheetLag[i];
       const stack=part('folder-page-'+i);
-      stack.position.z=(flap*.019+(unclipped||sleeve?.057:0))*i;
-      stack.position.y=Math.sin(flap*2)*.009*i;
-      stack.rotation.x=Math.sin(flap*1.6)*-.033*i;
+      stack.position.z=(s*.019+(unclipped||sleeve?.057:0))*i;
+      stack.position.y=Math.sin(s*2)*.013*i;
+      stack.rotation.x=Math.sin(s*1.6)*-.046*i;
     }
     for(const [id,t] of pulledSlips){
       const slip=part(id);
@@ -694,9 +817,9 @@ export function deskLife(stage, getModel, redraw, reduced) {
       object(id).rotation.x=-peeled*.47-amount*.095;
     }
     const warm=warmAt ? clamp((time-warmAt)/750,0,1):1;
-    return { drift, warm, active: Boolean(
+    return { drift, warm, settled: Boolean(letterSettled||coverSettled||ribbonSettled||clipSettled||sheetsSettled), active: Boolean(
       (motion&&planePreview)||scanning||Math.abs(planeSpeed)>.025||propTravel>0||(!planeGrab&&lift>.005)||(!planeGrab&&Math.abs(aimOffset)>.01)||Math.hypot(marbleSpeed,marbleDepthSpeed)>.022||(motion&&swing<1)||linerLift!==linerGoal||
-      afterglow>0||pencilMoving||ribbonFlick>.004||guideLift!==foldGoal||(!folderHeld&&peekFolder>0)||clipGoal!==clipCompression||(inHand==='plant'&&time-plantOpen<15600)||(inHand==='plant'&&dewTilt>0&&dew<1)||freeDrop.visible||ripple.visible||hop>0||leafBends.size||falling<1||cableMoving||resolution<1||stickerLift!==sticker||flying||(lampOn&&warm<1)), wakeAt:lampOn&&!moth.visible ? mothIdle+14000 : 0};
+      afterglow>0||pencilMoving||bookMoving||letterMoving||clipMoving||sheetsMoving||guideLift!==foldGoal||(!folderHeld&&peekFolder>0)||(inHand==='plant'&&time-plantOpen<15600)||(inHand==='plant'&&dewTilt>0&&dew<1)||freeDrop.visible||ripple.visible||hop>0||leafBends.size||falling<1||cableMoving||resolution<1||stickerLift!==sticker||flying||(lampOn&&warm<1)), wakeAt:lampOn&&!moth.visible ? mothIdle+14000 : 0};
   }
-  return {tap,gestures,movePrint,stow,drawerChange,drawerMomentum,pullComplaint,lampChange,brushLeaf,cupAction,pointerMoved,startleMoth,inspect,folderPose,pullSlip,releaseProps,updateInspection,update};
+  return {tap,gestures,movePrint,stow,drawerChange,drawerMomentum,pullComplaint,lampChange,brushLeaf,cupAction,aimPart,touchPart,pointerMoved,startleMoth,inspect,folderPose,pullSlip,releaseProps,updateInspection,update};
 }
