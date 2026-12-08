@@ -458,13 +458,15 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
     const id=event.target.dataset.object;
     const state=targetStyles.get(id);
     if(state?.rect)placeTarget(event.target,state.rect,type==='focusin');
+    const keyboard=!('pointerInput' in stage.dataset);
     if(id==='plant'&&!performanceMode&&!software){
-      life.focusPlant(type==='focusin',!('pointerInput' in stage.dataset));redraw();
+      life.focusPlant(type==='focusin',keyboard);redraw();
     }
-    const next=type==='focusin'&&!performanceMode&&!('pointerInput' in stage.dataset)&&['file','letters','book','scope'].includes(id)?id:'';
+    const focusable=['file','letters','book','scope','prop-clay-cat'].includes(id)||roomActions.handles(id);
+    const next=type==='focusin'&&!performanceMode&&keyboard&&focusable?id:'';
     if(focused!==next){
       focused=next;
-      if(focused&&!previews.has(focused))previews.set(focused,0);
+      if(focused&&!roomActions.handles(focused)&&!previews.has(focused))previews.set(focused,0);
       redraw();
     }
   });
@@ -524,7 +526,7 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
   const previews=new Map();
   const hoverable=new Set([
     'plane','file','proof','archive','scope','book','letters','tape','drawer','lamp','plant',
-    'pencil','rose-pencil','cup','blotter','pinboard','robot-photo','epoch',
+    'pencil','rose-pencil','cup','blotter','pinboard','robot-photo','epoch','prop-clay-cat',
   ]);
   const peek=id=>previews.get(id)||0;
   async function prepareOpeningFrame(version){
@@ -592,7 +594,7 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
     if(!software)scene.environmentIntensity=T.MathUtils.lerp(6.4,2.8,night);
     const amount=(motion.matches||software||performanceMode)?1:1-Math.exp(-dt*12);
     const target=(value,goal)=>Math.abs(value-goal)<.004?goal:T.MathUtils.lerp(value,goal,amount);
-    const roomMotion=roomActions.paint({time,dt,night,nightGoal,reduced:motion.matches,simple:software||performanceMode,ease:target});
+    const roomMotion=roomActions.paint({time,dt,night,nightGoal,reduced:motion.matches,simple:software||performanceMode,ease:target,hovered:(inspector.active()||opened||paperOpen)?'':hovered||focused});
     const {coveLevel,coveMode}=roomMotion;
     model.coveLevel.value=coveLevel;
     model.coveMode.value=coveMode;
@@ -829,7 +831,7 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
         life.aimPart(software?'':part);
         if(hovered)redraw();
       }
-      const next=hoverable.has(id)||id.endsWith('-print')||model?.targets.get(id)?.root.userData.roomPoster?id:charms?.lifts(lastPart)?lastPart:'';
+      const next=hoverable.has(id)||id.endsWith('-print')||model?.targets.get(id)?.root.userData.roomPoster||roomActions.handles(id)?id:charms?.lifts(lastPart)?lastPart:'';
       // A hand never holds the pointer still, so the wait belongs to the prop, not to the pointer:
       // moving about on one prop must not start it again.
       if(next===hoverWaiting)return;
@@ -839,7 +841,7 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
       // Keep hit testing immediate. Lift a prop once the pointer has stayed on it, so a sweep across the desk lifts nothing.
       if(next)hoverTimer=setTimeout(()=>{
         hovered=stage.dataset.lifted=next;
-        if(!previews.has(next))previews.set(next,0);
+        if(!roomActions.handles(next)&&!previews.has(next))previews.set(next,0);
         redraw();
       },80);
     },

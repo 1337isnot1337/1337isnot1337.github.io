@@ -13,23 +13,25 @@ function fakeButton(pressed = false) {
 }
 
 function fakeModel() {
-  const zero = () => ({ position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0 } });
+  const euler = () => ({ x: 0, y: 0, z: 0, order: 'XYZ', set(x, y, z) { this.x = x; this.y = y; this.z = z; } });
+  const zero = () => ({ position: { x: 0, y: 0, z: 0 }, rotation: euler() });
   const rocker = zero();
   const opalMat = { emissiveIntensity: 0 };
+  let diodeHex = 0x614634;
   const details = new Map([
     ['project-toolbox-lid', zero()],
     ['reading-book-cover', zero()],
     ['library-box-tray', zero()],
-    ['reading-chain', { position: { y: 3.58 } }],
+    ['reading-chain', { position: { y: 3.58 }, rotation: euler() }],
     ['reading-shade', { children: [{ material: { emissiveIntensity: 0 } }] }],
     ['wall-switch-rocker', rocker],
     ['ceiling-opal', { children: [{ material: opalMat }] }],
     ['rubber-plant-stems', zero()],
-    ['rover-wheel-0', { rotateY() {} }],
-    ['rover-wheel-1', { rotateY() {} }],
-    ['rover-wheel-2', { rotateY() {} }],
-    ['rover-wheel-3', { rotateY() {} }],
-    ['rover-diode', { children: [{ material: { color: { setHex() {} } } }] }],
+    ['rover-wheel-0', { rotation: euler() }],
+    ['rover-wheel-1', { rotation: euler() }],
+    ['rover-wheel-2', { rotation: euler() }],
+    ['rover-wheel-3', { rotation: euler() }],
+    ['rover-diode', { children: [{ material: { color: { getHex: () => diodeHex, setHex(h) { diodeHex = h; } } } }] }],
   ]);
   const targets = new Map([
     ['study-door', { root: zero() }],

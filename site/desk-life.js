@@ -83,6 +83,7 @@ export function deskLife(stage, getModel, redraw, reduced, isPerformance=()=>fal
   let recording=null,chewed=false,tape=0,folded=false,unclipped=false,split=false,ribbonShift=0;
   let reelPreviewAngle=0;
   let envelopeLift=0,tapePencilSeated=false,tapePencilPull=0;
+  let catFlickAt=-Infinity,catCooldown=0,catNoticed=false;
   let serviceOpened=false,deskLeafFile=null,drawnFile='',tapeUp=0,stowedScrew=false,lookedAtScrew=false;
 
   const reversedBooks=new Set();
@@ -597,8 +598,9 @@ export function deskLife(stage, getModel, redraw, reduced, isPerformance=()=>fal
     }
   }
   function calm(){
-    plantFocused=false;dewQuiver=0;sproutKick.fill(0);lastPotAngle=potTurn;
+    plantFocused=false;dewQuiver=0;sproutKick.fill(0);lastPotAngle=potTurn;catFlickAt=-Infinity;catNoticed=false;
     if(!getModel())return;
+    part('desk-cat-tail')?.rotation.set(0,0,0);
     for(const id of leafBends.keys()){const blade=part(id);if(blade)blade.rotation.set(0,0,0);}
     leafBends.clear();
     if(reducedLeafPose){
@@ -660,7 +662,7 @@ export function deskLife(stage, getModel, redraw, reduced, isPerformance=()=>fal
     const model=getModel(),motion=!reduced.matches,perf=isPerformance();
     simple ||= perf||software;
     const animate=motion&&!simple;
-    if(perf&&!lastPerf){pencils.clearTilt();cupClinkAt=-Infinity;}
+    if(perf&&!lastPerf){pencils.clearTilt();cupClinkAt=-Infinity;catFlickAt=-Infinity;}
     lastPerf=perf;
     const peek=id=>previews.get(id)||0;
     const planePreview=peek('plane'),tapePreview=peek('tape');
@@ -1276,6 +1278,28 @@ export function deskLife(stage, getModel, redraw, reduced, isPerformance=()=>fal
         prints.shiver(clamp(-lastDrawerImpulse/2.2,.5,1.1),printQuiet);drawerWasOpen=false;
       }
     }
+    const catTail=part('desk-cat-tail');
+    let catMoving=false;
+    if(catTail){
+      const noticed=!simple&&peek('prop-clay-cat')>0;
+      if(noticed&&!catNoticed&&motion&&time>=catCooldown){
+        catFlickAt=time;catCooldown=time+12000;
+      }
+      catNoticed=noticed;
+      const flick=(time-catFlickAt)/720;
+      if(simple){
+        catFlickAt=-Infinity;catTail.rotation.set(0,0,0);
+      }else if(!motion){
+        catFlickAt=-Infinity;
+        catTail.rotation.set(0,noticed?-.26:0,noticed?-.08:0);
+      }else if(flick>=0&&flick<1){
+        // Sweep out clear of the paw, linger a beat, then curl slowly back.
+        const u=Math.pow(flick,.7);
+        const arc=Math.sin(Math.PI*u)+.08*Math.sin(Math.PI*2*u)*(1-flick);
+        catTail.rotation.set(0,-.48*arc,-.14*arc);
+        catMoving=true;
+      }else catTail.rotation.set(0,0,0);
+    }
     prevDrawerAmount=drawerAmount;
     const printMotion=prints.update(dt,printQuiet,model,previews);
     const warm=warmAt ? clamp((time-warmAt)/750,0,1):1;
@@ -1284,7 +1308,7 @@ export function deskLife(stage, getModel, redraw, reduced, isPerformance=()=>fal
     const wakeAt=mothWake&&sproutWake ? Math.min(mothWake,sproutWake) : mothWake||sproutWake;
     return { drift, warm, settled: Boolean(letterSettled||coverSettled||ribbonSettled||clipSettled||sheetsSettled||printMotion.settled||gliderSettled), active: Boolean(
       (motion&&planePreview)||(spinTape&&tapePreview)||scanning||hunting||knobMoving||probeHoverMoving||touchFlash>0||Math.abs(planeSpeed)>.025||propTravel>0||(!planeGrab&&lift>.005)||(!planeGrab&&Math.abs(aimOffset)>.01)||marbleMoving||gliderMoving||(motion&&swing<1)||linerLift!==linerGoal||
-      afterglow>0||pencilMoving||cupClinking||bookMoving||letterMoving||clipMoving||sheetsMoving||printMotion.active||guideLift!==foldGoal||(!folderHeld&&peekFolder>0)||(inHand==='plant'&&time-plantOpen<15600)||(inHand==='plant'&&dewTilt>0&&dew<1)||freeDrop.visible||ripple.visible||hop>0||leafBends.size||dewQuiver>.005||sproutMoving||vineMoving||falling<1||cableMoving||resolution<1||stickerLift!==sticker||flying||(lampOn&&warm<1)), wakeAt};
+      afterglow>0||pencilMoving||cupClinking||bookMoving||letterMoving||clipMoving||sheetsMoving||printMotion.active||guideLift!==foldGoal||(!folderHeld&&peekFolder>0)||(inHand==='plant'&&time-plantOpen<15600)||(inHand==='plant'&&dewTilt>0&&dew<1)||freeDrop.visible||ripple.visible||hop>0||leafBends.size||dewQuiver>.005||sproutMoving||vineMoving||falling<1||cableMoving||resolution<1||stickerLift!==sticker||flying||catMoving||(lampOn&&warm<1)), wakeAt};
   }
   return {tap,gestures,movePrint,stow,drawerChange,drawerMomentum,pullComplaint,lampChange,brushLeaf,hoverBrush,brushVine,focusPlant,calm,cupAction,aimPart,aimPrint,swingPrint,slipPrint,touchPart,touchScope,pointerMoved,startleMoth,summonMoth,inspect,folderPose,pullSlip,windTape,tapeStanding,releaseProps,updateInspection,update};
 }
