@@ -140,6 +140,26 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
   const view=deskView();
   const life=deskLife(stage,()=>model,redraw,motion);
   const inspector=inspectDeskObjects(stage,engine,scene,camera,()=>model,redraw,life,motion);
+  // Small details arrive once the desk is drawn and at rest; see desk-charms.js.
+  let charms=null,charmsAsked=false;
+  function wakeCharms(){
+    if(software||performanceMode||!model||!stage.classList.contains('is-rendered'))return;
+    if(charms){charms.wake();return;}
+    if(charmsAsked)return;
+    charmsAsked=true;
+    import('./desk-charms.js?v=1').then(module=>{
+      charms=module.deskCharms({
+        T,scene,camera,stage,redraw,
+        model:()=>model,
+        shadows(){engine.shadowMap.needsUpdate=true;},
+        touchable(group){group.traverse(mesh=>{if(mesh.isMesh)extraMeshes.push(mesh);});},
+        untouchable(group){group.traverse(mesh=>{const at=extraMeshes.indexOf(mesh);if(at>=0)extraMeshes.splice(at,1);});},
+        reduced:()=>motion.matches,night:()=>nightTravel,lampOn:()=>lampOn,
+        watching:()=>visible&&!document.hidden&&!opened&&!inspector.active()&&!paperDialogOpen(),
+      });
+      wakeCharms();
+    },()=>{});
+  }
   const dialogs=document.getElementsByTagName('dialog');
   function paperDialogOpen(){
     for(const dialog of dialogs)if(dialog.open && !dialog.classList.contains('object-view'))return true;
@@ -229,6 +249,7 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
     const next=await furnish(scene,compact,redraw,software,initialPosters,smallGraphics,shadowDepth);
     if(initialPosters!==posterMode)next.showPosters(posterMode);
     const firstBuild=!model;
+    charms?.sleep();
     if(model){
       scene.remove(model.world);model.contactMap.dispose();
       const textures=new Set(),materials=new Set(),geometries=new Set();
@@ -275,6 +296,7 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
     model.bulbGlass.emissiveIntensity=lampOn?2.2:.08;
     model.lamp.localToWorld(bulb.position.set(-.24,1.13,.24));engine.shadowMap.needsUpdate=true;
     if(firstBuild)reportProgress(4);
+    else wakeCharms();
   }
   function layout() {
     if(!needsLayout)return true;
@@ -498,8 +520,11 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
        (prevBook!==bookAngle && (bookAngle===0||bookAngle===1)))engine.shadowMap.needsUpdate=true;
     const posture=view.step(Math.min(.12,elapsed),motion.matches);
     const events=life.update(time,dt,drawerAmount,lampOn,held,posture,fileAngle,previews);
+    const charmsMoving=charms?charms.frame(time,dt):false;
+    detailMoved ||= charmsMoving;
     for(const [id,value] of previews){
       model.poseHover(id,value);
+      charms?.hover(id,value);
       if(value===0 && preview!==id)previews.delete(id);
     }
     const shade=model.details.get('shade');
@@ -599,9 +624,10 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
       if(software)warning.textContent='The desk is using software rendering. Enable graphics acceleration for smoother movement.';
       warning.hidden=!software;
       lamp.hidden=false;links.get('plant').hidden=false;
+      setTimeout(wakeCharms,900);
     }
     if(posture.move)refreshHover(time);
-    if((events.active && !document.hidden) || (centeredObject && !motion.matches) || posture.move || drawerMotion.moving||fileAngle!==folderGoal||bookAngle!==notebookGoal||previewMoving||roomMotion.moving||nightTravel!==nightGoal)redraw();
+    if((events.active && !document.hidden) || (centeredObject && !motion.matches) || posture.move || drawerMotion.moving||fileAngle!==folderGoal||bookAngle!==notebookGoal||previewMoving||roomMotion.moving||nightTravel!==nightGoal||charmsMoving)redraw();
   }
   function faceObject(id){
     if(!model?.targets.has(id))return;
@@ -629,7 +655,7 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
     targets:links,
     hover(id){
       if(performanceMode)return;
-      const next=hoverable.has(id)||id.endsWith('-print')||model?.targets.get(id)?.root.userData.roomPoster?id:'';
+      const next=hoverable.has(id)||id.endsWith('-print')||model?.targets.get(id)?.root.userData.roomPoster?id:charms?.lifts(lastPart)?lastPart:'';
       // A hand never holds the pointer still, so the wait belongs to the prop, not to the pointer:
       // moving about on one prop must not start it again.
       if(next===hoverWaiting)return;
@@ -706,7 +732,7 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
         inspector.open(name,labels[name]);
         return true;
       }
-      return life.tap(name);
+      return life.tap(name)||Boolean(charms?.tap(name));
     },
     gesture(name,dx,dy,time,start){
       // Covers and handles have a vertical grip. A sideways drag can pass
@@ -733,7 +759,10 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
         detailMoved=true;redraw();return true;
       }
       const gesture=life.gestures[name];
-      if(!gesture)return false;
+      if(!gesture){
+        if(!charms?.drag(name,dx,dy,time))return false;
+        detailMoved=true;redraw();return true;
+      }
       gesture(dx,dy,time);detailMoved=true;redraw();return true;
     },
     orbitBy(delta,vertical,time) {
@@ -830,6 +859,7 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
     clearTimeout(ambientTimer);ambientTimer=0;
     clearTimeout(clockTimer);clockTimer=0;
     clearTimeout(hoverTimer);hovered=hoverWaiting='';delete stage.dataset.lifted;
+    if(enabled)charms?.sleep();else wakeCharms();
     if(model)for(const group of model.shelfGardens)group.visible=!enabled;
     sampling.pause();sampling.scale=1;
     resolutionDirty=true;

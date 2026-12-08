@@ -1,0 +1,87 @@
+// Small details arrive after the desk has been drawn and has come to rest, so the opening pays nothing
+// for them. Each lives in its own module, listed below one per line. Performance mode and software
+// rendering never fetch them. A detail that throws is put away and the desk carries on without it.
+//
+// A detail module exports default function(desk){...}. It builds what it needs and may return any of:
+//   parts            names of its own groups (userData.detail) that lift under the pointer like a prop
+//   frame(time,dt)   called on every drawn frame; return true while still moving, to ask for the next
+//   hover(id,amount) called on drawn frames while a prop or one of its parts is lifting; amount eases 0..1
+//   tap(part)        a tap on a mesh whose group has userData.detail===part; return true if it was used
+//   drag(part,dx,dy,time) the same for a drag, in fractions of the stage; return true if it was used
+//   dispose()        take away what it added and free only what it made (the desk is rebuilt when the
+//                    window turns narrow or wide, and put to sleep by performance mode)
+// desk gives: T, scene, camera, stage, model (the furnished desk from desk-model.js), redraw(), shadows()
+// (ask for one new shadow pass: dear, so only when something that casts has come to rest), touchable(group)
+// (let the pointer find a new group), every(least,most,run) (run after a random pause, again and again,
+// only while someone is looking at a resting desk: the way to start a rare idle event), reduced(), night()
+// (0 day to 1 night), lampOn(), watching().
+const details=[
+];
+
+export function deskCharms(host){
+  let live=[],waits=new Set(),touched=[],awake=false,generation=0;
+  const putAway=(charm,error)=>{
+    console.error('A desk detail was put away',error);
+    try{charm.dispose?.();}catch{}
+    live=live.filter(item=>item!==charm);
+  };
+  const ask=(method,...args)=>{
+    let any=false;
+    for(const charm of live){
+      if(!charm[method])continue;
+      try{any=Boolean(charm[method](...args))||any;}
+      catch(error){putAway(charm,error);}
+    }
+    return any;
+  };
+  const desk={
+    T:host.T,scene:host.scene,camera:host.camera,stage:host.stage,
+    get model(){return host.model();},
+    redraw:host.redraw,shadows:host.shadows,reduced:host.reduced,night:host.night,lampOn:host.lampOn,watching:host.watching,
+    touchable(group){touched.push(group);host.touchable(group);},
+    every(least,most,run){
+      const wait={timer:0};
+      const arm=()=>{
+        wait.timer=setTimeout(()=>{
+          if(!waits.has(wait))return;
+          if(host.watching()){
+            try{run();}
+            catch(error){console.error('A desk detail stopped its idle event',error);waits.delete(wait);return;}
+          }
+          arm();
+        },least+Math.random()*(most-least));
+      };
+      waits.add(wait);arm();
+    },
+  };
+  return {
+    async wake(){
+      if(awake)return;
+      awake=true;
+      const mine=++generation;
+      for(const load of details){
+        try{
+          const module=await load();
+          if(mine!==generation)return;
+          live.push(module.default(desk)||{});
+        }catch(error){console.error('A desk detail did not arrive',error);}
+      }
+      host.redraw();
+    },
+    sleep(){
+      if(!awake)return;
+      awake=false;generation++;
+      for(const wait of waits)clearTimeout(wait.timer);
+      waits.clear();
+      for(const charm of live)try{charm.dispose?.();}catch{}
+      for(const group of touched)host.untouchable(group);
+      live=[];touched=[];
+      host.redraw();
+    },
+    lifts:part=>Boolean(part)&&live.some(charm=>charm.parts?.includes(part)),
+    frame:(time,dt)=>ask('frame',time,dt),
+    hover:(id,amount)=>ask('hover',id,amount),
+    tap:part=>ask('tap',part),
+    drag:(part,dx,dy,time)=>ask('drag',part,dx,dy,time),
+  };
+}
