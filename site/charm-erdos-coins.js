@@ -111,7 +111,7 @@ export default function erdosCoins(desk){
   const root=new T.Group();
   root.userData.detail='erdos-coins';
   // Rest on the green leather blotter right beside the loose-change tray.
-  root.position.set(narrow?1.66:2.48,.0435,narrow?1.36:1.09);
+  root.position.set(narrow?1.60:2.48,.0435,narrow?1.15:1.09);
 
   const mesh=new T.Mesh(geometry,material);
   mesh.castShadow=true;
