@@ -17,7 +17,9 @@
 // (0 day to 1 night), lampOn(), watching().
 const details=[
   ()=>import('./charm-rattleback.js?v=2'),
-  ()=>import('./charm-calendar.js?v=1'),
+  ()=>import('./charm-calendar.js?v=2'),
+  ()=>import('./charm-rattleback.js?v=2'),
+  ()=>import('./charm-calendar.js?v=2'),
   ()=>(new Date().getMonth()+1)%12<3?import('./charm-winter-window.js?v=1'):{default(){}},
   ()=>import('./charm-words.js?v=1'),
   ()=>import('./charm-war-cards.js?v=1'),
@@ -27,9 +29,10 @@ const details=[
   ()=>import('./charm-pinned-prints.js?v=1'),
   ()=>import('./charm-sky-pass.js?v=1'),
   ()=>import('./charm-drawer-marbles.js?v=1'),
-  ()=>import('./charm-prism.js?v=1'),
+  ()=>import('./charm-prism.js?v=2'),
   ()=>import('./charm-moth.js?v=1'),
   ()=>import('./charm-rover-2022.js?v=1'),
+  ()=>import('./charm-breeze.js?v=1'),
 ];
 
 export function deskCharms(host){
@@ -52,7 +55,7 @@ export function deskCharms(host){
     T:host.T,scene:host.scene,camera:host.camera,stage:host.stage,
     get model(){return host.model();},
     redraw:host.redraw,shadows:host.shadows,reduced:host.reduced,night:host.night,lampOn:host.lampOn,watching:host.watching,
-    summonMoth:host.summonMoth,spinProp:host.spinProp,lampPulse:host.lampPulse,swingPrint:host.swingPrint,slipPrint:host.slipPrint,setPosters:host.setPosters,
+    summonMoth:host.summonMoth,spinProp:host.spinProp,lampPulse:host.lampPulse,swingPrint:host.swingPrint,slipPrint:host.slipPrint,brushVine:host.brushVine,setPosters:host.setPosters,
     touchable(group){touched.push(group);host.touchable(group);},
     every(least,most,run){
       const wait={timer:0};
