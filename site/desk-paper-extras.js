@@ -208,6 +208,8 @@
   });
   const sketch=pickup.querySelector('.sketch-paper');
   const sketchPage=pickup.querySelector('.sketch-piece');
+  const quality=studio.querySelector('.desk-performance');
+  const warning=studio.querySelector('.graphics-warning');
   const surface=make('div','','sketch-surface');
   const rubbing=document.createElement('canvas');
   rubbing.width=480;rubbing.height=330;
@@ -265,7 +267,8 @@
     }
     for(const stroke of impressions.keys())if(!stroke.isConnected)impressions.delete(stroke);
     paperDirty=true;
-    if(!pickup.open || hadRubbing || impressions.size)renderPaper();
+    const deferPaper=pickup.open && (quality?.getAttribute('aria-pressed')==='true' || (warning && !warning.hidden));
+    if(!deferPaper || hadRubbing || impressions.size)renderPaper();
   }).observe(sketch,{subtree:true,childList:true,attributes:true,attributeFilter:['d','stroke-width']});
   pickup.addEventListener('close',()=>{if(paperDirty)renderPaper();});
   studio.addEventListener('desk-sketch-request',renderPaper);
