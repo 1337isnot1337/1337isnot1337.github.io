@@ -4,11 +4,11 @@ import { leafPoint, caterpillarRadii } from './desk-botany.js?v=1';
 import { lampProjection } from './desk-lamp.js?v=1';
 import { paintScope, followProbe } from './desk-scope.js?v=1';
 import { airframeGeometry, wingUnderside } from './model-plane.js?v=2';
-import { batchDeskMeshes } from './desk-batch.js?v=1';
+import { batchDeskMeshes } from './desk-batch.js?v=2';
 import { decorateRoom, finePosterSheet, posterSheet } from './desk-room.js?v=32';
 import { clockHands, setClock } from './shelf-clock.js?v=1';
 import { corkMaterial, curledPrint, scopeScale } from './desk-finishes.js?v=1';
-import { batchWallPosters } from './desk-poster-batch.js?v=2';
+import { batchWallPosters } from './desk-poster-batch.js?v=3';
 import { deskBox } from './desk-box.js?v=2';
 
 import { prepareDeskLighting } from './desk-lighting.js?v=2';
@@ -17,7 +17,7 @@ import { deskScale, deskOrigin, deskWidth, lightRoomSurface, shareDeskSurfacePro
 // Let navigation and input run between the expensive stages of room construction.
 const yieldToBrowser=()=>globalThis.scheduler?.yield?.() ?? new Promise(done=>setTimeout(done,0));
 
-export async function furnish(scene, narrow, repaint, software=false, posterMode='professional', smallGraphics=software, shadowDepth=null) {
+export async function furnish(scene, narrow, repaint, software=false, posterMode='professional', smallGraphics=software, shadowDepth=null, performanceMode=false) {
   const skipDarkLights=shader=>prepareDeskLighting(shader,shadowDepth);
   // The walls are hung last, and their sheet of prints is the largest download. Ask for it now.
   new Image().src=posterSheet(posterMode,smallGraphics);
@@ -54,9 +54,9 @@ export async function furnish(scene, narrow, repaint, software=false, posterMode
     m.castShadow = true; m.receiveShadow = true; parent.add(m); return m;
   }
   function box(parent,w,h,d,mat,x=0,y=0,z=0,r=0) {
-    // Tiny bevels are subpixel on small screens and in the software view. Keep rounded silhouettes
-    // on larger pieces such as the drawers, worktop and instrument cases.
-    if(Math.min(w,h,d)<(software?.13:smallGraphics?.09:.045) && (smallGraphics || r<.012))r=0;
+    // Tiny bevels are subpixel on small screens, in performance mode and in the software view.
+    // Keep rounded silhouettes on larger pieces such as the drawers, worktop and instrument cases.
+    if((smallGraphics || performanceMode) && Math.min(w,h,d)<(software?.13:smallGraphics?.09:.045) && (smallGraphics || r<.012))r=0;
     const key = [w,h,d,r].join(',');
     if (!geometry.has(key)) geometry.set(key,r ? deskBox(w,h,d,Math.min(r,h/2,w/2,d/2)) : new T.BoxGeometry(w,h,d));
     return mesh(parent,geometry.get(key),mat,x,y,z);
@@ -68,7 +68,7 @@ export async function furnish(scene, narrow, repaint, software=false, posterMode
     return mesh(p,geometry.get(key),mat,x,y,z);
   }
   function bead(p,x,y,z,rx,ry,rz,mat) {
-    const fine=!smallGraphics && Math.max(rx,ry,rz)>.16;
+    const fine=!smallGraphics && (!performanceMode || Math.max(rx,ry,rz)>.16);
     const key=fine?'sphere-fine':'sphere';
     if (!geometry.has(key)) geometry.set(key,new T.SphereGeometry(1,fine?14:8,fine?10:6));
     const m=mesh(p,geometry.get(key),mat,x,y,z);m.scale.set(rx,ry,rz);return m;
@@ -707,7 +707,7 @@ export async function furnish(scene, narrow, repaint, software=false, posterMode
   },.34,.118,-.252,true);
   await yieldToBrowser();
   // One curved blade and a painted vein texture are shared by every leaf on the cutting.
-  const leafShape=new T.PlaneGeometry(1,1,smallGraphics?6:8,smallGraphics?10:12);
+  const leafShape=new T.PlaneGeometry(1,1,smallGraphics?6:performanceMode?8:12,smallGraphics?10:performanceMode?12:20);
   const vertices=leafShape.attributes.position,leafUV=leafShape.attributes.uv;
   for(let i=0;i<vertices.count;i++){
     vertices.setXYZ(i,...leafPoint(leafUV.getY(i),leafUV.getX(i)*2-1));
@@ -1103,7 +1103,7 @@ export async function furnish(scene, narrow, repaint, software=false, posterMode
   bead(moth,0,0,0,.011,.011,.051,finish(0x685341));
   moth.visible=false;
   await yieldToBrowser();
-  const {coves,walls,shelfGardens,showPosters:displayPosters,posterAtlases,readingBulb,outdoors,windowBounds}=await decorateRoom(room,{yieldToBrowser,desk:world,narrow,smallGraphics,half,group,box,bead,cylinder,wire,finish,photo,tag,detail,drawn,weave,wood,trim,floorMat,night});
+  const {coves,walls,shelfGardens,showPosters:displayPosters,posterAtlases,readingBulb,outdoors,windowBounds}=await decorateRoom(room,{yieldToBrowser,desk:world,narrow,smallGraphics,performanceMode,half,group,box,bead,cylinder,wire,finish,photo,tag,detail,drawn,weave,wood,trim,floorMat,night});
   displayPosters(posterMode);
   // Small displayed pieces come forward at their existing mounting points.
   const displayPoses=new Map();

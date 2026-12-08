@@ -1,7 +1,7 @@
 import * as T from './vendor/three/three.module.min.js';
 import { furnish } from './desk-model.js?v=61';
 import { claimDeskStage, compactDesk, deskPixelRatio, driverIdle, pixelGridQuery, restingWork } from './desk-stage.js?v=2';
-import { posterPickLayer } from './desk-poster-batch.js?v=2';
+import { posterPickLayer } from './desk-poster-batch.js?v=3';
 import { inspectDeskObjects } from './desk-inspect.js?v=23';
 
 import { attachDeskPointer } from './desk-pointer.js?v=28';
@@ -295,7 +295,7 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
   let building=false;
   async function rebuild(compact) {
     const initialPosters=posterMode;
-    const next=await furnish(scene,compact,redraw,software,initialPosters,smallGraphics,shadowDepth);
+    const next=await furnish(scene,compact,redraw,software,initialPosters,smallGraphics,shadowDepth,performanceMode);
     if(initialPosters!==posterMode)next.showPosters(posterMode);
     const firstBuild=!model;
     charms?.sleep();

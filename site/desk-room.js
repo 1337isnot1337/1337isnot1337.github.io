@@ -10,15 +10,15 @@ export const posterSheet = (name, smallGraphics) =>
   '/assets/furniture/room-atlas-' + name + (smallGraphics ? '-small.webp' : '.webp?v=3');
 export const finePosterSheet = name => '/assets/furniture/room-atlas-' + name + '-fine.webp';
 
-function ivyGeometry(smallGraphics) {
+function ivyGeometry(smallGraphics, performanceMode=false) {
   const outline = new T.CatmullRomCurve3([
     [0,.022],[-.105,-.012],[-.143,.056],[-.162,.133],[-.201,.221],[-.099,.215],
     [-.073,.289],[.009,.424],[.074,.274],[.103,.217],[.198,.228],[.157,.130],
     [.132,.043],[.094,-.005],
   ].map(([x,y])=>new T.Vector3(x,y,0)),true);
-  const points=outline.getPoints(smallGraphics?16:22).slice(0,-1);
+  const points=outline.getPoints(smallGraphics?16:performanceMode?22:30).slice(0,-1);
   const positions=[0,.153,.053],uv=[.5,.39],indices=[];
-  const rings=[.60,1];
+  const rings=smallGraphics||performanceMode?[.60,1]:[.38,.73,1];
   for(const radius of rings){
     for(const point of points){
       const x=point.x*radius, y=.153+(point.y-.153)*radius;
@@ -41,8 +41,8 @@ function ivyGeometry(smallGraphics) {
   return geometry;
 }
 
-export async function decorateRoom(world, { yieldToBrowser, desk, narrow, smallGraphics, half, group, box, bead, cylinder, wire, finish, photo, tag, detail, drawn, weave, wood, trim, floorMat, night }) {
-  const ivyLeaf=ivyGeometry(smallGraphics);
+export async function decorateRoom(world, { yieldToBrowser, desk, narrow, smallGraphics, performanceMode=false, half, group, box, bead, cylinder, wire, finish, photo, tag, detail, drawn, weave, wood, trim, floorMat, night }) {
+  const ivyLeaf=ivyGeometry(smallGraphics, performanceMode);
   const {walls,coves,readingBulb,outdoors,windowBounds}=buildRoomShell(world,{smallGraphics,group,box,bead,cylinder,wire,finish,photo,drawn,weave,wood,trim,floorMat,night,tag,detail});
   await yieldToBrowser();
   const prints = new Map();
