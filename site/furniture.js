@@ -353,10 +353,10 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
   function scheduleFineTextures(){
     if(wantFineTextures() && model)upgradeFineTextures([model.fineWood,model.finePoster(posterMode)]);
   }
-  let building=false;
+  let building=false,builtThin=false;
   async function rebuild(compact) {
-    const initialPosters=posterMode;
-    const next=await furnish(scene,compact,redraw,software,initialPosters,smallGraphics,shadowDepth,performanceMode,software||performanceMode,!software);
+    const initialPosters=posterMode,thin=software||performanceMode;
+    const next=await furnish(scene,compact,redraw,software,initialPosters,smallGraphics,shadowDepth,performanceMode,thin,!software);
     if(initialPosters!==posterMode)next.showPosters(posterMode);
     const firstBuild=!model;
     charms?.sleep();
@@ -369,7 +369,7 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
       textures.forEach(t=>t.dispose());materials.forEach(m=>m.dispose());geometries.forEach(g=>g.dispose());
     }
     later?.replace([]);
-    viewWidth=0;narrow=compact;model=next;hitGroups.clear();extraMeshes.length=0;
+    viewWidth=0;narrow=compact;builtThin=thin;model=next;hitGroups.clear();extraMeshes.length=0;
     cacheRoomTransforms(model.world);lastClockSecond=-1;
     for(const group of model.shelfGardens)group.visible=!performanceMode;
     readingLight.position.copy(model.readingBulb);
@@ -421,7 +421,7 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
     if(w<2 || h<2 || window.innerHeight<2)return false;
     const compact=compactDesk(w,h,coarsePointer);
     if(building)return false;
-    if(!model || narrow!==compact){
+    if(!model || narrow!==compact || (!software && builtThin && !performanceMode)){
       building=true;
       // The driver can compile this layout's programs while its furniture is built.
       if(!model)desk.frame(w,h,pixelGrid.matches);
@@ -1105,7 +1105,9 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
     clearTimeout(clockTimer);clockTimer=0;
     clearTimeout(settleTimer);settleTimer=0;
     clearTimeout(hoverTimer);hovered=hoverWaiting=hoveredPart=focused='';life.aimPart('');life.aimPrint('');delete stage.dataset.lifted;
-    if(enabled){charms?.sleep();life.calm();}else wakeCharms();
+    const needsRebuild=!software && model && builtThin && !enabled;
+    if(enabled){charms?.sleep();life.calm();}else if(!needsRebuild)wakeCharms();
+    if(needsRebuild)needsLayout=true;
     if(flatPan())gazeX=gazeY=targetX=targetY=0;
     else canvas.style.transform=navigation.style.transform='';
     if(model)for(const group of model.shelfGardens)group.visible=!enabled;

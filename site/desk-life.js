@@ -661,6 +661,7 @@ export function deskLife(stage, getModel, redraw, reduced, isPerformance=()=>fal
   }
   function calm(){
     plantFocused=false;dewQuiver=0;sproutKick.fill(0);lastPotAngle=potTurn;catFlickAt=-Infinity;catNoticed=false;
+    planeSpeed=propTravel=lift=aimOffset=handleSpring=triggerHunt=touchFlash=afterglow=0;
     planeSpring.liftV=planeSpring.yawV=planeSpring.roll=planeSpring.rollV=planeSpring.pitch=planeSpring.pitchV=planeSpring.hoverSpin=0;
     planeSpring.wasMoving=false;
     if(!getModel())return;
