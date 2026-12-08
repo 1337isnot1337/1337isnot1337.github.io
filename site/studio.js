@@ -12,6 +12,21 @@
   const stage = overview.querySelector(".desktop-picture");
   const sceneCanvas = stage.querySelector("canvas");
   const deskProgress = stage.querySelector(".desk-load-progress");
+  const loadStatus = stage.querySelector(".desk-load-status");
+  const loadLabel = stage.querySelector("#desk-load-label");
+  const loadSteps = [
+    "Opening the desk…",
+    "Warming the room’s light…",
+    "Cutting the wood and paper…",
+    "Pinning the six prints…",
+    "Ready.",
+  ];
+  function setLoadStep(step) {
+    const clamped = Math.max(1, Math.min(loadSteps.length, step));
+    if (deskProgress) deskProgress.value = clamped;
+    if (loadStatus) loadStatus.style.setProperty("--load-fraction", String(clamped / loadSteps.length));
+    if (loadLabel) loadLabel.textContent = loadSteps[clamped - 1];
+  }
   let opener = null;
   let returnY = null;
   const switcher=document.querySelector(".mode-switch");
@@ -150,7 +165,7 @@
     if(!context){showGraphicsFallback();return;}
     if(software)syncTab();
     qualityButton.hidden=false;
-    deskProgress.value=2;
+    setLoadStep(2);
     // Start every module of the room on the same round trip as the renderer, the stage's first.
     for(const href of [
       '/vendor/three/three.core.min.js','/vendor/three/three.module.min.js','/desk-stage.js?v=2',
@@ -177,10 +192,10 @@
     if(!software)import("./desk-stage.js?v=2").then(module=>module.prepareDeskStage(sceneCanvas,{context,software,performanceMode}),()=>{});
     import("./furniture.js?v=83").then(module => {
       if (!deskIsReadyToMount()) { sceneStarted=false; return; }
-      deskProgress.value=3;
+      setLoadStep(3);
       try {
         setPerformanceMode=module.mountFurniture(stage,showGraphicsFallback,step=>{
-          deskProgress.value=step;
+          setLoadStep(step);
           if(step===5)qualityButton.hidden=false;
         },{context,software,performanceMode,saveData});
       }
@@ -190,7 +205,7 @@
   if (sceneCanvas?.isConnected) {
     start3D.addEventListener('click',()=>{
       const keyboard=start3D.matches(':focus-visible');
-      request3D=true;start3D.hidden=true;stage.classList.add("is-loading");
+      request3D=true;start3D.hidden=true;setLoadStep(1);stage.classList.add("is-loading");
       if(keyboard)stage.querySelector('.desk-objects a').focus({preventScroll:true});
       showFurniture();
     });

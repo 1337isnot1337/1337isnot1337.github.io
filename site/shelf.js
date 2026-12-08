@@ -45,7 +45,51 @@ function syncClip(project,on){
   try{localStorage.setItem('shelf-paperclips',JSON.stringify([...clipped]));}catch{}
   for(const print of carousel.querySelectorAll('.print'))
     if(print.dataset.project===project)print.toggleAttribute('data-clipped',on);
+  for(const link of projectIndex.querySelectorAll('a[data-project]'))
+    if(link.dataset.project===project)link.toggleAttribute('data-clipped',on);
   document.dispatchEvent(new CustomEvent('desk-clip',{detail:{id:boardObjects[project],on}}));
+}
+for(const link of projectIndex.querySelectorAll('a[data-project]'))
+  link.toggleAttribute('data-clipped',clipped.has(link.dataset.project));
+function buildReverseSlip(print){
+  const id=boardObjects[print.dataset.project];
+  const source=id&&document.getElementById('back-'+id);
+  if(!source)return null;
+  const slip=document.createElement('span');slip.className='reverse-peek';
+  const heading=source.content.querySelector('small');
+  const caption=source.content.querySelector('p');
+  const mark=source.content.querySelector('b,img');
+  if(heading)slip.append(heading.cloneNode(true));
+  if(mark){
+    const copy=mark.cloneNode(true);
+    // Template images keep their address as data until they are shown.
+    if(copy.dataset.src)copy.src=copy.dataset.src;
+    slip.append(copy);
+  }
+  if(caption)slip.append(document.createTextNode(caption.textContent));
+  return slip;
+}
+function closeReverseSlips(except=null){
+  for(const open of carousel.querySelectorAll('.print.reverse-open')){
+    if(open===except)continue;
+    open.classList.remove('reverse-open');
+    if(!open.classList.contains('paper-held'))open.querySelector('.reverse-peek')?.remove();
+  }
+}
+function toggleReverseSlip(print){
+  if(print.classList.contains('reverse-open')){
+    print.classList.remove('reverse-open');
+    print.querySelector('.reverse-peek')?.remove();
+    return false;
+  }
+  closeReverseSlips(print);
+  if(!print.querySelector('.reverse-peek')){
+    const slip=buildReverseSlip(print);
+    if(!slip)return false;
+    print.querySelector('.print-sheet').after(slip);
+  }
+  print.classList.add('reverse-open');
+  return true;
 }
 document.addEventListener('desk-project-selected',event=>{if(Object.hasOwn(boardObjects,event.detail))lastProject=event.detail;});
 document.addEventListener('press-paperclip',event=>{
@@ -163,9 +207,10 @@ function startShelf() {
   carousel.addEventListener('pointerdown',event=>{
     stopHover();
     const print=event.target.closest('.print');
-    if(!print||event.button!==0)return;
+    if(!print||event.button!==0){closeReverseSlips();return;}
     const box=print.getBoundingClientRect();
-    hold={print,x:event.clientX,y:event.clientY,id:event.pointerId,peek:false,corner:false,started:performance.now()};
+    hold={print,x:event.clientX,y:event.clientY,id:event.pointerId,peek:false,corner:false,
+      fold:event.clientX>box.right-36&&event.clientY<box.top+36,started:performance.now()};
     print.classList.add('paper-pressed');
     if(event.clientX<box.left+box.width*.14&&event.clientY<box.top+box.height*.16){
       hold.corner=true;
@@ -185,35 +230,25 @@ function startShelf() {
     hold.print.classList.add('paper-held');
     hold.print.style.setProperty('--peek',Math.min(65,-dy*.6)+'deg');
     if(hold.print.querySelector('.reverse-peek'))return;
-    const id=boardObjects[hold.print.dataset.project];
-    const source=id&&document.getElementById('back-'+id);
-    if(source){
-      const slip=document.createElement('span');slip.className='reverse-peek';
-      const heading=source.content.querySelector('small');
-      const caption=source.content.querySelector('p');
-      const mark=source.content.querySelector('b,img');
-      if(heading)slip.append(heading.cloneNode(true));
-      if(mark){
-        const copy=mark.cloneNode(true);
-        // Template images keep their address as data until they are shown.
-        if(copy.dataset.src)copy.src=copy.dataset.src;
-        slip.append(copy);
-      }
-      if(caption)slip.append(document.createTextNode(caption.textContent));
-      hold.print.querySelector('.print-sheet').after(slip);
-    }
+    const slip=buildReverseSlip(hold.print);
+    if(slip)hold.print.querySelector('.print-sheet').after(slip);
   },true);
   function finishPeek(event){
     if(!hold)return;
     if(event.type==='pointerup'&&hold.corner&&hold.peek&&performance.now()-hold.started>430){
       const project=hold.print.dataset.project;
       syncClip(project,!clipped.has(project));
+    }else if(event.type==='pointerup'&&hold.fold&&!hold.peek&&Math.hypot(event.clientX-hold.x,event.clientY-hold.y)<10){
+      toggleReverseSlip(hold.print);
+      suppressShelfClick=true;
     }
     hold.print.classList.remove('paper-held','paper-pressed');
-    hold.print.querySelector('.reverse-peek')?.remove();
+    if(hold.peek&&!hold.print.classList.contains('reverse-open'))
+      hold.print.querySelector('.reverse-peek')?.remove();
     hold=null;
   }
   for(const event of ['pointerup','pointercancel'])window.addEventListener(event,finishPeek);
+  shop.addEventListener('pointerdown',event=>{if(!event.target.closest('.print'))closeReverseSlips();});
   function showMotion(duration) {
     if (!duration || reducedMotion.matches) return;
     carousel.classList.add("moving");
@@ -318,6 +353,7 @@ function startShelf() {
         const key = print.dataset.project;
         const activeSlide = instance.slides[instance.activeIndex];
         if (activeSlide === selectedSlide) return;
+        closeReverseSlips();
         selectedSlide = activeSlide;
         const index=instance.realIndex%prints.length;
         if(lapStart===null)lapStart=index;
@@ -383,14 +419,19 @@ function startShelf() {
     .querySelector("#next")
     .addEventListener("click", () => stepPrint(1));
   document.querySelector(".shop").addEventListener("keydown", (event) => {
-    if (
-      projectIndex.open ||
-      event.altKey ||
-      event.ctrlKey ||
-      event.metaKey ||
-      event.shiftKey ||
-      !["ArrowLeft", "ArrowRight"].includes(event.key)
-    )
+    if (projectIndex.open || event.altKey || event.ctrlKey || event.metaKey)
+      return;
+    if ((event.key === "r" || event.key === "R") && event.target.classList.contains("print")) {
+      event.preventDefault();
+      toggleReverseSlip(event.target);
+      return;
+    }
+    if (event.key === "Escape" && carousel.querySelector(".print.reverse-open")) {
+      event.preventDefault();
+      closeReverseSlips();
+      return;
+    }
+    if (event.shiftKey || !["ArrowLeft", "ArrowRight"].includes(event.key))
       return;
     event.preventDefault();
     stepPrint(event.key === "ArrowLeft" ? -1 : 1);
@@ -447,6 +488,7 @@ function displayFromHash() {
   const deskRecording = document.querySelector('#desk-audio');
   if (deskRecording && !deskRecording.paused) deskRecording.pause();
   if (activeArticle === article && dialog.open) return;
+  closeReverseSlips();
   stopShelfMotion();
   const turning = dialog.open;
   if (activeArticle) {
