@@ -8,6 +8,7 @@ const leafColors = [0x72925d, 0x4a7147, 0x538254, 0x688254, 0x8a9b66];
 // Each set of wall prints is one sheet, the largest picture in the room.
 export const posterSheet = (name, smallGraphics) =>
   '/assets/furniture/room-atlas-' + name + (smallGraphics ? '-small.webp' : '.webp?v=3');
+export const finePosterSheet = name => '/assets/furniture/room-atlas-' + name + '-fine.webp';
 
 function ivyGeometry(smallGraphics) {
   const outline = new T.CatmullRomCurve3([
@@ -154,6 +155,7 @@ export async function decorateRoom(world, { yieldToBrowser, desk, narrow, smallG
     if (!current.requested) {
       current.requested = true;
       const loaded = photo(posterSheet(name, smallGraphics), () => {
+        if (current.atlas.userData.fine) return;
         current.atlas.image = loaded.image;
         current.atlas.needsUpdate = true;
       });
@@ -187,5 +189,6 @@ export async function decorateRoom(world, { yieldToBrowser, desk, narrow, smallG
     vine(hutchGarden, side * (half - .22), 3.41, -1.01, narrow ? .92 : 1.45, side + 1.4,
       [[-side * .03, .081, -.75], [0, .157, -.57], [0, .119, -.22]]);
   }
-  return {coves,walls,shelfGardens,showPosters,readingBulb,outdoors,windowBounds};
+  const posterAtlases = new Map([...prints].map(([name, { atlas }]) => [name, atlas]));
+  return {coves,walls,shelfGardens,showPosters,posterAtlases,readingBulb,outdoors,windowBounds};
 }

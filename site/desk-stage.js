@@ -63,6 +63,10 @@ export function restingWork(gl,resting){
       steps=next.reverse();
       if(steps.length && !running)run();
     },
+    add(...next){
+      steps.push(...next.reverse());
+      if(steps.length && !running)run();
+    },
   };
 }
 
