@@ -44,7 +44,7 @@ test('privacy page keeps legal copy verbatim and inspects every real browser sto
   assert.match(doc.getElementById('receipt-perf').textContent, /^On\b/);
   assert.match(doc.getElementById('receipt-sound').textContent, /^On\b/);
   assert.match(doc.getElementById('receipt-clips').textContent, /2 clipped prints: DOPPLERGEIST, Conway’s 99-graph/);
-  assert.match(doc.getElementById('receipt-folds').textContent, /2 flattened slips: War card note, Endpoint theorem note/);
+  assert.match(doc.getElementById('receipt-folds').textContent, /2 flattened slips: War card note, Research question/);
   assert.match(doc.getElementById('receipt-postcard').textContent, /2 stops in this tab: The workbench, DOPPLERGEIST/);
   assert.match(doc.getElementById('receipt-return').textContent, /plane/);
   assert.match(doc.getElementById('receipt-slip').textContent, /\/solved-conjectures\/docs\/line-size-candidates\//);
