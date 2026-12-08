@@ -14,8 +14,11 @@ import { bindRoomActions } from './room-actions.js?v=3';
 
 // A 60 Hz display can alternate between 16 and 33 ms frames when overloaded.
 // Measure a short window so a regular missed refresh counts and a lone stall does not.
-export function motionSampler(software){
-  const budget=1000/(software?30:55);
+export function motionSampler(software,performanceMode=false){
+  const reduced=software || performanceMode;
+  const budget=1000/(software?30:performanceMode?55:45);
+  const slow=budget*(reduced?1.14:1.1);
+  const step=reduced?.16:.12, floor=reduced?.52:.64, recover=reduced?6:4;
   let previous=0,frames=0,total=0,fastWindows=0;
   return {
     scale:1,
@@ -29,8 +32,8 @@ export function motionSampler(software){
       const average=total/frames;
       frames=total=0;
       fastWindows=average<budget*.95?fastWindows+1:0;
-      if(average>budget*1.14)this.scale=Math.max(.52,this.scale-.16);
-      else if(fastWindows>=6){this.scale=Math.min(1,this.scale+.16);fastWindows=0;}
+      if(average>slow)this.scale=Math.max(floor,this.scale-step);
+      else if(fastWindows>=recover){this.scale=Math.min(1,this.scale+step);fastWindows=0;}
     }
   };
 }
@@ -40,17 +43,19 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
   const navigation=stage.querySelector('.desk-objects');
   if (!document.createElement('canvas').getContext('2d'))throw new Error('Canvas drawing unavailable');
   const desk=claimDeskStage(canvas,{context,software,performanceMode});
-  const {engine,scene,camera,daySky,sky,sun,fill,bulb,beam,readingLight,shadowDepth,fallbackWash,coarsePointer,smallGraphics}=desk;
+  const {engine,scene,camera,daySky,sky,sun,fill,bulb,beam,readingLight,shadowDepth,fallbackWash,coarsePointer,smallGraphics,canvasGrid}=desk;
   const warning=stage.querySelector('.graphics-warning');
   const unavailable=warning.textContent;
+  canvas.toggleAttribute('data-pixel-sampling',software||performanceMode||canvasGrid);
   const pixelGrid=matchMedia(pixelGridQuery);
-  const sampling=motionSampler(software);
+  let sampling=motionSampler(software,performanceMode);
   let resolutionDirty=false, movingPixels=false;
   let settleTimer=0, lastMovement=0;
   function trackMotion(time,moving){
     if(!moving){
       sampling.pause();
       if(movingPixels){
+        if(!software && !performanceMode){setResolution(false);return;}
         const remaining=140-(time-lastMovement);
         if(remaining<=0)setResolution(false);
         else if(!settleTimer)settleTimer=setTimeout(()=>{settleTimer=0;redraw();},Math.ceil(remaining));
@@ -66,7 +71,7 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
   let motionScale=1;
   function setResolution(moving=movingPixels){
     movingPixels=moving;
-    const view={width:viewWidth,height:viewHeight,software,performanceMode,coarsePointer,grid:pixelGrid.matches};
+    const view={width:viewWidth,height:viewHeight,software,performanceMode,coarsePointer,grid:pixelGrid.matches,canvasGrid};
     const ratio=deskPixelRatio(view);
     if(engine.getPixelRatio()!==ratio)engine.setPixelRatio(ratio);
     motionScale=moving?Math.min(1,deskPixelRatio({...view,moving,scale:sampling.scale})/ratio):1;
@@ -93,7 +98,8 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
       texture=new T.FramebufferTexture(width,height);
       // The canvas has no alpha channel, and a copy can only keep channels its source has.
       texture.format=T.RGBFormat;texture.internalFormat='RGB8';
-      texture.minFilter=texture.magFilter=T.NearestFilter;
+      const filter=software||performanceMode||canvasGrid?T.NearestFilter:T.LinearFilter;
+      texture.minFilter=texture.magFilter=filter;
       copies.set(key,texture);
     }
     return texture;
@@ -141,6 +147,7 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
   let gazeX=0,gazeY=0,targetX=0,targetY=0;
   const flatPan=()=>software||performanceMode;
   let animating=false,wasCameraMoving=false;
+  let orbitDriven=false,zoomDriven=false,lastYaw=0,lastBelow=0,lastZoom=1;
   const life=deskLife(stage,()=>model,redraw,motion);
   const inspector=inspectDeskObjects(stage,engine,scene,camera,()=>model,redraw,life,motion);
   // Small details arrive once the desk is drawn and at rest; see desk-charms.js.
@@ -584,6 +591,12 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
        (prevFile!==fileAngle && fileAngle===folderGoal) || (previewMoved && !previewMoving) ||
        (prevBook!==bookAngle && (bookAngle===0||bookAngle===1)))engine.shadowMap.needsUpdate=true;
     const posture=view.step(Math.min(.12,elapsed),motion.matches);
+    const cameraMoved=posture.yaw!==lastYaw || posture.below!==lastBelow;
+    const zoomMoved=posture.zoom!==lastZoom;
+    lastYaw=posture.yaw;lastBelow=posture.below;lastZoom=posture.zoom;
+    const cameraTravel=(orbitDriven && posture.move && cameraMoved) || (zoomDriven && posture.move && zoomMoved) || drawerMotion.moving;
+    if(!cameraMoved)orbitDriven=false;
+    if(!zoomMoved)zoomDriven=false;
     const events=life.update(time,dt,drawerAmount,lampOn,held,posture,fileAngle,previews,bookAngle,activePart,software||performanceMode);
     if(!software&&events.settled)engine.shadowMap.needsUpdate=true;
     const charmsMoving=charms?charms.frame(time,dt):false;
@@ -680,7 +693,10 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
       return;
     }
     if(resolutionDirty){setResolution();resolutionDirty=false;}
-    trackMotion(time,Boolean(posture.move||drawerMotion.moving||stage.classList.contains('looking-around')));
+    const moving=performanceMode||software
+      ? Boolean(posture.move||drawerMotion.moving||stage.classList.contains('looking-around'))
+      : cameraTravel;
+    trackMotion(time,moving);
     renderRoom();projectTargets();
     paperFrame=false;
     if(!performanceMode && !(software && (opened || paperOpen))){
@@ -710,6 +726,7 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
   }
   function faceObject(id){
     if(!model?.targets.has(id))return;
+    orbitDriven=zoomDriven=false;
     view.faceFront();
     centered=id;
     centerUntil=performance.now()+3150;
@@ -754,7 +771,7 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
         redraw();
       },80);
     },
-    zoomBy(delta){view.wheel(delta);redraw();},
+    zoomBy(delta){zoomDriven=true;view.wheel(delta);redraw();},
     stopLook(){view.look(0,0);},
     track(x,y,overObject) {
       life.pointerMoved(x,y,performance.now());
@@ -856,7 +873,7 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
       gesture(dx,dy,time);detailMoved=true;redraw();return true;
     },
     orbitBy(delta,vertical,time) {
-      centerUntil=0;
+      centerUntil=0;orbitDriven=true;
       view.drag(-delta*.76,vertical);
       if(Math.abs(delta)+Math.abs(vertical)>.035)life.startleMoth(time);
       redraw();
@@ -954,15 +971,19 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
   return enabled=>{
     performanceMode=enabled;paperFrame=true;
     desk.light(enabled);
+    canvas.toggleAttribute('data-pixel-sampling',software||enabled||canvasGrid);
     if(!software)invalidateShaders();
     clearTimeout(ambientTimer);ambientTimer=0;
     clearTimeout(clockTimer);clockTimer=0;
+    clearTimeout(settleTimer);settleTimer=0;
     clearTimeout(hoverTimer);hovered=hoverWaiting=hoveredPart=focused='';life.aimPart('');delete stage.dataset.lifted;
     if(enabled)charms?.sleep();else wakeCharms();
     if(flatPan())gazeX=gazeY=targetX=targetY=0;
     else canvas.style.transform=navigation.style.transform='';
     if(model)for(const group of model.shelfGardens)group.visible=!enabled;
-    sampling.pause();sampling.scale=1;
+    for(const texture of copies.values())texture.dispose();copies.clear();
+    sampling=motionSampler(software,enabled);
+    movingPixels=false;motionScale=1;
     resolutionDirty=true;
     redraw();
   };
