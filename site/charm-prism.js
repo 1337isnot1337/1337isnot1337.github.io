@@ -398,6 +398,7 @@ export default function windowPrism(desk){
     moving=true;
     desk.redraw();
   }
+  pendulum.userData.draft=(spinKick,xKick,zKick)=>{if(!desk.reduced())impulse(spinKick,xKick,zKick);};
 
   function kick(){
     const dir=Math.abs(swingVz)>.08?Math.sign(swingVz):(kickDir=-kickDir);

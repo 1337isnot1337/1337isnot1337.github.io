@@ -295,6 +295,11 @@ export default function(desk){
     desk.redraw();
   }
   button.addEventListener('click',toggle);
+  root.userData.flutter=(strength=.36)=>{
+    if(desk.reduced()||hoverLift>0)return;
+    flipVel=open?Math.max(-.65,flipVel-strength*.65):Math.min(.85,flipVel+strength);
+    desk.redraw();
+  };
 
   model.desk.add(root);
   lastCam.copy(desk.camera.matrixWorld);
