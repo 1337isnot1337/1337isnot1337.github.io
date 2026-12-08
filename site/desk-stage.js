@@ -73,6 +73,7 @@ export function restingWork(gl,resting){
       steps.push(...next.reverse());
       if(steps.length && !running)run();
     },
+    busy(){return running;},
   };
 }
 

@@ -714,7 +714,11 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
         const nextAt=time+delay;
         if(!ambientTimer || nextAt<ambientAt-50){
           clearTimeout(ambientTimer);ambientAt=nextAt;
-          ambientTimer=setTimeout(()=>{ambientTimer=0;ambientAt=0;if(!opened&&!paperDialogOpen())redraw();},delay);
+          ambientTimer=setTimeout(function wake(){
+            // On a slow renderer a frame every nine seconds leaves no quiet moment to finish preparing the room, so drift waits for that.
+            if(later?.busy()){ambientTimer=setTimeout(wake,600);return;}
+            ambientTimer=0;ambientAt=0;if(!opened&&!paperDialogOpen())redraw();
+          },delay);
         }
       }
     }
