@@ -471,7 +471,7 @@ export default function higgsSlide(desk){
   }
 
   function onPointerMove(e){
-    if(hoverAmount<=0 || dragging || e.pointerType!=='mouse')return;
+    if(desk.reduced() || hoverAmount<=0 || dragging || e.pointerType!=='mouse')return;
     const rect=stage.getBoundingClientRect();
     if(!rect.width||!rect.height)return;
     root.getWorldPosition(projected);
