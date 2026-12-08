@@ -235,7 +235,8 @@ export default function skyPassCharm(desk){
         satMat.color.lerpColors(sunlitSatColor,penumbraColor,state.redden);
         satMat.opacity=state.opacity;
         satMesh.visible=state.opacity>.002;
-        return true;
+        // A point of light beyond the glass, and below it a change of light: neither moves a shadow.
+        return 'unshadowed';
       }
       const night=desk.night();
       if(night>=.98){
@@ -248,7 +249,7 @@ export default function skyPassCharm(desk){
       skyLight.intensity+=.14*cover;
       skyLight.color.lerp(cloudSkyColor,.30*cover);
       if(fill)fill.intensity*=1-.16*cover;
-      return true;
+      return 'unshadowed';
     },
     dispose(){
       if(window.__skyPass===trigger)delete window.__skyPass;
