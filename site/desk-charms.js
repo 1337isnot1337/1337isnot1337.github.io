@@ -19,6 +19,8 @@ const details=[
   ()=>import('./charm-calendar.js?v=1'),
   ()=>(new Date().getMonth()+1)%12<3?import('./charm-winter-window.js?v=1'):{default(){}},
   ()=>import('./charm-words.js?v=1'),
+  ()=>import('./charm-war-cards.js?v=1'),
+  ()=>import('./charm-erdos-coins.js?v=1'),
 ];
 
 export function deskCharms(host){
