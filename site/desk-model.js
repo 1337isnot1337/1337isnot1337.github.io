@@ -934,9 +934,9 @@ export async function furnish(scene, narrow, repaint, software=false, posterMode
   wire(lamp,[[.26,.049,-.27],[.36,.030,-.34],[.42,.011,-.57],[.34,.010,-.82],[.33,.007,-1.13]],.015,cable);
   // Pencils lie against the blotter, and a personal photograph sits on the shelf.
   for(let i=0;i<2;i++){
-    const p=tag(group(world,(narrow?1.53:1.97)+i*.14,.053,.16+i*.11),i?'pencil':'rose-pencil',[0,0,0],.09,.50);p.rotation.y=.14+i*.075;
-    const stick=cylinder(p,.032,.032,1.07,finish(i?0xc18e55:0x925b65),0,0,0,6);stick.rotation.x=Math.PI/2;
-    const tip=cylinder(p,.031,0,.13,cream,0,0,-.60,6);tip.rotation.x=Math.PI/2;
+    const p=tag(group(world,(narrow?1.53:1.97)+i*.14,.071,.16+i*.11),i?'pencil':'rose-pencil',[0,0,0],.09,.50);p.rotation.y=.14+i*.075;
+    const stick=cylinder(p,.032,.032,1.07,finish(i?0xc18e55:0x925b65),0,0,0,6);stick.rotation.set(Math.PI/2,Math.PI/6,0);
+    const tip=cylinder(p,.031,0,.13,cream,0,0,-.60,6);tip.rotation.set(Math.PI/2,Math.PI/6,0);
   }
   const frame=tag(group(world,narrow?2.07:3.84,1.55,-1.49),'robot-photo',[0,.40,.06],.64,.76);frame.rotation.x=-.12;frame.rotation.y=-.10;frame.scale.setScalar(narrow?.65:.86);
   box(frame,.69,.80,.08,trim,0,.40,0,.024);box(frame,.61,.71,.025,cream,0,.40,.05);
@@ -1437,5 +1437,5 @@ export async function furnish(scene, narrow, repaint, software=false, posterMode
     const atlas=posterAtlases.get(name);
     return atlas?{url:finePosterSheet(name),textures:[atlas]}:null;
   };
-  return {syncPosters,cullPosters,outdoors,windowBounds,updateSky,shelfGardens,world:room,desk:world,deskScale,targets,roomProps,roomClocks,details,occluders,drawer,drawerInterior,flap,cover,lamp,bulbGlass:fastMaterials.get(bulbGlass)||bulbGlass,scopeScreen:fastMaterials.get(scopeScreen)||scopeScreen,tuneScope,contactMap,daylight,night,coves,showPosters,posterCap,poseHover,projectLampShadow,flexCable,titleLooseFile,pencilBounds:{book:book.position.x+(narrow?.24:.43),mat:matRight-.10},sketchTexture:sketchFace.material.map,readingBulb,fineWood,finePoster,pendingWallCount:()=>pendingWalls.length-pendingIndex,stepPendingWall:()=>pendingIndex<pendingWalls.length?pendingWalls[pendingIndex++]():null};
+  return {syncPosters,cullPosters,outdoors,windowBounds,updateSky,shelfGardens,world:room,desk:world,deskScale,targets,roomProps,roomClocks,details,occluders,drawer,drawerInterior,flap,cover,lamp,bulbGlass:fastMaterials.get(bulbGlass)||bulbGlass,scopeScreen:fastMaterials.get(scopeScreen)||scopeScreen,tuneScope,contactMap,daylight,night,coves,showPosters,posterCap,poseHover,projectLampShadow,flexCable,titleLooseFile,pencilBounds:{book:book.position.x+(narrow?.55:.71),mat:matRight-.10},sketchTexture:sketchFace.material.map,readingBulb,fineWood,finePoster,pendingWallCount:()=>pendingWalls.length-pendingIndex,stepPendingWall:()=>pendingIndex<pendingWalls.length?pendingWalls[pendingIndex++]():null};
 }
