@@ -1214,6 +1214,25 @@ details[data-citation-note] a {
   background: #dfc8dd;
   color: #422c41;
 }
+.open-project ::selection {
+  background: color-mix(in srgb, var(--reader-stock, #f7e9d3) 72%, #8c4866);
+  color: #2b1a29;
+}
+#flyover { --stock-selection: #f3d996; }
+#factoring { --stock-selection: #cfcbf2; }
+#conway { --stock-selection: #cddbb0; }
+#cpu { --stock-selection: #f1cfa0; }
+#schedule { --stock-selection: #b8dccf; }
+#conjectures { --stock-selection: #e4bcc6; }
+.detail ::selection {
+  background: var(--stock-selection, #e4cbd8);
+  color: #2b1a29;
+}
+:is(code, pre, math, .print-equation, .theorem-slip, #factor-steps, #desk-bit-sum, #binary-register)::selection,
+:is(code, pre, math, .print-equation, .theorem-slip, #factor-steps, #desk-bit-sum, #binary-register) ::selection {
+  background: #d4e1ed;
+  color: #1f2d3b;
+}
 input {
   caret-color: var(--berry);
 }
