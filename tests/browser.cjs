@@ -768,7 +768,9 @@ async function enterDeskRoom(page) {
   await withoutWebgl.close();
   // A software renderer gets the desk's simpler materials. Mask its name once so the full
   // materials, the programs they share and the list compiled ahead of the furniture run too.
-  const accelerated=await browser.newPage({viewport:{width:1440,height:1000}});
+  // The full desk antialiases at full resolution and eases between pointer events, which a software
+  // renderer draws at about a frame a second: a smaller window and a short drag keep this pass quick.
+  const accelerated=await browser.newPage({viewport:{width:960,height:680}});
   const acceleratedErrors=[];
   accelerated.on('pageerror',e=>acceleratedErrors.push(e.message));
   await accelerated.addInitScript(()=>{
@@ -798,8 +800,8 @@ async function enterDeskRoom(page) {
       }
       return el.width+'x'+el.height;
     });
-    await accelerated.mouse.move(720,560);await accelerated.mouse.down();
-    for(let i=1;i<=24;i++)await accelerated.mouse.move(720-i*8,560);
+    await accelerated.mouse.move(480,380);await accelerated.mouse.down();
+    for(let i=1;i<=8;i++)await accelerated.mouse.move(480-i*24,380);
     await accelerated.mouse.up();
     await accelerated.waitForTimeout(400);
     assert.deepEqual(await accelerated.evaluate(()=>[...globalThis.__canvasSizes]),[],'turning the view keeps the canvas size');
