@@ -146,7 +146,7 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
   const travel=drawerTravel(drawer.getAttribute('aria-expanded')==='true');
   ray.layers.enable(posterPickLayer);
   const hitGroups=new Map(),bounds=new T.Box3(),intersection=new T.Vector3();
-  let lastTime=0,lampOn=false,lampSignal=null,lastClockSecond=-1;
+  let lastTime=0,lampOn=false,lampSignal=null,mainsDip=0,lastClockSecond=-1;
   let contextLost=false;
   const view=deskView();
   let gazeX=0,gazeY=0,targetX=0,targetY=0;
@@ -175,6 +175,7 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
         summonMoth:()=>life.summonMoth(),
         spinProp:dx=>{life.gestures.propeller(dx,0);redraw();},
         lampPulse:level=>{lampSignal=level;},
+        mainsDip:level=>{mainsDip=level;},
         swingPrint:(id,kick)=>life.swingPrint(id,kick),
         slipPrint:()=>life.slipPrint(),
         brushVine:(name,dx,dy=0)=>{if(life.brushVine(name,dx,dy))redraw();},
@@ -696,7 +697,7 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
     shade.localToWorld(bulb.position.set(0,-.22,0));
     shade.localToWorld(beam.target.position.set(0,-2.8,0));
     beam.position.copy(bulb.position);
-    const warmth=lampSignal===null?night*events.warm:lampSignal;
+    const warmth=(lampSignal===null?night*events.warm:lampSignal)*(1-mainsDip);
     const lightScale=model.deskScale**2;
     bulb.intensity=(14*warmth+peek('lamp')*.40)*lightScale;
     beam.intensity=16*warmth*lightScale;

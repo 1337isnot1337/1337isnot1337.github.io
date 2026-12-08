@@ -1264,6 +1264,15 @@ export async function furnish(scene, narrow, repaint, software=false, posterMode
   // Keep wall batches separate so the camera can cull the geometry behind it.
   const staticRoots=new Set([room,world,...Object.values(walls)]);
   const rigid=new Set([...staticRoots,...shelfGardens,outdoors,drawerInterior,flap,cover,...details.values(),...screenGlow.children]);
+  function keepPropPart(id,root){
+    if(software)return;
+    const match=id==='prop-clay-cat'?['cat-tail','desk-cat-tail']
+      :id==='prop-meter-box'?['meter-needle','science-meter-needle']
+      :id==='prop-chip-cartridge'?['chip-diode','science-chip-diode']
+      :id==='prop-plug-board'?['chip-diode','science-board-diode']:null;
+    const part=match && root.children.find(child=>child.userData.shelfPart===match[0]);
+    if(part){rigid.add(part);details.set(match[1],part);}
+  }
   room.updateMatrixWorld(true);
   for(const [id,item] of targets){
     const {root}=item;
@@ -1281,12 +1290,9 @@ export async function furnish(scene, narrow, repaint, software=false, posterMode
     }
     item.preview=root.clone(true);
     item.preview.traverse(mesh=>{if(mesh.isMesh)previewGeometry.add(mesh.geometry);});
-    if(!software && id==='prop-clay-cat'){
-      const tail=root.children.find(part=>part.userData.shelfPart==='cat-tail');
-      if(tail){rigid.add(tail);details.set('desk-cat-tail',tail);}
-    }
+    keepPropPart(id,root);
     const tucked=[];
-    root.traverse(part=>{if(!part.visible)tucked.push(part);});
+    root.traverse(part=>{if(!part.visible && !rigid.has(part))tucked.push(part);});
     tucked.forEach(part=>part.removeFromParent());
     roomProps.set(id,item);
   }
@@ -1360,6 +1366,15 @@ export async function furnish(scene, narrow, repaint, software=false, posterMode
   source.forEach(g=>{if(!previewGeometry.has(g))g.dispose();});
   const flexCable=followProbe(cableWire.children[0],cableTip,probeRest);
   scene.add(room);
+  function keepPropPart(id,root){
+    if(software)return;
+    const match=id==='prop-clay-cat'?['cat-tail','desk-cat-tail']
+      :id==='prop-meter-box'?['meter-needle','science-meter-needle']
+      :id==='prop-chip-cartridge'?['chip-diode','science-chip-diode']
+      :id==='prop-plug-board'?['chip-diode','science-board-diode']:null;
+    const part=match && root.children.find(child=>child.userData.shelfPart===match[0]);
+    if(part){rigid.add(part);details.set(match[1],part);}
+  }
   room.updateMatrixWorld(true);
   const {sync:syncPosters,cull:cullPosters}=batchWallPosters(targets);
   const litMaterials=new Set(materials);
@@ -1398,8 +1413,9 @@ export async function furnish(scene, narrow, repaint, software=false, posterMode
       }
       item.preview=root.clone(true);
       item.preview.traverse(m=>{if(m.isMesh)previewGeometry.add(m.geometry);});
+      keepPropPart(id,root);
       const tucked=[];
-      root.traverse(part=>{if(!part.visible)tucked.push(part);});
+      root.traverse(part=>{if(!part.visible && !rigid.has(part))tucked.push(part);});
       tucked.forEach(part=>part.removeFromParent());
       roomProps.set(id,item);
       occluders.push(item.bounds);
