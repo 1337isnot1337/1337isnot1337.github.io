@@ -35,7 +35,12 @@ function piano(parts) {
   }
   return {primary:'piano-60',label:'play a note. The A through L keys play the white keys',
     activate,drag:()=>false,key(name){return keyboard[name]&&activate('piano-'+keyboard[name]);},
-    paint(time){
+    paint(time,dt,pose,quiet){
+      if(quiet){
+        for(const id of playing.keys())parts.get(id).rotation.x=0;
+        playing.clear();
+        return false;
+      }
       for(const [id,start] of playing){
         const release=Math.max(0,1-(time-start)/175);
         parts.get(id).rotation.x=release*.21;
@@ -63,23 +68,26 @@ function movingControl(parts, primary, label, options) {
   const home=control[property][axis];
   let target=0,amount=0,tapped=-Infinity;
   return {primary,label,
-    activate(part){
+    activate(part,quiet){
       if(part!==primary)return false;
-      target=pulse?1:1-target;
+      target=pulse?(quiet&&target?0:1):1-target;
       tapped=performance.now();
       onToggle?.(target);
       return true;
     },
     drag(part,x,y){
       if(!drag||part!==primary)return false;
-      target=Math.min(1,Math.max(0,target+(x-y)*1.6));
+      target=Math.min(1,Math.max(pulse?-1:0,target+(x-y)*1.6));
+      if(pulse)tapped=performance.now();
       return true;
     },
     paint(time,dt,pose,quiet){
-      const goal=pulse?Math.max(0,1-(time-tapped)/380):target;
+      const decay=pulse&&!quiet?Math.max(0,1-(time-tapped)/380):1;
+      const goal=target*decay;
+      if(pulse&&!quiet&&!decay)target=0;
       amount=quiet||Math.abs(amount-goal)<.005?goal:amount+(goal-amount)*(1-Math.exp(-dt*18));
       control[property][axis]=home+amount*distance;
-      return amount!==goal||(pulse&&goal>0);
+      return !quiet&&(amount!==goal||(pulse&&goal!==0));
     },
   };
 }
@@ -219,7 +227,7 @@ function meterDial(copy,parts) {
     const north=new T.Vector3(),inverse=new T.Quaternion();
     let offset=0;
     return {primary:'dial-needle',label:'check the compass bearing',drag:()=>false,
-      activate(part){if(part!=='dial-needle')return false;offset=.48;return true;},
+      activate(part){if(part!=='dial-needle'&&part!=='dial-face')return false;offset=.48;return true;},
       paint(time,dt,pose,quiet){
         north.set(0,0,-1).applyQuaternion(inverse.copy(pose).invert());
         if(Math.hypot(north.x,north.y)>.07)needle.rotation.z=Math.atan2(-north.x,north.y)+offset;
@@ -228,22 +236,45 @@ function meterDial(copy,parts) {
         return offset>0;
       }};
   }
-  let counting=false,beatAt=0,beat=0;
+  let counting=false,beatAt=0,beat=0,tickTimer=0;
+  function stopTick(){clearTimeout(tickTimer);tickTimer=0;}
+  function scheduleTick(){
+    stopTick();
+    if(!counting)return;
+    const next=beatAt+(beat+1)*625-performance.now();
+    tickTimer=setTimeout(()=>{
+      tickTimer=0;
+      if(!counting)return;
+      beat++;
+      tone(beat%4===0?880:549,{volume:.040,duration:.055});
+      scheduleTick();
+    },Math.max(16,next));
+  }
   return {primary:'dial-needle',label:'start or stop the metronome',drag:()=>false,
-    activate(part){
-      if(part!=='dial-needle')return false;
-      counting=!counting;beatAt=performance.now();beat=0;
-      if(counting)tone(880,{volume:.044,duration:.055});
+    stop(){counting=false;stopTick();},
+    activate(part,quiet){
+      if(part!=='dial-needle'&&part!=='dial-face')return false;
+      counting=!counting;beatAt=performance.now();beat=0;stopTick();
+      if(counting){
+        tone(880,{volume:.044,duration:.055});
+        if(quiet)scheduleTick();
+      }
       return true;
     },
     paint(time,dt,pose,quiet){
-      if(!counting){needle.rotation.z=0;return false;}
+      if(!counting){stopTick();needle.rotation.z=0;return false;}
+      if(quiet){
+        needle.rotation.z=0;
+        if(!tickTimer)scheduleTick();
+        return false;
+      }
+      stopTick();
       const phase=Math.max(0,time-beatAt)/625;
       if(Math.floor(phase)!==beat){
         beat=Math.floor(phase);
         tone(beat%4===0?880:549,{volume:.040,duration:.055});
       }
-      needle.rotation.z=quiet?0:Math.sin(phase*Math.PI)*.59;
+      needle.rotation.z=Math.sin(phase*Math.PI)*.59;
       return true;
     }};
 }

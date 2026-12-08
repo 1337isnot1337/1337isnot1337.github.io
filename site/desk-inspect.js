@@ -133,7 +133,7 @@ export function inspectDeskObjects(stage,engine,room,deskCamera,getModel,redraw,
     (x,y)=>rotate(x*1.5,y*1.5));
   function putBack(){
     if(!active)return;
-    stopArrows();working=null;control='';delete surface.dataset.shelfControl;
+    stopArrows();working?.stop?.();working=null;control='';delete surface.dataset.shelfControl;
     life.stow(active,yaw);life.inspect('',active,null,'close');active='';source=null;part='';
     cancelPress();releasePrint();stand.clear();snapshot?.dispose();snapshot=null;
     backdrop.uniforms.frame.value=null;stage.classList.remove('inspecting');redraw();
@@ -267,6 +267,7 @@ export function inspectDeskObjects(stage,engine,room,deskCamera,getModel,redraw,
       box.max.y+=copy.userData.inspectionHeadroom||0;
       const center=box.getCenter(new T.Vector3());
       radius=box.getBoundingSphere(new T.Sphere()).radius;copy.position.sub(center);stand.add(copy);
+      working?.stop?.();
       working=shelfInspection(copy);
       if(working)surface.setAttribute('aria-label',turnLabel+' Press Enter to '+working.label+'.');
       if(active.startsWith('room-'))loadPrint(copy,model.targets.get(active));

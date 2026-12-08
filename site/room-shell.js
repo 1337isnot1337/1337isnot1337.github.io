@@ -110,6 +110,7 @@ export function buildRoomShell(world, {smallGraphics,group,box,bead,cylinder,wir
   });
   const sash=tag(group(rear,center,mid,.10),'window-sash',[0,-.06,.073],.75,.51);
   const lower=height/2;
+  sash.userData.visibleAnchors=[-span/3,0,span/3].flatMap(x=>[-.06,-lower/2,-lower+.08].map(y=>new T.Vector3(x,y,.073)));
   for(const sign of [-1,1]){
     const fixed=box(rear,span/2-.094,lower-.080,.008,glass,center+sign*span/4,mid+height/4,-.10);
     const sliding=box(sash,span/2-.13,lower-.083,.008,glass,sign*span/4,-height/4,-.005);
@@ -135,7 +136,7 @@ export function buildRoomShell(world, {smallGraphics,group,box,bead,cylinder,wir
   const rod=cylinder(rear,.035,.035,span+1.10,finish(0x917454,.54,.24),center,top+.24,.317,19);
   rod.rotation.z=Math.PI/2;
   const drapes=tag(group(rear,center,mid,.317),'window-drapes',[0,.19,0],span,height);
-  drapes.userData.visibleAnchors=[-1,1].map(sign=>new T.Vector3(sign*(span/2+.13),.19,0));
+  drapes.userData.visibleAnchors=[-1,1].flatMap(sign=>[1.1,.19,-.65,-1.3].map(y=>new T.Vector3(sign*(span/2+.13),y,0)));
   for(const sign of [-1,1]){
     const edge=sign*(span/2-.20);
     const positions=[],closed=[],indices=[],uv=[];
@@ -219,6 +220,7 @@ export function buildRoomShell(world, {smallGraphics,group,box,bead,cylinder,wir
 
   const entry=walls.front, door=finish(0x5b756b,.78);
   const hinge=tag(group(entry,1.05,-.071,-.083),'study-door',[2.49,-.17,.23],.68,.88);
+  hinge.userData.visibleAnchors=[.4,1.41,2.4].flatMap(x=>[2.7,1.5,.4,-.6,-1.6,-2.5].map(y=>new T.Vector3(x,y,.12)));
   const leaf=group(hinge,0,0,.074);
   for(const x of [1.00,3.92])box(entry,.18,6.03,.204,trim,x,-.039,.063,.018);
   box(entry,3.10,.168,.20,trim,2.46,2.904,.062,.012);

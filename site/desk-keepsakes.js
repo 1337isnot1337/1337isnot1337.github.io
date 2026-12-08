@@ -23,7 +23,10 @@
   const doodles=['wave','airmail','pit-crew','constellation','snail-mail'];
   let bag=[],last=null,opener=null,lead='graphite',stroke=null,eraser=false;
   const linePoints=new WeakMap();
-  document.addEventListener('desk-eraser',event=>{eraser=event.detail;});
+  document.addEventListener('desk-eraser',event=>{
+    eraser=event.detail;
+    if(eraser)for(const button of dialog.querySelectorAll('[data-lead]'))button.setAttribute('aria-pressed','false');
+  });
   document.addEventListener('desk-borrow-lead',event=>setLead(event.detail));
   function outputLine(path,points){
     let d='',connect=false;
@@ -67,7 +70,7 @@
     last=bag.pop();return last;
   }
   function setLead(color){
-    if(lead!==color)eraser=false;lead=color;document.dispatchEvent(new CustomEvent('desk-lead',{detail:color}));
+    eraser=false;lead=color;document.dispatchEvent(new CustomEvent('desk-lead',{detail:color}));
     for(const button of dialog.querySelectorAll('[data-lead]'))button.setAttribute('aria-pressed',String(color===button.dataset.lead));
   }
   let boardIndex=0;

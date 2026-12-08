@@ -148,7 +148,7 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
   const flatPan=()=>software||performanceMode;
   let animating=false,wasCameraMoving=false;
   let orbitDriven=false,zoomDriven=false,lastYaw=0,lastBelow=0,lastZoom=1;
-  const life=deskLife(stage,()=>model,redraw,motion);
+  const life=deskLife(stage,()=>model,redraw,motion,()=>performanceMode,software);
   const inspector=inspectDeskObjects(stage,engine,scene,camera,()=>model,redraw,life,motion);
   // Small details arrive once the desk is drawn and at rest; see desk-charms.js.
   let charms=null,charmsAsked=false;
@@ -176,7 +176,7 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
     for(const dialog of dialogs)if(dialog.open && !dialog.classList.contains('object-view'))return true;
     return false;
   }
-  let ambientTimer=0,clockTimer=0;
+  let ambientTimer=0,ambientAt=0,clockTimer=0,centerTimer=0;
   function scheduleClock() {
     if(!clockTimer)clockTimer=setTimeout(()=>{
       clockTimer=0;redraw();
@@ -624,9 +624,15 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
       return;
     }
     // A sun patch and the resting moth can advance without an idle render loop.
-    if(!performanceMode&&!ambientTimer&&!document.hidden&&!opened&&!paperOpen){
-      const delay=Math.min(events.wakeAt ? Math.max(90,events.wakeAt-time) : Infinity,motion.matches?Infinity:9000);
-      if(Number.isFinite(delay))ambientTimer=setTimeout(()=>{ambientTimer=0;if(!opened&&!paperDialogOpen())redraw();},delay);
+    if(!performanceMode&&!document.hidden&&!opened&&!paperOpen){
+      const delay=Math.min(events.wakeAt ? Math.max(90,events.wakeAt-time) : Infinity,(motion.matches||software)?Infinity:9000);
+      if(Number.isFinite(delay)){
+        const nextAt=time+delay;
+        if(!ambientTimer || nextAt<ambientAt-50){
+          clearTimeout(ambientTimer);ambientAt=nextAt;
+          ambientTimer=setTimeout(()=>{ambientTimer=0;ambientAt=0;if(!opened&&!paperDialogOpen())redraw();},delay);
+        }
+      }
     }
     const phone=narrow;
     camera.position.set(phone?.22:.70, (phone?4.19:4.06)+drawerAmount*.12, (phone?6.13:6.72)+drawerAmount*1.52);
@@ -664,10 +670,13 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
     if(sunChanged){sun.position.x=-4.7+sunPatch;sun.position.y=skyNow.sunY;}
     model.daylight.value=sunPatch;
     const centeredObject=centerUntil>time&&model.targets.get(centered);
+    clearTimeout(centerTimer);centerTimer=0;
     if(centeredObject){
       const focus=centeredObject.root.localToWorld(point.copy(centeredObject.point));
       const strength=motion.matches?1:Math.max(0,Math.min(1,(centerUntil-time)/740));
       aim.lerp(focus,strength);
+      if(motion.matches && !document.hidden)
+        centerTimer=setTimeout(()=>{centerTimer=0;redraw();},Math.ceil(centerUntil-time)+16);
     }
     if(!software&&(detailMoved||sunChanged))engine.shadowMap.needsUpdate=true;
     if(camera.zoom!==posture.zoom){camera.zoom=posture.zoom;camera.updateProjectionMatrix();}
@@ -973,7 +982,7 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
     desk.light(enabled);
     canvas.toggleAttribute('data-pixel-sampling',software||enabled||canvasGrid);
     if(!software)invalidateShaders();
-    clearTimeout(ambientTimer);ambientTimer=0;
+    clearTimeout(ambientTimer);ambientTimer=0;ambientAt=0;
     clearTimeout(clockTimer);clockTimer=0;
     clearTimeout(settleTimer);settleTimer=0;
     clearTimeout(hoverTimer);hovered=hoverWaiting=hoveredPart=focused='';life.aimPart('');delete stage.dataset.lifted;
