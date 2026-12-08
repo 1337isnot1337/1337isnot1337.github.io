@@ -471,7 +471,7 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
   let boundedModel=null,hovered='',hoveredPart='',focused='',hoverWaiting='',hoverTimer=0;
   const previews=new Map();
   const hoverable=new Set([
-    'plane','file','proof','archive','scope','book','letters','drawer','lamp','plant',
+    'plane','file','proof','archive','scope','book','letters','tape','drawer','lamp','plant',
     'pencil','rose-pencil','cup','blotter','pinboard','robot-photo','epoch',
   ]);
   const peek=id=>previews.get(id)||0;
@@ -827,8 +827,8 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
     gesture(name,dx,dy,time,start){
       // Covers and handles have a vertical grip. A sideways drag can pass
       // across them just like a drag that starts on the desk surface.
-      if(start==='horizontal' && ['handle','scope','proof-volume','archive-volume','file','file-cover','book'].includes(name))return false;
-      if(start==='down' && ['scope','proof-volume','archive-volume','file','file-cover'].includes(name))return false;
+      if(start==='horizontal' && ['handle','scope','proof-volume','archive-volume','file','file-cover','book','tape','reel-0','reel-1'].includes(name))return false;
+      if(start==='down' && (['scope','proof-volume','archive-volume','file','file-cover'].includes(name) || (['tape','reel-0','reel-1'].includes(name) && !life.tapeStanding())))return false;
       if(name==='handle'){
         travel.drag(dy,time);redraw();return true;
       }

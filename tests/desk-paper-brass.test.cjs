@@ -30,10 +30,11 @@ function makeHarness(T, reducedMatches = false) {
     'folder-page-0','folder-page-1','folder-page-2','folder-page-3',
     'cup-pencil-0','cup-pencil-1','cup-pencil-2','cup-pencil-3',
     'proof-volume','archive-volume',
+    'tape-back','stage-lights','tape-light-edge','reel-0','reel-1','eaten-tape','tape-pencil',
   ];
   for (const name of detailNames) details.set(name, makeNode(T));
   const targets = new Map();
-  for (const id of ['keepsake','plant','pencil','rose-pencil','file','book','plane','letters']) {
+  for (const id of ['keepsake','plant','pencil','rose-pencil','file','book','plane','letters','tape']) {
     targets.set(id, { root: makeNode(T) });
   }
   const cover = makeNode(T);

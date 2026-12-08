@@ -703,7 +703,7 @@ async function enterDeskRoom(page) {
   for(const [width,height] of [[1280,960],[390,844],[844,390]]){
     await cold.setViewportSize({width,height});
     assert.deepEqual(await cold.locator('.desk-objects a:visible').evaluateAll(links=>links.map(link=>link.dataset.object)),
-      ['plane','proof','archive','scope','file','epoch','book','letters']);
+      ['plane','proof','archive','scope','file','epoch','book','tape','letters']);
     const files=cold.locator('.object-file');
     await files.click();
     await cold.locator('#catalogue:visible').waitFor();

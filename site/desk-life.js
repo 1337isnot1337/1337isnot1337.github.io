@@ -32,9 +32,10 @@ export function deskLife(stage, getModel, redraw, reduced) {
   let ribbonAngle=0,ribbonVel=0,ribbonSlack=0,coverAngle=0,coverVel=0,aimedPart='',sheetHeld=false,sheetX=0,sheetZ=0,sheetHeight=0;
   let letterLift=0,letterLiftVel=0,sealHold=0,waxTug=0,waxHovered=false;
   const started=performance.now();
-  let recording=null,chewed=false,folded=false,unclipped=false,split=false,ribbonShift=0;
-  let envelopeLift=0;
-  let serviceOpened=false,deskLeafFile=null,drawnFile='',stowedScrew=false,lookedAtScrew=false;
+  let recording=null,chewed=false,tape=0,folded=false,unclipped=false,split=false,ribbonShift=0;
+  let reelPreviewAngle=0;
+  let envelopeLift=0,tapePencilSeated=false,tapePencilPull=0;
+  let serviceOpened=false,deskLeafFile=null,drawnFile='',tapeUp=0,stowedScrew=false,lookedAtScrew=false;
 
   const reversedBooks=new Set();
   let peekFolder=0,folderHeld=false,clipCompression=0,clipVel=0,clipHeld=false;
@@ -89,6 +90,7 @@ export function deskLife(stage, getModel, redraw, reduced) {
   document.addEventListener('desk-clip',event=>{
     const {id,on}=event.detail;if(id)paperclips.set(id,on);redraw();
   });
+  document.addEventListener('desk-tape',event=>{tape=clamp(tape+event.detail,-8,19);redraw();});
   drawing.querySelector('.drawer-post').addEventListener('beforetoggle',event=>{
     postcardHeld=event.newState==='open';
     redraw();
@@ -228,6 +230,9 @@ export function deskLife(stage, getModel, redraw, reduced) {
     'rose-pencil'(dx,dy,time){pencils.drag('rose-pencil',dx,dy,time);},
     'flat-sketch'(dx,dy){carrySheet(dx,dy);},
     'folded-sketch'(dx,dy){carrySheet(dx,dy);},
+    tape(dx,dy){tapeUp=clamp(tapeUp-dy*9,0,1.54);},
+    'reel-0'(dx,dy){gestures.tape(dx,dy);},
+    'reel-1'(dx,dy){gestures.tape(dx,dy);},
     'pad-corner'(){guide=true;},
     'file-cover'(dx,dy){liftFolder(dy);},
     file(dx,dy){liftFolder(dy);},
@@ -237,6 +242,20 @@ export function deskLife(stage, getModel, redraw, reduced) {
     envelopeLift=clamp(envelopeLift-dy*7+Math.abs(dx)*1.8,0,1);
     if(envelopeLift>.15)split=true;
   }
+  function windTape(part,dx,dy){
+    if(part!=='tape-pencil'&&!part.startsWith('reel-'))return false;
+    if(part==='tape-pencil'&&!tapePencilSeated){
+      tapePencilPull=clamp(tapePencilPull+(Math.abs(dx)+Math.abs(dy))*.91,0,1);
+      if(tapePencilPull>.51)tapePencilSeated=true;
+      return true;
+    }
+    if(tapePencilSeated || part.startsWith('reel-')){
+      document.dispatchEvent(new CustomEvent('desk-tape',{detail:(dx-dy)*.86}));
+      return true;
+    }
+    return false;
+  }
+  function tapeStanding(){return tapeUp>0;}
   function moveClip(dx,dy){
     clipHeld=true;clipVel=0;
     clipCompression=clamp(clipCompression+Math.abs(dx)*7+Math.abs(dy)*7,0,1);
@@ -434,6 +453,9 @@ export function deskLife(stage, getModel, redraw, reduced) {
     if(event==='tap' && ['research-question','research-erratum','proof-card'].includes(name)){
       document.dispatchEvent(new CustomEvent('desk-book-slip',{detail:name}));
     }
+    if(id==='tape'&&event==='pose'&&Math.sin(delta.pitch)*Math.cos(delta.yaw)<-.50){
+      document.dispatchEvent(new Event('desk-cassette-side-b'));
+    }
   }
   function updateInspection(copy) {
     copy?.traverse(node=>{
@@ -442,12 +464,13 @@ export function deskLife(stage, getModel, redraw, reduced) {
       if(!original)return;
       node.visible=original.visible;
       node.position.copy(original.position);node.quaternion.copy(original.quaternion);
+      node.scale.copy(original.scale);
     });
   }
   function update(time,dt,drawerAmount,lampOn,inHand,{yaw,below,rear},flap,previews,bookAngle=0,activePart='',simple=false) {
     const model=getModel(),motion=!reduced.matches,animate=motion&&!simple;
     const peek=id=>previews.get(id)||0;
-    const planePreview=peek('plane');
+    const planePreview=peek('plane'),tapePreview=peek('tape');
     const drift=motion?Math.sin((time-started)/90000)*.32:0;
     if(wrote&&currentSketch&&model.sketchTexture.image!==currentSketch && !part('scratch').userData.drawn){
       part('scratch').userData.drawn=true;onSketch({detail:currentSketch});
@@ -801,6 +824,29 @@ export function deskLife(stage, getModel, redraw, reduced) {
       slip.rotation.z=base.rotation-t*.23;
     }
     for(const id of ['proof','archive'])part(id+'-volume').rotation.y=(id==='proof'?.14:-.12)+(reversedBooks.has(id)?Math.PI:0);
+    const tapeRoot=object('tape');
+    const cassetteTilt=tapeUp+tapePreview*.17;
+    tapeRoot.rotation.x=-cassetteTilt;
+    move('tape',0,Math.sin(cassetteTilt)*.32*tapeRoot.scale.y,0);
+    part('tape-back').visible=tapeUp>.02||inHand==='tape';
+    const stageLit=lampOn&&tapeUp>1.02&&lampAngle<-.22;
+    part('stage-lights').visible=stageLit;
+    part('tape-light-edge').visible=stageLit;
+    const spinTape=motion&&!tapeRoot.userData.quiet;
+    if(spinTape)reelPreviewAngle+=dt*10*tapePreview;
+    const reelTurn=tape+reelPreviewAngle+(spinTape?0:tapePreview*.63);
+    part('reel-0').rotation.y=reelTurn*1.2;part('reel-1').rotation.y=reelTurn*.82;
+    const chewedTape=part('eaten-tape');
+    const slack=clamp((-tape-3)/4,0,1);
+    chewedTape.visible=slack>0;
+    chewedTape.scale.set(1,1,.25+slack*.75);
+    const handle=part('tape-pencil');
+    handle.visible=inHand==='tape'&&borrowedIndex>=0;
+    if(handle.visible){
+      const intro=tapePencilSeated?1:tapePencilPull;
+      handle.position.set(lerp(.43,.215,intro),lerp(.14,.135,intro),lerp(.08,-.018,intro));
+      handle.rotation.set(0,tapePencilSeated?tape*.82:0,lerp(-.64,-.04,intro));
+    }else if(borrowedIndex<0){tapePencilSeated=false;tapePencilPull=0;}
     for(const [id,on] of paperclips)part('pin-clip-'+id).visible=on;
     for(const [id,angle] of prints)object(id).rotation.z=angle;
     for(const [id,[x,y]] of printOffsets){
@@ -818,8 +864,8 @@ export function deskLife(stage, getModel, redraw, reduced) {
     }
     const warm=warmAt ? clamp((time-warmAt)/750,0,1):1;
     return { drift, warm, settled: Boolean(letterSettled||coverSettled||ribbonSettled||clipSettled||sheetsSettled), active: Boolean(
-      (motion&&planePreview)||scanning||Math.abs(planeSpeed)>.025||propTravel>0||(!planeGrab&&lift>.005)||(!planeGrab&&Math.abs(aimOffset)>.01)||Math.hypot(marbleSpeed,marbleDepthSpeed)>.022||(motion&&swing<1)||linerLift!==linerGoal||
+      (motion&&planePreview)||(spinTape&&tapePreview)||scanning||Math.abs(planeSpeed)>.025||propTravel>0||(!planeGrab&&lift>.005)||(!planeGrab&&Math.abs(aimOffset)>.01)||Math.hypot(marbleSpeed,marbleDepthSpeed)>.022||(motion&&swing<1)||linerLift!==linerGoal||
       afterglow>0||pencilMoving||bookMoving||letterMoving||clipMoving||sheetsMoving||guideLift!==foldGoal||(!folderHeld&&peekFolder>0)||(inHand==='plant'&&time-plantOpen<15600)||(inHand==='plant'&&dewTilt>0&&dew<1)||freeDrop.visible||ripple.visible||hop>0||leafBends.size||falling<1||cableMoving||resolution<1||stickerLift!==sticker||flying||(lampOn&&warm<1)), wakeAt:lampOn&&!moth.visible ? mothIdle+14000 : 0};
   }
-  return {tap,gestures,movePrint,stow,drawerChange,drawerMomentum,pullComplaint,lampChange,brushLeaf,cupAction,aimPart,touchPart,pointerMoved,startleMoth,inspect,folderPose,pullSlip,releaseProps,updateInspection,update};
+  return {tap,gestures,movePrint,stow,drawerChange,drawerMomentum,pullComplaint,lampChange,brushLeaf,cupAction,aimPart,touchPart,pointerMoved,startleMoth,inspect,folderPose,pullSlip,windTape,tapeStanding,releaseProps,updateInspection,update};
 }
