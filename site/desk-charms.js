@@ -5,6 +5,7 @@
 // A detail module exports default function(desk){...}. It builds what it needs and may return any of:
 //   parts            names of its own groups (userData.detail) that lift under the pointer like a prop
 //   frame(time,dt)   called on every drawn frame; return true while still moving, to ask for the next
+//                    (or 'unshadowed' if nothing that casts a shadow is moving: the next frame skips the shadow pass)
 //   hover(id,amount) called on drawn frames while a prop or one of its parts is lifting; amount eases 0..1
 //   tap(part)        a tap on a mesh whose group has userData.detail===part; return true if it was used
 //   drag(part,dx,dy,time) the same for a drag, in fractions of the stage; return true if it was used
@@ -34,7 +35,7 @@ const details=[
   ()=>import('./charm-striking-clocks.js?v=1'),
   ()=>import('./charm-rover-2022.js?v=1'),
   ()=>import('./charm-breeze.js?v=1'),
-  ()=>import('./charm-flyover.js?v=1'),
+  ()=>import('./charm-flyover.js?v=2'),
   ()=>import('./charm-muon-and-mains.js?v=1'),
 ];
 
@@ -109,7 +110,17 @@ export function deskCharms(host){
       host.redraw();
     },
     lifts:part=>Boolean(part)&&live.some(charm=>charm.parts?.includes(part)),
-    frame:(time,dt)=>ask('frame',time,dt),
+    // A detail may answer 'unshadowed' while only a light, a screen or a few degrees are changing. The desk keeps
+    // drawing and leaves the shadow map, the dear part of a frame, as it is.
+    frame(time,dt){
+      let moving=false,casting=false;
+      for(const charm of live){
+        if(!charm.frame)continue;
+        try{const answer=charm.frame(time,dt);if(answer){moving=true;casting ||= answer!=='unshadowed';}}
+        catch(error){putAway(charm,error);}
+      }
+      return casting||(moving&&'unshadowed');
+    },
     hover:(id,amount)=>ask('hover',id,amount),
     tap:part=>ask('tap',part),
     drag:(part,dx,dy,time)=>ask('drag',part,dx,dy,time),

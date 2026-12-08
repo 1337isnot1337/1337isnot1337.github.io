@@ -162,7 +162,7 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
     if(charms){charms.wake();return;}
     if(charmsAsked)return;
     charmsAsked=true;
-    import('./desk-charms.js?v=2').then(module=>{
+    import('./desk-charms.js?v=3').then(module=>{
       charms=module.deskCharms({
         T,scene,camera,stage,redraw,
         model:()=>model,
@@ -687,7 +687,7 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
     }
     if(!software&&events.settled)engine.shadowMap.needsUpdate=true;
     const charmsMoving=charms?charms.frame(time,dt):false;
-    detailMoved ||= charmsMoving;
+    detailMoved ||= charmsMoving===true;
     for(const [id,value] of previews){
       model.poseHover(id,value);
       charms?.hover(id,value);
