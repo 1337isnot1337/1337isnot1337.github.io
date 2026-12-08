@@ -164,6 +164,7 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
     },()=>{});
   }
   const dialogs=document.getElementsByTagName('dialog');
+  let paperFrame=false;
   function paperDialogOpen(){
     for(const dialog of dialogs)if(dialog.open && !dialog.classList.contains('object-view'))return true;
     return false;
@@ -178,6 +179,7 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
   let stirred=0;
   function redraw() {
     dirty=true;stirred=performance.now();
+    if(!paperDialogOpen())paperFrame=true;
     if (visible && !contextLost && !document.hidden && !frame) frame=requestAnimationFrame(renderFrame);
   }
   function renderFrame(time) {
@@ -506,8 +508,9 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
   function paint(time) {
     frame=0;
     if(!visible||contextLost||document.hidden||!dirty||shaderJob)return;
-    // A paper dialog keeps the last canvas frame as its backdrop.
-    if(paperDialogOpen())return;
+    const paperOpen=paperDialogOpen(),freezePaper=(performanceMode||software)&&paperOpen;
+    // Keep the desk live behind translucent paper dialogs in normal mode; freeze after one transition frame otherwise.
+    if(freezePaper && !paperFrame)return;
     if(opened && !stage.classList.contains('is-rendered'))return;
     if(!layout() || (!performanceMode && !software && !desk.atlasReady))return;
     dirty=false;
@@ -545,7 +548,7 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
       lastClockSecond=second;
     }
     if(model.roomClocks.has(held))scheduleClock();
-    const reading=held||opened;
+    const reading=held||opened||paperOpen;
     const preview=reading?'':hovered;
     if(reading)view.look(0,0);
     let previewMoved=false,previewMoving=false;
@@ -597,9 +600,9 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
       return;
     }
     // A sun patch and the resting moth can advance without an idle render loop.
-    if(!performanceMode&&!ambientTimer&&!document.hidden&&!opened){
+    if(!performanceMode&&!ambientTimer&&!document.hidden&&!opened&&!paperOpen){
       const delay=Math.min(events.wakeAt ? Math.max(90,events.wakeAt-time) : Infinity,motion.matches?Infinity:9000);
-      if(Number.isFinite(delay))ambientTimer=setTimeout(()=>{ambientTimer=0;redraw();},delay);
+      if(Number.isFinite(delay))ambientTimer=setTimeout(()=>{ambientTimer=0;if(!opened&&!paperDialogOpen())redraw();},delay);
     }
     const phone=narrow;
     camera.position.set(phone?.22:.70, (phone?4.19:4.06)+drawerAmount*.12, (phone?6.13:6.72)+drawerAmount*1.52);
@@ -666,7 +669,8 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
     if(resolutionDirty){setResolution();resolutionDirty=false;}
     trackMotion(time,Boolean(posture.move||drawerMotion.moving||stage.classList.contains('looking-around')));
     renderRoom();projectTargets();
-    if(!performanceMode&&!opened){
+    paperFrame=false;
+    if(!performanceMode && !(software && (opened || paperOpen))){
       for(const id of model.roomClocks.keys()){
         if(!links.get(id).hidden){scheduleClock();break;}
       }
@@ -689,7 +693,7 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
     if(cameraMoving)refreshHover(time);
     else if(wasCameraMoving)refreshHover(time,true);
     wasCameraMoving=cameraMoving;
-    if((events.active && !document.hidden) || (centeredObject && !motion.matches) || posture.move || gazeMoving || drawerMotion.moving||fileAngle!==folderGoal||bookAngle!==notebookGoal||previewMoving||roomMotion.moving||nightTravel!==nightGoal||charmsMoving){animating=true;redraw();}
+    if(!freezePaper && ((events.active && !document.hidden) || (centeredObject && !motion.matches) || posture.move || gazeMoving || drawerMotion.moving||fileAngle!==folderGoal||bookAngle!==notebookGoal||previewMoving||roomMotion.moving||nightTravel!==nightGoal||charmsMoving)){animating=true;redraw();}
   }
   function faceObject(id){
     if(!model?.targets.has(id))return;
@@ -925,7 +929,7 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
   desk.lit=redraw;
   redraw();
   return enabled=>{
-    performanceMode=enabled;
+    performanceMode=enabled;paperFrame=true;
     desk.light(enabled);
     if(!software)invalidateShaders();
     clearTimeout(ambientTimer);ambientTimer=0;
