@@ -10,7 +10,7 @@
   const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
   const reader = studio.querySelector(".desk-reading");
   const stage = overview.querySelector(".desktop-picture");
-  const sceneCanvas = stage.querySelector("canvas");
+  let sceneCanvas = stage.querySelector("canvas");
   const deskProgress = stage.querySelector(".desk-load-progress");
   const loadStatus = stage.querySelector(".desk-load-status");
   const loadLabel = stage.querySelector("#desk-load-label");
@@ -188,6 +188,13 @@
       const info=context?.getExtension('WEBGL_debug_renderer_info');
       const renderer=context?.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : context.RENDERER);
       software=/swiftshader|llvmpipe|softpipe|software rasterizer|microsoft basic render driver/i.test(renderer||'');
+      if(software && context.getContextAttributes?.().antialias){
+        // Some software renderers accept the antialiased request, and a canvas keeps its first context. They get a fresh canvas without it.
+        const plain=sceneCanvas.cloneNode(false);
+        context.getExtension('WEBGL_lose_context')?.loseContext?.();
+        sceneCanvas.replaceWith(plain);sceneCanvas=plain;
+        context=sceneCanvas.getContext('webgl2',{...options,antialias:false});
+      }
     }catch{}
     if(!context){showGraphicsFallback();return;}
     if(software)syncTab();
