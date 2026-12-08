@@ -248,12 +248,103 @@ function meterDial(copy,parts) {
     }};
 }
 
+function starship(copy,parts) {
+  const ship=parts.get('starship-upper'), headroom=copy.userData.inspectionHeadroom||.16;
+  const home=ship.position.y;
+  const ringGlow=parts.get('starship-ring-glow'), [ringFire,ringDome]=ringGlow.children;
+  const plume=parts.get('starship-plume'), [sheath,core,throat]=plume.children;
+  const aftL=parts.get('starship-aft-l'), aftR=parts.get('starship-aft-r');
+  const fwdL=parts.get('starship-fwd-l'), fwdR=parts.get('starship-fwd-r');
+  const fins=[0,1,2,3].map(i=>parts.get('starship-fin-'+i));
+  const finSigns=[1,1,-1,-1];
+  const clamp=(v,lo,hi)=>Math.min(hi,Math.max(lo,v));
+  const smooth=(a,b,x)=>{const u=clamp((x-a)/(b-a),0,1);return u*u*(3-2*u);};
+  const outBack=u=>{const t=u-1;return 1+2.2*t*t*t+1.2*t*t;};
+  let mode='idle', started=0, lift=0, manual=0, quietOpen=false;
+  ringGlow.visible=false;plume.visible=false;
+  return {primary:'starship-upper',label:'hot-stage Starship from Super Heavy',
+    activate(part,quiet){
+      if(part!=='starship-upper'&&part!=='starship-ring')return false;
+      if(quiet){
+        quietOpen=mode==='manual'?manual<.5:!quietOpen;
+        mode='quiet';manual=quietOpen?1:0;
+        return true;
+      }
+      if(mode==='manual'&&manual>.08){manual=0;return true;}
+      mode='stage';started=performance.now();manual=0;
+      return true;
+    },
+    drag(part,x,y){
+      if(part!=='starship-upper')return false;
+      if(mode!=='manual')manual=lift;
+      mode='manual';
+      manual=clamp(manual+(x-y)*1.6,0,1);
+      return true;
+    },
+    paint(time,dt,pose,quiet){
+      let curLift=0, flap=0, fin=0, ringI=0, plumeI=0, shimmer=1, active=false;
+      if(quiet){
+        if(mode==='manual'){
+          lift=manual;curLift=lift;
+          flap=smooth(.45,.95,curLift);
+          fin=smooth(.20,.85,curLift);
+          ringI=smooth(.04,.18,curLift)*(1-smooth(.42,.68,curLift))*.82;
+        }else{
+          curLift=flap=fin=quietOpen?1:0;lift=curLift;
+          ringI=quietOpen?.78:0;
+        }
+      }else if(mode==='stage'){
+        const t=Math.max(0,(time-started)/1000);
+        if(t>=4.0){mode='idle';lift=0;}
+        else{
+          curLift=t<2.95?smooth(.12,1.35,t):1-smooth(2.95,3.96,t);
+          lift=curLift;
+          const foldIn=clamp((t-1.12)/.66,0,1);
+          flap=t<2.82?(foldIn>0?outBack(foldIn):0):1-smooth(2.82,3.44,t);
+          fin=t<2.85?smooth(.55,1.35,t):1-smooth(2.85,3.50,t);
+          ringI=smooth(0,.20,t)*(1-smooth(.78,1.50,t));
+          plumeI=smooth(.14,.30,t)*(1-smooth(.92,1.32,t));
+          shimmer=.94+.06*Math.sin(t*58);
+          active=true;
+        }
+      }else if(mode==='manual'){
+        const diff=manual-lift;
+        lift=Math.abs(diff)<.004?manual:lift+diff*(1-Math.exp(-dt*15));
+        curLift=lift;
+        flap=smooth(.45,.95,curLift);
+        fin=smooth(.20,.85,curLift);
+        const band=smooth(.04,.18,curLift)*(1-smooth(.42,.68,curLift));
+        ringI=band*.88;plumeI=band*.82;
+        active=lift!==manual;
+      }
+      ship.position.y=home+curLift*headroom;
+      ship.rotation.x=-.17*clamp(flap,0,1.1);
+      const fold=flap*1.04;
+      aftL.rotation.y=-fold;aftR.rotation.y=fold;
+      fwdL.rotation.y=-fold;fwdR.rotation.y=fold;
+      for(let i=0;i<4;i++)fins[i].rotation.z=finSigns[i]*fin*.44;
+      ringGlow.visible=ringI>.01;
+      if(ringGlow.visible){
+        ringFire.material.opacity=ringI*.95*shimmer;
+        ringDome.material.opacity=ringI*ringI*.90;
+      }
+      const gap=curLift*headroom;
+      plume.visible=plumeI>.01&&gap>.006;
+      if(plume.visible){
+        plume.scale.set(.90+.10*shimmer,clamp(gap/.060,.16,1.10)*shimmer,.90+.10*shimmer);
+        sheath.material.opacity=plumeI*.76;
+        core.material.opacity=plumeI*.96;
+        throat.material.opacity=plumeI*.92;
+      }
+      return active;
+    }};
+}
+
 export function shelfGems(copy,parts) {
   const hands=clockHands(copy);
   if(hands)return clock(hands);
   const kind=copy.userData.shelfKind;
-  if(kind==='starship')return movingControl(parts,'starship-upper','separate Starship from Super Heavy',
-    {axis:'y',property:'position',distance:copy.userData.inspectionHeadroom,drag:true});
+  if(kind==='starship')return starship(copy,parts);
   if(kind==='keys')return piano(parts);
   if(kind==='record')return rotation(parts,'record-disc','spin the record',[['record-disc','z',-3.49]],()=>{
     for(const [i,note] of [392,440,523.25,493.88,392].entries())tone(note,{at:i*.22,duration:.32,volume:.058});

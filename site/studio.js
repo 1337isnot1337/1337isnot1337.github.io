@@ -153,10 +153,10 @@
       '/vendor/three/three.core.min.js','/vendor/three/three.module.min.js','/desk-stage.js?v=2',
       '/desk-lighting.js?v=2','/desk-surfaces.js?v=1','/furniture.js?v=83','/desk-model.js?v=61',
       '/desk-botany.js?v=1','/desk-lamp.js?v=1','/desk-scope.js?v=1','/model-plane.js?v=2','/desk-batch.js?v=2',
-      '/desk-room.js?v=32','/room-objects.js?v=13','/room-print.js?v=2','/room-furnishings.js?v=4',
+      '/desk-room.js?v=32','/room-objects.js?v=14','/room-print.js?v=2','/room-furnishings.js?v=4',
       '/room-shell.js?v=18','/room-window-view.js?v=8','/room-posters.js?v=3','/shelf-clock.js?v=1',
       '/desk-finishes.js?v=1','/desk-poster-batch.js?v=3','/desk-box.js?v=2','/vendor/three/RoundedBoxGeometry.js',
-      '/desk-inspect.js?v=23','/desk-arrows.js?v=1','/shelf-inspection.js?v=3','/shelf-gems.js?v=2',
+      '/desk-inspect.js?v=23','/desk-arrows.js?v=1','/shelf-inspection.js?v=4','/shelf-gems.js?v=3',
       '/desk-pointer.js?v=28','/desk-life.js?v=20','/desk-pencils.js?v=1','/desk-view.js?v=14','/desk-drawer.js?v=1',
       '/room-actions.js?v=3']){
       const preload=document.createElement('link');
