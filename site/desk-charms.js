@@ -33,6 +33,7 @@ const details=[
   ()=>import('./charm-moth.js?v=1'),
   ()=>import('./charm-rover-2022.js?v=1'),
   ()=>import('./charm-breeze.js?v=1'),
+  ()=>import('./charm-flyover.js?v=1'),
 ];
 
 export function deskCharms(host){

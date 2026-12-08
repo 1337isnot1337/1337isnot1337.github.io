@@ -253,9 +253,53 @@ function startAirVoice(ctx,dest,noise,t){
   };
 }
 
+function startFlyoverVoice(ctx,dest,noise,t){
+  const fundamental=ctx.createOscillator(),sub=ctx.createOscillator(),harm=ctx.createOscillator();
+  fundamental.type='sawtooth';fundamental.frequency.value=196;
+  sub.type='triangle';sub.frequency.value=98;
+  harm.type='sine';harm.frequency.value=294;
+  const fundGain=ctx.createGain();fundGain.gain.value=0.38;
+  const subGain=ctx.createGain();subGain.gain.value=0.46;
+  const harmGain=ctx.createGain();harmGain.gain.value=0.14;
+  const air=ctx.createBufferSource();air.buffer=noise;air.loop=true;
+  const airFilt=ctx.createBiquadFilter();airFilt.type='bandpass';airFilt.frequency.value=420;airFilt.Q.value=1.5;
+  const airGain=ctx.createGain();airGain.gain.value=0.12;
+  const roomLp=ctx.createBiquadFilter();roomLp.type='lowpass';roomLp.frequency.value=410;roomLp.Q.value=0.65;
+  const out=ctx.createGain();out.gain.value=0.0001;out.gain.setValueAtTime(0.0001,t);
+  const panner=ctx.createStereoPanner?ctx.createStereoPanner():null;
+  fundamental.connect(fundGain).connect(roomLp);
+  sub.connect(subGain).connect(roomLp);
+  harm.connect(harmGain).connect(roomLp);
+  air.connect(airFilt).connect(airGain).connect(roomLp);
+  roomLp.connect(out);
+  if(panner)out.connect(panner).connect(dest);else out.connect(dest);
+  fundamental.start(t);sub.start(t);harm.start(t);air.start(t,0.45);
+  return {
+    update({freq=196,amp=0,pan=0,windowOpen=false,drapes=0},now){
+      const at=Math.max(now,t+0.001),f=clamp(freq,60,800);
+      const drapeDamp=1-clamp(drapes,0,1)*0.45;
+      const cutoff=(windowOpen?920:410)*drapeDamp;
+      const presence=windowOpen?0.24:0.15;
+      fundamental.frequency.setTargetAtTime(f,at,0.04);
+      sub.frequency.setTargetAtTime(f*0.5,at,0.04);
+      harm.frequency.setTargetAtTime(f*1.5,at,0.04);
+      airFilt.frequency.setTargetAtTime(clamp(f*2.1,160,1400),at,0.05);
+      roomLp.frequency.setTargetAtTime(cutoff,at,0.06);
+      out.gain.setTargetAtTime(Math.max(0.0001,clamp(amp,0,1)*presence*drapeDamp),at,0.05);
+      if(panner)panner.pan.setTargetAtTime(clamp(pan,-0.7,0.7),at,0.05);
+    },
+    stop(now){
+      out.gain.setTargetAtTime(0.0001,now,0.03);
+      for(const node of [fundamental,sub,harm,air])try{node.stop(now+0.14);}catch{}
+      if(typeof OfflineAudioContext==='undefined'||!(ctx instanceof OfflineAudioContext))
+        setTimeout(()=>{for(const node of [fundamental,sub,harm,fundGain,subGain,harmGain,air,airFilt,airGain,roomLp,out,panner])try{node?.disconnect();}catch{}},180);
+    }
+  };
+}
+
 export function createDeskSound(stage){
   let enabled=false,ducked=false,ctx=null,bus=null,master=null,noise=null;
-  let idleTimer=0,slideVoice=null,slideWatch=0,propVoice=null,propWatch=0,airVoice=null,airWatch=0;
+  let idleTimer=0,slideVoice=null,slideWatch=0,propVoice=null,propWatch=0,airVoice=null,airWatch=0,flyoverVoice=null,flyoverWatch=0;
   let lampClicks=0,lampClickTime=0,lastDrawer=0,lastDrawerVel=0,lastAim=0,lastAngle=null;
   const cooldowns=new Map();
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
@@ -274,7 +318,7 @@ export function createDeskSound(stage){
     if(ctx.state==='suspended')ctx.resume().catch(()=>{});
     clearTimeout(idleTimer);
     idleTimer=setTimeout(()=>{
-      if(!slideVoice&&!propVoice&&!airVoice&&ctx?.state==='running')ctx.suspend().catch(()=>{});
+      if(!slideVoice&&!propVoice&&!airVoice&&!flyoverVoice&&ctx?.state==='running')ctx.suspend().catch(()=>{});
     },8000);
     return ctx;
   }
@@ -303,7 +347,12 @@ export function createDeskSound(stage){
     if(!airVoice||!ctx)return;
     airVoice.stop(ctx.currentTime);airVoice=null;
   }
-  function stopContinuous(){stopSlide();stopProp(false);stopAir();}
+  function stopFlyover(){
+    clearTimeout(flyoverWatch);flyoverWatch=0;
+    if(!flyoverVoice||!ctx)return;
+    flyoverVoice.stop(ctx.currentTime);flyoverVoice=null;
+  }
+  function stopContinuous(){stopSlide();stopProp(false);stopAir();stopFlyover();}
 
   function fire(name,params,gap=0){
     if(gap && cool(name,gap))return;
@@ -343,6 +392,16 @@ export function createDeskSound(stage){
         }
       }else if(!moving)stopSlide();
       lastDrawer=amount;
+      return;
+    }
+    if(kind==='flyover'){
+      if(!a||!a.active){stopFlyover();return;}
+      const ac=ensureContext();
+      if(!ac)return;
+      flyoverVoice??=startFlyoverVoice(ac,bus,noise,ac.currentTime);
+      flyoverVoice.update(a,ac.currentTime);
+      clearTimeout(flyoverWatch);
+      flyoverWatch=setTimeout(stopFlyover,300);
       return;
     }
     if(kind==='prop'){
@@ -460,6 +519,7 @@ export async function renderOffline(name,params={}){
     'prop-air':0.55,
     'prop-zip':0.50,
     'prop-flick':0.12,
+    flyover:2.4,
     tone:0.65,
   };
   const length=Math.ceil(rate*(durations[name]||0.5));
@@ -485,6 +545,11 @@ export async function renderOffline(name,params={}){
     voice.update(2.4,-0.5,start);
     voice.update(2.4,0.5,start+0.18);
     voice.stop(start+0.36);
+  }else if(name==='flyover'){
+    const voice=startFlyoverVoice(ctx,bus,noise,start);
+    const curve=params.curve||[{t:0,freq:220,amp:0.4,pan:-0.4},{t:1,freq:196,amp:1,pan:0},{t:2,freq:172,amp:0.4,pan:0.4}];
+    for(const pt of curve)voice.update({...pt,windowOpen:Boolean(params.windowOpen)},start+pt.t);
+    voice.stop(start+(curve.at(-1)?.t??2)+0.05);
   }else if(recipes[name]){
     recipes[name](ctx,bus,noise,start,params);
   }else throw new Error('Unknown sound recipe: '+name);

@@ -77,7 +77,7 @@
   }
   function loadDeskSound(unlock){
     if(deskSound){deskSound.setEnabled(soundMode==='on',unlock);return;}
-    soundLoading??=import('./desk-sound.js?v=1').then(module=>{
+    soundLoading??=import('./desk-sound.js?v=2').then(module=>{
       deskSound=module.createDeskSound(stage);
       deskSound.setEnabled(soundMode==='on',unlock && soundMode==='on');
     },()=>{soundLoading=null;});
@@ -209,7 +209,7 @@
       '/room-shell.js?v=19','/room-window-view.js?v=9','/room-posters.js?v=3','/shelf-clock.js?v=1',
       '/desk-finishes.js?v=1','/desk-poster-batch.js?v=3','/desk-box.js?v=2','/vendor/three/RoundedBoxGeometry.js',
       '/desk-inspect.js?v=23','/desk-arrows.js?v=1','/shelf-inspection.js?v=4','/shelf-gems.js?v=3',
-      '/desk-pointer.js?v=28','/desk-life.js?v=20','/desk-fidget-physics.js?v=1','/desk-pencils.js?v=2','/desk-prints.js?v=1','/desk-view.js?v=14','/desk-drawer.js?v=1',
+      '/desk-pointer.js?v=28','/desk-life.js?v=21','/desk-fidget-physics.js?v=1','/desk-pencils.js?v=2','/desk-prints.js?v=1','/desk-view.js?v=14','/desk-drawer.js?v=1',
       '/room-actions.js?v=4']){
       const preload=document.createElement('link');
       preload.rel='modulepreload';preload.href=href;
