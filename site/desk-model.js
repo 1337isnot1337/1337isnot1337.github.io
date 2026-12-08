@@ -330,21 +330,39 @@ export async function furnish(scene, narrow, repaint, software=false, posterMode
   box(world,width-.35,.075,.89,wood,0,.044,-1.77,.01);
   // The files on the shelf have actual covers, page blocks, foil bands and printed spines.
   const bookColors=[0x754151,0x50695f,0x695268,0x4d616b];
-  function shelvedBook(parent,x,y,height,thickness,color,title,tilt=0){
-    const g=group(parent,x,y,-1.63);g.rotation.z=tilt;
+  function shelvedBook(parent,x,y,height,thickness,color,title,tilt=0,name=''){
+    const px=x-Math.sign(tilt)*(thickness/2)*(1-Math.cos(tilt));
+    const py=y+(thickness/2)*Math.abs(Math.sin(tilt));
+    const g=name?detail(name,parent,px,py,-1.63):group(parent,px,py,-1.63);
+    g.rotation.z=tilt;
+    g.userData.book={x,y,z:-1.63,height,thickness,restTilt:tilt,title};
     const binding=cloth(color);
     box(g,thickness-.035,height-.053,.55,cream,0,height/2,-.025);
     box(g,thickness,height,.075,binding,0,height/2,.241,.018);
     for(const q of [-1,1])box(g,.018,height,.61,binding,q*(thickness-.018)/2,height/2,-.030);
     for(const f of [.12,.16,.88])box(g,thickness*.80,.011,.006,brass,0,height*f,.282);
-    drawn(g,thickness*.62,.075,(c,w,h)=>{
-      const motif=(title?.length??0)%4;
+    // Combine the top foil motif and vertical title on one spine decal so each moving book stays cheap.
+    const pw=thickness*.78,ph=height*.96;
+    drawn(g,pw,ph,(c,w,h)=>{
+      const mw=thickness*.62,mh=.075,motif=(title?.length??0)%4;
+      c.save();c.translate((w-mw)/2,height*.98-height*.935-mh/2);
       c.strokeStyle='#c3a478';c.fillStyle='#d5bb85';c.lineWidth=.004;
-      c.beginPath();c.moveTo(w*.21,h*.65);
-      c.lineTo(w*.48,h*(.18+.15*motif));c.lineTo(w*.79,h*.65);c.stroke();
-      c.beginPath();c.arc(w*.5,h*.63,.010+.002*motif,0,Math.PI*2);c.fill();
-    },0,height*.935,.285);
-    if(title){const t=letter(g,title,height*.62,Math.min(.15,thickness*.68),0,height*.53,.284,{ink:'#fff0cd',bold:true});t.rotation.z=Math.PI/2;}
+      c.beginPath();c.moveTo(mw*.21,mh*.65);
+      c.lineTo(mw*.48,mh*(.18+.15*motif));c.lineTo(mw*.79,mh*.65);c.stroke();
+      c.beginPath();c.arc(mw*.5,mh*.63,.010+.002*motif,0,Math.PI*2);c.fill();
+      c.restore();
+      if(title){
+        c.save();c.resetTransform();
+        const sx=c.canvas.width/w,sy=c.canvas.height/h;
+        const bandH=Math.min(.15,thickness*.68)*sx,bandW=height*.62*sy;
+        c.translate(c.canvas.width/2,(height*.98-height*.53)*sy);
+        c.rotate(-Math.PI/2);
+        c.fillStyle='#fff0cd';c.textAlign='center';c.textBaseline='middle';
+        c.font='bold '+Math.round(bandH*.83)+'px Georgia';
+        c.fillText(title,0,bandH*.03,bandW*.96);
+        c.restore();
+      }
+    },0,height*.50,.285,false,380);
     return g;
   }
   // The two working collections face the visitor. Their companion volumes sit spine-out.
@@ -403,11 +421,11 @@ export async function furnish(scene, narrow, repaint, software=false, posterMode
   const titles=['War','Graph theory','Proofs','Sequences'];
   const companions=thinShelves ? (narrow ? 1 : 2) : (narrow ? 2 : 4);
   for(let i=0;i<companions;i++){
-    shelvedBook(proof,proofX-(narrow?.84:1.08)-i*.27,1.52,.94+i*.064,.23,bookColors[i],titles[i],i===0?-.075:0);
+    shelvedBook(world,proofX-(narrow?.84:1.08)-i*.27,1.52,.94+i*.064,.23,bookColors[i],titles[i],i===0?-.075:0,'shelf-book-'+i);
   }
   if(!narrow){
-    shelvedBook(archive,2.37,1.52,1.03,.26,bookColors[1],'Field notes');
-    if(!thinShelves)shelvedBook(archive,2.68,1.52,.96,.25,bookColors[3],'Mechanics',.045);
+    shelvedBook(world,2.37,1.52,1.03,.26,bookColors[1],'Field notes',0,'shelf-right-0');
+    if(!thinShelves)shelvedBook(world,2.68,1.52,.96,.25,bookColors[3],'Mechanics',.045,'shelf-right-1');
   }
   // The club booklet and team photograph share the far end of the shelf.
   const zine=tag(group(world,narrow?1.54:3.15,1.52,-1.49),'epoch',[0,.25,.05],.51,.53);

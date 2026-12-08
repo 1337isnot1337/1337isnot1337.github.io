@@ -21,6 +21,7 @@ const details=[
   ()=>(new Date().getMonth()+1)%12<3?import('./charm-winter-window.js?v=2'):{default(){}},
   ()=>import('./charm-words.js?v=2'),
   ()=>import('./charm-war-cards.js?v=2'),
+  ()=>import('./charm-shelf-books.js?v=1'),
   ()=>import('./charm-erdos-coins.js?v=2'),
   ()=>import('./charm-study-rook.js?v=1'),
   ()=>import('./charm-higgs-slide.js?v=2'),
@@ -56,6 +57,8 @@ export function deskCharms(host){
     redraw(){if(!mounting)host.redraw();},
     shadows(){if(mounting)pendingShadows=true;else host.shadows();},
     reduced:host.reduced,night:host.night,lampOn:host.lampOn,watching:host.watching,
+    redraw:host.redraw,shadows:host.shadows,reduced:host.reduced,night:host.night,lampOn:host.lampOn,watching:host.watching,
+    summonMoth:host.summonMoth,spinProp:host.spinProp,lampPulse:host.lampPulse,swingPrint:host.swingPrint,slipPrint:host.slipPrint,brushVine:host.brushVine,setPosters:host.setPosters,pulledVolume:host.pulledVolume,
     summonMoth:host.summonMoth,spinProp:host.spinProp,lampPulse:host.lampPulse,swingPrint:host.swingPrint,slipPrint:host.slipPrint,brushVine:host.brushVine,setPosters:host.setPosters,
     touchable(group){touched.push(group);host.touchable(group);},
     every(least,most,run){
