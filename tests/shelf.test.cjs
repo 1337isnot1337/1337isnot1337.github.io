@@ -108,7 +108,7 @@ test('desk controls preserve keyboard focus, browser zoom, and shelf arrow keys'
   const dom = new JSDOM(`
     <button id="start">Start</button>
     <div class="desk-overview"><div class="is-rendered"><canvas></canvas>
-      <button data-object="lamp">Lamp</button>
+      <button data-object="lamp">Lamp</button><a data-object="file" href="#catalogue">Files</a>
     </div></div>`, { runScripts: 'outside-only' });
   const { document, MouseEvent, WheelEvent, KeyboardEvent } = dom.window;
   let nextFrame;
@@ -139,7 +139,13 @@ test('desk controls preserve keyboard focus, browser zoom, and shelf arrow keys'
   canvas.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1, clientX: 50, clientY: 50 }));
   assert.equal(activations, 1);
   assert.equal(document.activeElement, start);
+  const file = stage.querySelector('[data-object="file"]');
+  let fileActivations = 0;
+  file.addEventListener('click', e => { e.preventDefault(); fileActivations++; });
   pickedObject = null;
+  const enterLink = new dom.window.PointerEvent('click', { bubbles: true, cancelable: true, detail: 1, pointerType: '' });
+  file.dispatchEvent(enterLink);
+  assert.equal(fileActivations, 1, 'Firefox Enter on desk links (detail:1, empty pointerType) is not swallowed');
   for(const el of [lamp,canvas]){
     el.dispatchEvent(new dom.window.PointerEvent('pointermove', { bubbles: true, pointerType: 'mouse', clientX: 90, clientY: 50 }));
     nextFrame();

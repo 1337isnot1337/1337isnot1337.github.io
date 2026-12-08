@@ -97,7 +97,7 @@ export default function (desk) {
   let cardGroup = null, cardGeo = null, faceGeo = null, faceMat = null, cardTex = null;
   function ensureCard() {
     if (cardGroup || !fileRoot || !stockMat || !faceTemplate) return cardGroup;
-    const cw = 1.12, ch = .011, cd = .72;
+    const cw = .98, ch = .011, cd = .62;
     cardGroup = new T.Group();
     cardGroup.userData.detail = 'word-card';
     cardGroup.visible = false;
@@ -271,18 +271,19 @@ export default function (desk) {
     desk.redraw();
   }
 
+  const narrow = model.pencilBounds.mat < 2.5;
   const restY = fileRoot ? (.047 - fileRoot.position.y) / fileRoot.scale.y + .0055 : .016;
   function placeCard(p, hoverLift) {
     if (!cardGroup) return;
     cardGroup.visible = p > .003;
     if (!cardGroup.visible) return;
-    // Slide along the folder's front edge (+Z), clearing the paper lip onto the leather blotter.
-    const z = .22 + p * .88;
+    // Slide along the folder's front edge (+Z), clearing both the rattleback and the cassette.
+    const z = .22 + p * .82;
     const drop = T.MathUtils.smoothstep(T.MathUtils.clamp(p, 0, 1), .48, .88);
     const y = T.MathUtils.lerp(.094, restY, drop) + hoverLift * .024;
     const tip = Math.sin(Math.PI * T.MathUtils.clamp((p - .42) / .48, 0, 1)) * .062;
-    cardGroup.position.set(.16 + p * .07, y, z);
-    cardGroup.rotation.set(tip - hoverLift * .045, p * .085, 0);
+    cardGroup.position.set(.16 + p * (narrow ? .56 : .20), y, z);
+    cardGroup.rotation.set(tip - hoverLift * .045, p * .04, 0);
   }
 
   function trigger99() {
