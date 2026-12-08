@@ -385,7 +385,7 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
       placeTarget(el,rect,focused===el);
     }
   }
-  let boundedModel=null,hovered='',hoverTimer=0;
+  let boundedModel=null,hovered='',hoverWaiting='',hoverTimer=0;
   const previews=new Map();
   const hoverable=new Set([
     'plane','file','proof','archive','scope','book','letters','drawer','lamp','plant',
@@ -630,15 +630,18 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
     hover(id){
       if(performanceMode)return;
       const next=hoverable.has(id)||id.endsWith('-print')||model?.targets.get(id)?.root.userData.roomPoster?id:'';
-      clearTimeout(hoverTimer);
+      // A hand never holds the pointer still, so the wait belongs to the prop, not to the pointer:
+      // moving about on one prop must not start it again.
+      if(next===hoverWaiting)return;
+      clearTimeout(hoverTimer);hoverWaiting=next;
       if(next===hovered)return;
-      if(hovered){hovered='';redraw();}
-      // Keep hit testing immediate. Lift a prop only when the pointer rests on it.
+      if(hovered){hovered='';delete stage.dataset.lifted;redraw();}
+      // Keep hit testing immediate. Lift a prop once the pointer has stayed on it, so a sweep across the desk lifts nothing.
       if(next)hoverTimer=setTimeout(()=>{
-        hovered=next;
+        hovered=stage.dataset.lifted=next;
         if(!previews.has(next))previews.set(next,0);
         redraw();
-      },120);
+      },80);
     },
     zoomBy(delta){view.wheel(delta);redraw();},
     stopLook(){view.look(0,0);},
@@ -826,7 +829,7 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
     if(!software)invalidateShaders();
     clearTimeout(ambientTimer);ambientTimer=0;
     clearTimeout(clockTimer);clockTimer=0;
-    clearTimeout(hoverTimer);hovered='';
+    clearTimeout(hoverTimer);hovered=hoverWaiting='';delete stage.dataset.lifted;
     if(model)for(const group of model.shelfGardens)group.visible=!enabled;
     sampling.pause();sampling.scale=1;
     resolutionDirty=true;
