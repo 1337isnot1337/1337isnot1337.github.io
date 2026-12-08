@@ -1136,7 +1136,8 @@ export async function furnish(scene, narrow, repaint, software=false, posterMode
   box(reversePlaque,1.29,.14,.028,brassDark,0,0,.014,.008);
   letter(reversePlaque,'pretty ambitious for a drawer',1.24,.12,0,0,.030,{ink:'#443239',paper:'#c3a76d'});
   hutchBack.visible=false;
-  const floorShim=detail('shim',world,-half+.38,-3.048,2.036);
+  const floorShim=tag(detail('shim',world,-half+.38,-3.013,2.036),'shim',[0,0,0],.43,.31);
+  floorShim.rotation.order='ZYX';
   floorShim.rotation.y=.08;
   box(floorShim,.43,.029,.31,cream);
   box(floorShim,.405,.006,.294,paper,0,.012,.008);
@@ -1165,6 +1166,10 @@ export async function furnish(scene, narrow, repaint, software=false, posterMode
     c.fillText('THIS PAPER IS LOAD-BEARING',W/2,H*.58,W-8);
   },0,-.016,0,false,1800);
   warning.rotation.x=Math.PI/2;
+  const shimGap=detail('shim-gap',world,-endPost,-3.01,1.94);
+  const gapHit=mesh(shimGap,new T.CylinderGeometry(.24,.24,.06,6),new T.MeshBasicMaterial({visible:false,toneMapped:false}));
+  gapHit.castShadow=gapHit.receiveShadow=false;
+  shimGap.visible=false;
   const moth=detail('moth',world,0,0,0);
   for(const sign of [-1,1]){
     const wing=detail('moth-wing-'+sign,moth,0,0,0);
@@ -1228,10 +1233,10 @@ export async function furnish(scene, narrow, repaint, software=false, posterMode
   contactShadow(scope,1.57,.78,.12); contactShadow(lamp,.78,.78,.38); contactShadow(mug,.25,.25,.12);
   const contactMap=new T.CanvasTexture(contact);contactMap.flipY=false;
   // Daylight through the window falls in world space across every surface.
-  const daylight={value:0}, coveLevel={value:1}, coveMode={value:0};
+  const daylight={value:0}, coveLevel={value:1}, coveMode={value:0}, deskTilt={value:new T.Vector2()};
   const materials=new Set();
   room.traverse(node=>{if(node.isMesh)materials.add(node.material);});
-  const lighting={shadowDepth,daylight,night,coveLevel,coveMode,contactMap,width};
+  const lighting={shadowDepth,daylight,night,coveLevel,coveMode,deskTilt,contactMap,width};
   for(const mat of materials) {
     if(!mat.isMeshBasicMaterial)lightRoomSurface(mat,lighting,mat===wood || mat===blotter);
   }
@@ -1268,7 +1273,8 @@ export async function furnish(scene, narrow, repaint, software=false, posterMode
     roomProps.set(id,item);
   }
   const batches=new Map(),source=new Set(),solidVariants=new Map(),fastMaterials=new Map();
-  const occluders=Array.from(roomProps.values(),item=>item.bounds);
+  const occluders=Array.from(roomProps.values(),item=>item.bounds),deskOccluders=[];
+  const deskInverse=new T.Matrix4().copy(world.matrixWorld).invert(),localMatrix=new T.Matrix4();
   // Carry tints in vertex colors when parts share a finish or a texture.
   function batchMaterial(mat) {
     const family=mat.userData.tintFamily;
@@ -1289,7 +1295,10 @@ export async function furnish(scene, narrow, repaint, software=false, posterMode
     let parent=m.parent;while(!rigid.has(parent))parent=parent.parent;
     if(staticRoots.has(parent) && !m.parent.userData.roomProp){
       if(!m.geometry.boundingBox)m.geometry.computeBoundingBox();
-      if(!m.material.isMeshBasicMaterial)occluders.push(m.geometry.boundingBox.clone().applyMatrix4(m.matrixWorld));
+      if(!m.material.isMeshBasicMaterial){
+        if(parent===world)deskOccluders.push(m.geometry.boundingBox.clone().applyMatrix4(localMatrix.multiplyMatrices(deskInverse,m.matrixWorld)));
+        else occluders.push(m.geometry.boundingBox.clone().applyMatrix4(m.matrixWorld));
+      }
     }
     if(software && m.material.map){
       m.material.map.anisotropy=1;
@@ -1429,5 +1438,5 @@ export async function furnish(scene, narrow, repaint, software=false, posterMode
     const atlas=posterAtlases.get(name);
     return atlas?{url:finePosterSheet(name),textures:[atlas]}:null;
   };
-  return {syncPosters,cullPosters,outdoors,windowBounds,updateSky,shelfGardens,world:room,desk:world,deskScale,targets,roomProps,roomClocks,details,occluders,drawer,drawerInterior,flap,cover,lamp,bulbGlass:fastMaterials.get(bulbGlass)||bulbGlass,scopeScreen:fastMaterials.get(scopeScreen)||scopeScreen,ceilingPlaster:fastMaterials.get(ceilingPlaster)||ceilingPlaster,tuneScope,contactMap,daylight,night,coveLevel,coveMode,coves,showPosters,posterCap,poseHover,projectLampShadow,flexCable,titleLooseFile,pencilBounds:{book:book.position.x+(narrow?.55:.71),mat:matRight-.10},sketchTexture:sketchFace.material.map,readingBulb,fineWood,finePoster,pendingWallCount:()=>pendingWalls.length-pendingIndex,stepPendingWall:()=>pendingIndex<pendingWalls.length?pendingWalls[pendingIndex++]():null};
+  return {syncPosters,cullPosters,outdoors,windowBounds,updateSky,shelfGardens,world:room,desk:world,deskScale,endPost,targets,roomProps,roomClocks,details,occluders,deskOccluders,drawer,drawerInterior,flap,cover,lamp,bulbGlass:fastMaterials.get(bulbGlass)||bulbGlass,scopeScreen:fastMaterials.get(scopeScreen)||scopeScreen,ceilingPlaster:fastMaterials.get(ceilingPlaster)||ceilingPlaster,tuneScope,contactMap,daylight,night,coveLevel,coveMode,deskTilt,coves,showPosters,posterCap,poseHover,projectLampShadow,flexCable,titleLooseFile,pencilBounds:{book:book.position.x+(narrow?.55:.71),mat:matRight-.10},sketchTexture:sketchFace.material.map,readingBulb,fineWood,finePoster,pendingWallCount:()=>pendingWalls.length-pendingIndex,stepPendingWall:()=>pendingIndex<pendingWalls.length?pendingWalls[pendingIndex++]():null};
 }

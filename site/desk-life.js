@@ -9,6 +9,7 @@ const experiment = ['sound','cards','bits','numbers'];
 // [azimuth, rest lean, length, outward rim clearance] matching cup-pencil-0..3 in desk-model.js.
 const cupPencils=[[.32,.21,.675,.054],[1.85,.16,.727,.104],[3.36,.23,.644,.034],[5.03,.18,.707,.084]];
 const leafDrift = new Vector3();
+const shimTilt = .014;
 
 export function seasonalMothDelay(date=new Date()){
   const m=date.getMonth();
@@ -23,6 +24,7 @@ export function deskLife(stage, getModel, redraw, reduced, isPerformance=()=>fal
   const home = new WeakMap();
   let drawerClaps=0,lastClose=0,drawerNote=false,complaintTravel=0,liner=false,linerLift=0;
   const marbles=createMarbles();
+  let marbleRollUntil=0;
   const glider=createGlider(-.22,1.50);
   let gliderSettledPending=false;
   const obstacleBox=new Box3(),invDesk=new Matrix4();
@@ -61,7 +63,7 @@ export function deskLife(stage, getModel, redraw, reduced, isPerformance=()=>fal
   let dewQuiver=0,plantFocused=false,reducedLeafPose=false,lastPotAngle=0;
   const lampOrigin=new Vector3(), lightAxis=new Vector3(), incident=new Vector3();
   let sproutLean=0,sproutGoal=0,sproutTime=performance.now();
-  let lampAngle=0,lampPitch=0,lampClicks=0,lampClickTime=0,lampLit=false,warmAt=0,mothDelay=seasonalMothDelay(),mothIdle=performance.now(),mothRest=false,mothScared=0;
+  let lampAngle=0,lampPitch=0,lampNod=0,lampNodVel=0,lampClicks=0,lampClickTime=0,lampLit=false,warmAt=0,mothDelay=seasonalMothDelay(),mothIdle=performance.now(),mothRest=false,mothScared=0;
   let pointerSample=null,pointerVx=0,pointerVy=0,pointerVelAt=0;
   let cupClinkAt=-Infinity,cupDir=0,cupClinkScale=1,cupWasActive=false,lastPerf=false;
   const prevPeek={pencil:0,'rose-pencil':0,cup:0},pencilDir={pencil:-1,'rose-pencil':1};
@@ -85,6 +87,7 @@ export function deskLife(stage, getModel, redraw, reduced, isPerformance=()=>fal
   let envelopeLift=0,tapePencilSeated=false,tapePencilPull=0;
   let catFlickAt=-Infinity,catCooldown=0,catNoticed=false;
   let serviceOpened=false,deskLeafFile=null,drawnFile='',tapeUp=0,stowedScrew=false,lookedAtScrew=false;
+  let shimRemoved=false,shimSlide=0,deskTilt=0,deskTiltVel=0,shimPending=false,shimPull=0,shimDragged=false;
 
   const reversedBooks=new Set();
   let peekFolder=0,folderHeld=false,clipCompression=0,clipVel=0,clipHeld=false;
@@ -370,6 +373,11 @@ export function deskLife(stage, getModel, redraw, reduced, isPerformance=()=>fal
     'reel-0'(dx,dy){gestures.tape(dx,dy);},
     'reel-1'(dx,dy){gestures.tape(dx,dy);},
     'pad-corner'(){guide=true;},
+    shim(dx,dy){
+      if(shimDragged)return;
+      shimPull+=Math.hypot(dx,dy);
+      if(shimPull>.045){shimDragged=true;toggleShim();}
+    },
     'file-cover'(dx,dy){liftFolder(dy);},
     file(dx,dy){liftFolder(dy);},
     book(dx,dy){if(Math.abs(dy)>.004)bookmark=true;}
@@ -458,6 +466,14 @@ export function deskLife(stage, getModel, redraw, reduced, isPerformance=()=>fal
   function cupAction(){
     return borrowedIndex>=0?'Return the pencil':'Borrow a pencil';
   }
+  function shimAction(){
+    return shimRemoved?'Slide it back under':'Pull it out anyway';
+  }
+  function toggleShim(){
+    shimRemoved=!shimRemoved;
+    shimPending=true;
+    redraw();
+  }
   function tap(name) {
     switch(name){
       case 'drawer-stamp':
@@ -508,6 +524,9 @@ export function deskLife(stage, getModel, redraw, reduced, isPerformance=()=>fal
       case 'pad-corner':
         if(!guide)return false;
         guide=false;break;
+      case 'shim-gap':
+        if(!shimRemoved)return false;
+        toggleShim();break;
       default: return false;
     }
     redraw();return true;
@@ -522,7 +541,7 @@ export function deskLife(stage, getModel, redraw, reduced, isPerformance=()=>fal
     afterglow=.42;
   }
   function releaseProps(cancelled){
-    planeGrab=false;folderHeld=false;clipHeld=false;
+    planeGrab=false;folderHeld=false;clipHeld=false;shimPull=0;shimDragged=false;
     prints.release(cancelled);
     pencils.release(cancelled);dropSheet(cancelled);
     if(turningTuner){turningTuner=false;tunerAngle=-.75+.5*tuner;}
@@ -641,6 +660,7 @@ export function deskLife(stage, getModel, redraw, reduced, isPerformance=()=>fal
       if(name?.startsWith('cup-pencil-')&&event==='tap')return cupPencil(Number(name.at(-1)));
       if(name==='paper-star'&&event==='tap'&&borrowedIndex>=0)return cupPencil(borrowedIndex);
     }
+    if(id==='shim'&&event==='use'){toggleShim();return true;}
     if(event==='tap' && ['research-question','research-erratum','proof-card'].includes(name)){
       document.dispatchEvent(new CustomEvent('desk-book-slip',{detail:name}));
     }
@@ -667,6 +687,66 @@ export function deskLife(stage, getModel, redraw, reduced, isPerformance=()=>fal
     const peek=id=>previews.get(id)||0;
     const planePreview=peek('plane'),tapePreview=peek('tape');
     const drift=motion?Math.sin((time-started)/90000)*.32:0;
+    if(shimPending&&!inHand){
+      shimPending=false;
+      if(animate){
+        deskTiltVel+=shimRemoved?.042:-.022;
+        lampNodVel+=shimRemoved?1.15:-.65;
+        planeSpeed=clamp(planeSpeed+(shimRemoved?1.35:-.85),-35,35);
+        aimOffset=clamp(aimOffset+(shimRemoved?-.065:.04),-1.2,1.2);
+        for(const m of activeMarbles()){
+          m.vx=clamp(m.vx+(shimRemoved?-.72:.24),-2.3,2.3);
+          if(shimRemoved)m.vz=clamp(m.vz+.08,-2.3,2.3);
+        }
+        marbleRollUntil=shimRemoved?time+2600:0;
+        pencils.jolt(shimRemoved?-1.25:.22,false,model);
+        handleSpring=Math.max(handleSpring,shimRemoved?.11:.06);handleStarted=time;
+        brushLeaf('nibbled-leaf',shimRemoved?-.18:.10,shimRemoved?.14:-.08);
+      }else{
+        shimSlide=Number(shimRemoved);
+        deskTilt=shimRemoved?shimTilt:0;deskTiltVel=0;
+        lampNod=lampNodVel=0;
+        if(shimRemoved)for(const m of activeMarbles()){m.x=MARBLE_BOUNDS.minX+m.r;m.vx=0;}
+        pencils.jolt(shimRemoved?-1:.2,true,model);
+      }
+    }
+    const shimGoal=Number(shimRemoved),tiltGoal=shimRemoved?shimTilt:0;
+    shimSlide=!animate||Math.abs(shimSlide-shimGoal)<.006?shimGoal:lerp(shimSlide,shimGoal,Math.min(1,dt*16));
+    if(!animate){
+      deskTilt=tiltGoal;deskTiltVel=0;lampNod=lampNodVel=0;
+      if(deskTilt>0)for(const m of activeMarbles())if(m.x>MARBLE_BOUNDS.minX+m.r){m.x=MARBLE_BOUNDS.minX+m.r;m.vx=0;}
+    }else{
+      if(deskTilt!==tiltGoal||deskTiltVel!==0){
+        const stiffness=shimRemoved?210:175,damping=shimRemoved?19:24,h=dt*.5;
+        for(let i=0;i<2;i++){
+          deskTiltVel+=((tiltGoal-deskTilt)*stiffness-deskTiltVel*damping)*h;
+          deskTilt+=deskTiltVel*h;
+        }
+        if(Math.abs(deskTilt-tiltGoal)<.00015&&Math.abs(deskTiltVel)<.0005){
+          deskTilt=tiltGoal;deskTiltVel=0;
+        }
+      }
+      if(lampNod!==0||lampNodVel!==0){
+        const h=dt*.5;
+        for(let i=0;i<2;i++){
+          lampNodVel+=(-lampNod*78-lampNodVel*7.2)*h;
+          lampNod+=lampNodVel*h;
+        }
+        if(Math.abs(lampNod)<.0015&&Math.abs(lampNodVel)<.004){lampNod=0;lampNodVel=0;}
+      }
+    }
+    const shim=part('shim');
+    if(shim){
+      if(!home.has(shim))home.set(shim,shim.position.clone());
+      const shimBase=home.get(shim);
+      const sx=shimBase.x+shimSlide*.56,sz=shimBase.z+shimSlide*.38;
+      const pivot=(model.endPost||4.52)*.45,sinT=Math.sin(deskTilt),cosT=Math.cos(deskTilt);
+      const sy=(shimBase.y+(pivot-sx)*sinT+3.07*(1-cosT))/cosT;
+      shim.position.set(sx,sy,sz);
+      shim.rotation.set(0,.08+shimSlide*.46,-deskTilt);
+    }
+    const shimGap=part('shim-gap');
+    if(shimGap)shimGap.visible=shimRemoved;
     if(wrote&&currentSketch&&model.sketchTexture.image!==currentSketch && !part('scratch').userData.drawn){
       part('scratch').userData.drawn=true;onSketch({detail:currentSketch});
     }
@@ -693,6 +773,9 @@ export function deskLife(stage, getModel, redraw, reduced, isPerformance=()=>fal
     linerLift=!motion||Math.abs(linerLift-linerGoal)<.008?linerGoal:lerp(linerLift,linerGoal,dt*10);
     part('liner').rotation.x=lerp(-.06,-1.31,linerLift);part('crumb-plan').visible=linerLift>.30;
     const pair=activeMarbles();
+    // For a moment after the desk drops onto its short leg the marbles run downhill; then friction and the wall keep them.
+    if(animate&&deskTilt>0&&time<marbleRollUntil)for(const m of pair)
+      if(m.x>MARBLE_BOUNDS.minX+m.r+.002)m.vx=clamp(m.vx-deskTilt*24*dt,-2.3,2.3);
     const struck=stage._sound&&animate?pair.map(m=>[m.vx,m.vz]):null;
     const {moving:marbleMoving}=stepMarbles(pair,MARBLE_BOUNDS,dt,!animate);
     if(struck){
@@ -712,9 +795,9 @@ export function deskLife(stage, getModel, redraw, reduced, isPerformance=()=>fal
     }
     const swing=clamp((time-handleStarted)/495,0,1);
     part('handle').rotation.x=motion?Math.sin(swing*Math.PI)*handleSpring*(1-swing):0;
-    const shade=part('shade');
-    part('shade-hinge').rotation.x=lampPitch*.27;
-    shade.rotation.set(-.16+lampPitch*.73,lampAngle,-.36+lampAngle*.44);
+    const shade=part('shade'),shadePitch=lampPitch+lampNod;
+    part('shade-hinge').rotation.x=shadePitch*.27;
+    shade.rotation.set(-.16+shadePitch*.73,lampAngle,-.36+lampAngle*.44);
     shade.updateWorldMatrix(true,false);
     shade.getWorldPosition(lampOrigin);
     lightAxis.set(0,-1,0).transformDirection(shade.matrixWorld);
@@ -1142,7 +1225,7 @@ export function deskLife(stage, getModel, redraw, reduced, isPerformance=()=>fal
     const pencilMoving=pencils.update(dt,!animate,model,speed=>{
       if(animate)ribbonVel=clamp(ribbonVel+clamp((speed||.4)*1.3,-1.6,1.6),-2.5,2.5);
       stage._sound?.('pencil-bump',speed);
-    },stage._sound);
+    },stage._sound,deskTilt);
     for(const id of ['pencil','rose-pencil']){
       const lift=peek(id);
       if(!lift)continue;
@@ -1306,9 +1389,10 @@ export function deskLife(stage, getModel, redraw, reduced, isPerformance=()=>fal
     const mothWake=!perf && lampOn && !moth.visible ? mothIdle+mothDelay : 0;
     const sproutWake=leaning ? time+250 : 0;
     const wakeAt=mothWake&&sproutWake ? Math.min(mothWake,sproutWake) : mothWake||sproutWake;
-    return { drift, warm, settled: Boolean(letterSettled||coverSettled||ribbonSettled||clipSettled||sheetsSettled||printMotion.settled||gliderSettled), active: Boolean(
+    return { drift, warm, tilt:deskTilt, settled: Boolean(letterSettled||coverSettled||ribbonSettled||clipSettled||sheetsSettled||printMotion.settled||gliderSettled), active: Boolean(
       (motion&&planePreview)||(spinTape&&tapePreview)||scanning||hunting||knobMoving||probeHoverMoving||touchFlash>0||Math.abs(planeSpeed)>.025||propTravel>0||(!planeGrab&&lift>.005)||(!planeGrab&&Math.abs(aimOffset)>.01)||marbleMoving||gliderMoving||(motion&&swing<1)||linerLift!==linerGoal||
+      shimPending||shimSlide!==shimGoal||deskTilt!==tiltGoal||deskTiltVel!==0||lampNod!==0||lampNodVel!==0||
       afterglow>0||pencilMoving||cupClinking||bookMoving||letterMoving||clipMoving||sheetsMoving||printMotion.active||guideLift!==foldGoal||(!folderHeld&&peekFolder>0)||(inHand==='plant'&&time-plantOpen<15600)||(inHand==='plant'&&dewTilt>0&&dew<1)||freeDrop.visible||ripple.visible||hop>0||leafBends.size||dewQuiver>.005||sproutMoving||vineMoving||falling<1||cableMoving||resolution<1||stickerLift!==sticker||flying||catMoving||(lampOn&&warm<1)), wakeAt};
   }
-  return {tap,gestures,movePrint,stow,drawerChange,drawerMomentum,pullComplaint,lampChange,brushLeaf,hoverBrush,brushVine,focusPlant,calm,cupAction,aimPart,aimPrint,swingPrint,slipPrint,touchPart,touchScope,pointerMoved,startleMoth,summonMoth,inspect,folderPose,pullSlip,windTape,tapeStanding,releaseProps,updateInspection,update};
+  return {tap,gestures,movePrint,stow,drawerChange,drawerMomentum,pullComplaint,lampChange,brushLeaf,hoverBrush,brushVine,focusPlant,calm,cupAction,shimAction,aimPart,aimPrint,swingPrint,slipPrint,touchPart,touchScope,pointerMoved,startleMoth,summonMoth,inspect,folderPose,pullSlip,windTape,tapeStanding,releaseProps,updateInspection,update};
 }
