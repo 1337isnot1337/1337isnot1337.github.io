@@ -12,7 +12,7 @@ import { batchWallPosters } from './desk-poster-batch.js?v=3';
 import { deskBox } from './desk-box.js?v=2';
 
 import { prepareDeskLighting } from './desk-lighting.js?v=2';
-import { deskScale, deskOrigin, deskWidth, lightRoomSurface, shareDeskSurface, shareDeskSurfacePrograms } from './desk-surfaces.js?v=1';
+import { deskScale, deskOrigin, deskWidth, lightRoomSurface, shareDeskSurface, shareDeskSurfacePrograms } from './desk-surfaces.js?v=2';
 
 // Let navigation and input run between the expensive stages of room construction.
 const yieldToBrowser=()=>globalThis.scheduler?.yield?.() ?? new Promise(done=>setTimeout(done,0));
@@ -1181,7 +1181,7 @@ export async function furnish(scene, narrow, repaint, software=false, posterMode
   stagePool.castShadow=false;stagePool.receiveShadow=false;
   stageLights.visible=false;
   await yieldToBrowser();
-  const {coves,walls,shelfGardens,showPosters:displayPosters,posterAtlases,readingBulb,outdoors,windowBounds,updateSky,deferredWalls}=await decorateRoom(room,{yieldToBrowser,desk:world,narrow,smallGraphics,performanceMode,thinShelves,deferFarWalls,half,group,box,bead,cylinder,wire,finish,photo,tag,detail,drawn,weave,wood,trim,floorMat,night});
+  const {coves,ceilingPlaster,walls,shelfGardens,showPosters:displayPosters,posterAtlases,readingBulb,outdoors,windowBounds,updateSky,deferredWalls}=await decorateRoom(room,{yieldToBrowser,desk:world,narrow,smallGraphics,performanceMode,thinShelves,deferFarWalls,half,group,box,bead,cylinder,wire,finish,photo,tag,detail,drawn,weave,wood,trim,floorMat,night});
   displayPosters(posterMode);
   // Small displayed pieces come forward at their existing mounting points.
   const displayPoses=new Map();
@@ -1222,10 +1222,10 @@ export async function furnish(scene, narrow, repaint, software=false, posterMode
   contactShadow(scope,1.57,.78,.12); contactShadow(lamp,.78,.78,.38); contactShadow(mug,.25,.25,.12);
   const contactMap=new T.CanvasTexture(contact);contactMap.flipY=false;
   // Daylight through the window falls in world space across every surface.
-  const daylight={value:0};
+  const daylight={value:0}, coveLevel={value:1}, coveMode={value:0};
   const materials=new Set();
   room.traverse(node=>{if(node.isMesh)materials.add(node.material);});
-  const lighting={shadowDepth,daylight,night,contactMap,width};
+  const lighting={shadowDepth,daylight,night,coveLevel,coveMode,contactMap,width};
   for(const mat of materials) {
     if(!mat.isMeshBasicMaterial)lightRoomSurface(mat,lighting,mat===wood || mat===blotter);
   }
@@ -1419,5 +1419,5 @@ export async function furnish(scene, narrow, repaint, software=false, posterMode
     const atlas=posterAtlases.get(name);
     return atlas?{url:finePosterSheet(name),textures:[atlas]}:null;
   };
-  return {syncPosters,cullPosters,outdoors,windowBounds,updateSky,shelfGardens,world:room,desk:world,deskScale,targets,roomProps,roomClocks,details,occluders,drawer,drawerInterior,flap,cover,lamp,bulbGlass:fastMaterials.get(bulbGlass)||bulbGlass,scopeScreen:fastMaterials.get(scopeScreen)||scopeScreen,tuneScope,contactMap,daylight,night,coves,showPosters,posterCap,poseHover,projectLampShadow,flexCable,titleLooseFile,pencilBounds:{book:book.position.x+(narrow?.55:.71),mat:matRight-.10},sketchTexture:sketchFace.material.map,readingBulb,fineWood,finePoster,pendingWallCount:()=>pendingWalls.length-pendingIndex,stepPendingWall:()=>pendingIndex<pendingWalls.length?pendingWalls[pendingIndex++]():null};
+  return {syncPosters,cullPosters,outdoors,windowBounds,updateSky,shelfGardens,world:room,desk:world,deskScale,targets,roomProps,roomClocks,details,occluders,drawer,drawerInterior,flap,cover,lamp,bulbGlass:fastMaterials.get(bulbGlass)||bulbGlass,scopeScreen:fastMaterials.get(scopeScreen)||scopeScreen,ceilingPlaster:fastMaterials.get(ceilingPlaster)||ceilingPlaster,tuneScope,contactMap,daylight,night,coveLevel,coveMode,coves,showPosters,posterCap,poseHover,projectLampShadow,flexCable,titleLooseFile,pencilBounds:{book:book.position.x+(narrow?.55:.71),mat:matRight-.10},sketchTexture:sketchFace.material.map,readingBulb,fineWood,finePoster,pendingWallCount:()=>pendingWalls.length-pendingIndex,stepPendingWall:()=>pendingIndex<pendingWalls.length?pendingWalls[pendingIndex++]():null};
 }

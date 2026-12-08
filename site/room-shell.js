@@ -36,7 +36,7 @@ export function buildRoomShell(world, {smallGraphics,group,box,bead,cylinder,wir
   const windowDrop=1.23;
   const opening={left:-2.97,right:2.75,bottom:3.39-windowDrop,top:6.19-windowDrop};
   const doorway={left:1.04,right:3.88,bottom:floor,top:2.84};
-  function wall(parent,span,paint,wainscot,glow,window){
+  function wall(parent,span,paint,wainscot,glow,elementGlow,window){
     const plaster=new T.MeshStandardMaterial({color:paint,map:plasterGrain,bumpMap:plasterGrain,bumpScale:.008,roughness:.97});
     const wallSection=(left,right,bottom,top)=>{
       box(parent,right-left,top-bottom,.26,plaster,(left+right)/2,(bottom+top)/2,-.13).castShadow=false;
@@ -63,19 +63,19 @@ export function buildRoomShell(world, {smallGraphics,group,box,bead,cylinder,wir
     // into the room, with its driver and wiring hidden behind the moulding.
     const channel=finish(0xb8a796,.68,.18);
     box(parent,span-.11,.049,.112,channel,0,ceiling-.112,.177,.008).castShadow=false;
-    const color=new T.Color(glow);
+    const color=new T.Color(glow), element=new T.Color(elementGlow);
     const lens=new T.MeshBasicMaterial({color:color.clone().multiplyScalar(.58),toneMapped:false});
     box(parent,span-.12,.023,.081,lens,0,ceiling-.140,.197,.005).castShadow=false;
-    coves.push({lens,color});
+    coves.push({lens,color,element});
     for(let x=-span*.5+.75;x<span*.5-.35;x+=1.54){
       if(window===doorway&&x>doorway.left&&x<doorway.right)continue;
       box(parent,.025,1.32,.018,finish(wainscot,.84),x,floor+.74,.044,.003).castShadow=false;
     }
   }
-  wall(walls.back,2*width,0xb8c0ad,0x697d70,0xffd6a6,opening);
-  wall(walls.front,2*width,0xc8b9a7,0x747b6b,0xb6b3ff,doorway);
-  wall(walls.music,length,0xb8c0ad,0x697d70,0xffb283);
-  wall(walls.science,length,0xb8c0ad,0x697d70,0xd6b8fa);
+  wall(walls.back,2*width,0xb8c0ad,0x697d70,0xffd6a6,0xf5e2ad,opening);
+  wall(walls.front,2*width,0xc8b9a7,0x747b6b,0xb6b3ff,0x78cce8,doorway);
+  wall(walls.music,length,0xb8c0ad,0x697d70,0xffb283,0x76c482);
+  wall(walls.science,length,0xb8c0ad,0x697d70,0xd6b8fa,0xf27348);
   box(world,2*width,.16,length,floorMat,0,floor-.08,middle).castShadow=false;
   const ceilingPlaster=new T.MeshStandardMaterial({
     color:0xefe2d0,map:plasterGrain,bumpMap:plasterGrain,bumpScale:.005,
@@ -86,8 +86,8 @@ export function buildRoomShell(world, {smallGraphics,group,box,bead,cylinder,wir
   const ceilingBrass=finish(0x897655,.47,.58);
   cylinder(ceilingLight,.64,.57,.089,ceilingBrass,0,-.041,0,32).castShadow=false;
   cylinder(ceilingLight,.58,.57,.048,molding,0,-.106,0,32).castShadow=false;
-  const opal=finish(0xf3e1bd,.33);
-  bead(ceilingLight,0,-.124,0,.551,.159,.551,opal).castShadow=false;
+  const opal=new T.MeshStandardMaterial({color:0xf3e1bd,roughness:.33,emissive:0xf4d293,emissiveIntensity:.28});
+  bead(detail('ceiling-opal',ceilingLight,0,-.124,0),0,0,0,.551,.159,.551,opal).castShadow=false;
   bead(ceilingLight,0,-.283,0,.042,.018,.042,ceilingBrass).castShadow=false;
 
   const rear=walls.back;
@@ -255,9 +255,13 @@ export function buildRoomShell(world, {smallGraphics,group,box,bead,cylinder,wir
   }
   box(entry,3.09,.059,.312,trim,2.46,floor+.029,.067,.013);
   const faceplate=finish(0xe2d7c4,.68), slot=finish(0x675848,.88);
-  box(entry,.231,.351,.035,faceplate,4.21,.66,.037,.026);
-  box(entry,.081,.135,.041,faceplate,4.21,.663,.064,.011).rotation.x=.19;
-  for(const y of [.531,.79])bead(entry,4.21,y,.060,.013,.013,.006,hardware);
+  const wallSwitch=tag(group(entry,4.21,.66,.037),'wall-switch',[0,0,.03],.32,.44);
+  box(wallSwitch,.231,.351,.035,faceplate,0,0,0,.026).castShadow=false;
+  box(wallSwitch,.094,.146,.004,slot,0,.003,.0185).castShadow=false;
+  const rocker=detail('wall-switch-rocker',wallSwitch,0,.003,.027);
+  box(rocker,.081,.135,.041,faceplate,0,0,0,.011).castShadow=false;
+  rocker.rotation.x=.22;
+  for(const y of [-.129,.13])bead(wallSwitch,0,y,.023,.013,.013,.006,hardware).castShadow=false;
   box(entry,.308,.215,.030,faceplate,-7.33,-2.27,.061,.026);
   for(const x of [-7.40,-7.26]){
     for(const dx of [-.025,.025])box(entry,.014,.044,.008,slot,x+dx,-2.252,.079,.003);
@@ -271,7 +275,7 @@ export function buildRoomShell(world, {smallGraphics,group,box,bead,cylinder,wir
   addRug(world,-1.81,floor,8.02,1.50,4.62,[0x647477,0x4e6063,0xb3a892],{box,drawn,finish});
   const readingBulb=furnishReadingCorner(world,floor,{group,box,bead,cylinder,wire,finish,drawn,weave,wood,trim,tag,detail});
   furnishSharedStudy(world,floor,{group,box,bead,cylinder,wire,finish,drawn,weave,wood,trim,tag,detail});
-  return {walls,coves,hinge,sash,readingBulb,outdoors,windowBounds,updateSky};
+  return {walls,coves,ceilingPlaster,hinge,sash,readingBulb,outdoors,windowBounds,updateSky};
 }
 
 // A contour print on the cloth backing of the rear display.

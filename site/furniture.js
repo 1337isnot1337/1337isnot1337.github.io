@@ -10,7 +10,7 @@ import { deskLife } from './desk-life.js?v=20';
 import { deskView } from './desk-view.js?v=14';
 import { drawerTravel } from './desk-drawer.js?v=1';
 import { setClock } from './shelf-clock.js?v=1';
-import { bindRoomActions } from './room-actions.js?v=3';
+import { bindRoomActions } from './room-actions.js?v=4';
 
 // A 60 Hz display can alternate between 16 and 33 ms frames when overloaded.
 // Measure a short window so a regular missed refresh counts and a lone stall does not.
@@ -127,6 +127,8 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
   let shaderJob=null, shadersReady=false, shaderVersion=0;
   function invalidateShaders(){shaderVersion++;shadersReady=false;}
   const dayColor=sky.color.clone(),nightColor=new T.Color(0xa9bae9);
+  const unlitLens=new T.Color(0x8c8478),coveTint=new T.Color();
+  const washDefault=[0xffb283,0xc3a9ff],washElement=[0x76c482,0xf27348];
   let nightTravel=0;
   const section=stage.closest('.desk-overview');
   const motion=matchMedia('(prefers-reduced-motion: reduce)');
@@ -588,11 +590,27 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
     sun.intensity=T.MathUtils.lerp(2.16,.12,night);
     fill.intensity=T.MathUtils.lerp(.74,.35,night);
     if(!software)scene.environmentIntensity=T.MathUtils.lerp(6.4,2.8,night);
-    for(const {lens,color} of model.coves)lens.color.copy(color).multiplyScalar(.58+night*.83);
-    for(const reflection of fallbackWash)reflection.intensity=.35+night*4.2;
     const amount=(motion.matches||software||performanceMode)?1:1-Math.exp(-dt*12);
     const target=(value,goal)=>Math.abs(value-goal)<.004?goal:T.MathUtils.lerp(value,goal,amount);
-    const roomMotion=roomActions.paint({time,dt,night,nightGoal,reduced:motion.matches,ease:target});
+    const roomMotion=roomActions.paint({time,dt,night,nightGoal,reduced:motion.matches,simple:software||performanceMode,ease:target});
+    const {coveLevel,coveMode}=roomMotion;
+    model.coveLevel.value=coveLevel;
+    model.coveMode.value=coveMode;
+    model.ceilingPlaster.emissiveIntensity=.17*coveLevel;
+    sky.intensity*=T.MathUtils.lerp(T.MathUtils.lerp(.85,.45,night),1,coveLevel);
+    fill.intensity*=T.MathUtils.lerp(T.MathUtils.lerp(.72,.35,night),1,coveLevel);
+    if(!software)scene.environmentIntensity*=T.MathUtils.lerp(T.MathUtils.lerp(.86,.48,night),1,coveLevel);
+    const litLens=T.MathUtils.lerp(.58+night*.83,.80+night*.61,coveMode);
+    const offLens=T.MathUtils.lerp(.24,.06,night);
+    for(const {lens,color,element} of model.coves){
+      coveTint.copy(color).lerp(element,coveMode).multiplyScalar(litLens);
+      lens.color.copy(unlitLens).multiplyScalar(offLens).lerp(coveTint,coveLevel);
+    }
+    fallbackWash.forEach((reflection,i)=>{
+      reflection.intensity=(.35+night*4.2)*coveLevel;
+      reflection.color.setHex(washDefault[i]).lerp(coveTint.setHex(washElement[i]),coveMode);
+      reflection.visible=Boolean(reflection.intensity);
+    });
     readingLight.intensity=roomMotion.readingLevel*25;
     sun.intensity*=1-roomMotion.drapes*.42;
     detailMoved ||= roomMotion.geometryMoved;
