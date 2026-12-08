@@ -28,6 +28,7 @@ const details=[
   ()=>import('./charm-sky-pass.js?v=1'),
   ()=>import('./charm-drawer-marbles.js?v=1'),
   ()=>import('./charm-prism.js?v=1'),
+  ()=>import('./charm-moth.js?v=1'),
 ];
 
 export function deskCharms(host){

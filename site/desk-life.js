@@ -10,6 +10,12 @@ const experiment = ['sound','cards','bits','numbers'];
 const cupPencils=[[.32,.21,.675,.054],[1.85,.16,.727,.104],[3.36,.23,.644,.034],[5.03,.18,.707,.084]];
 const leafDrift = new Vector3();
 
+export function seasonalMothDelay(date=new Date()){
+  const m=date.getMonth();
+  // Never later than the 14 s it has always taken; warm months bring it sooner.
+  return m>=4&&m<=8?9000:14000;
+}
+
 export function deskLife(stage, getModel, redraw, reduced, isPerformance=()=>false, software=false) {
   const el = id => stage.querySelector('[data-object="'+id+'"]');
   const part = id => getModel().details.get(id);
@@ -55,7 +61,7 @@ export function deskLife(stage, getModel, redraw, reduced, isPerformance=()=>fal
   let dewQuiver=0,plantFocused=false,reducedLeafPose=false,lastPotAngle=0;
   const lampOrigin=new Vector3(), lightAxis=new Vector3(), incident=new Vector3();
   let sproutLean=0,sproutGoal=0,sproutTime=performance.now();
-  let lampAngle=0,lampPitch=0,lampClicks=0,lampClickTime=0,lampLit=false,warmAt=0,mothIdle=performance.now(),mothRest=false,mothScared=0;
+  let lampAngle=0,lampPitch=0,lampClicks=0,lampClickTime=0,lampLit=false,warmAt=0,mothDelay=seasonalMothDelay(),mothIdle=performance.now(),mothRest=false,mothScared=0;
   let pointerSample=null,pointerVx=0,pointerVy=0,pointerVelAt=0;
   let cupClinkAt=-Infinity,cupDir=0,cupClinkScale=1,cupWasActive=false,lastPerf=false;
   const prevPeek={pencil:0,'rose-pencil':0,cup:0},pencilDir={pencil:-1,'rose-pencil':1};
@@ -229,10 +235,11 @@ export function deskLife(stage, getModel, redraw, reduced, isPerformance=()=>fal
     lampClicks=time-lampClickTime<1000?lampClicks+1:1;
     lampClickTime=time;
     warmAt=on && lampClicks>=4?time+250:0;
+    mothDelay=seasonalMothDelay();
     mothIdle=time;mothRest=false;mothScared=0;pointerSample=null;
   }
   function startleMoth(time){
-    if(lampLit && !mothRest && time-mothIdle>=14000){
+    if(lampLit && !mothRest && time-mothIdle>=mothDelay){
       mothScared=time;mothRest=true;
       if(!reduced.matches)redraw();
     }
@@ -252,7 +259,8 @@ export function deskLife(stage, getModel, redraw, reduced, isPerformance=()=>fal
     return false;
   }
   function summonMoth(){
-    mothIdle=performance.now()-14000;mothRest=false;mothScared=0;redraw();
+    mothDelay=seasonalMothDelay();
+    mothIdle=performance.now()-mothDelay;mothRest=false;mothScared=0;redraw();
   }
   function pointerMoved(x,y,time) {
     if(pointerSample){
@@ -261,7 +269,7 @@ export function deskLife(stage, getModel, redraw, reduced, isPerformance=()=>fal
       const elapsed=time-pointerSample.time;
       if(elapsed>0&&elapsed<260&&distance>.002){pointerVx=(x-pointerSample.x)/elapsed;pointerVy=(y-pointerSample.y)/elapsed;pointerVelAt=time;}
       if(elapsed<130&&distance>.16)startleMoth(time);
-      else if(distance>.025 && time-mothIdle<14000)mothIdle=time;
+      else if(distance>.025 && time-mothIdle<mothDelay)mothIdle=time;
       if(aimedPart==='ribbon'&&!reduced.matches&&distance>.0015){
         ribbonVel=clamp(ribbonVel+dx*64+dy*22,-3.2,3.2);
         redraw();
@@ -804,19 +812,22 @@ export function deskLife(stage, getModel, redraw, reduced, isPerformance=()=>fal
     part('folded-sketch').visible=folded;
     const moth=part('moth');
     const elapsed=time-mothIdle;
-    moth.visible=!perf && lampOn && (elapsed>=14000||mothRest);
+    moth.visible=!perf && lampOn && (elapsed>=mothDelay||mothRest);
     const retreat=mothScared ? clamp((time-mothScared)/380,0,1) : 1;
-    const arrival=clamp((elapsed-14000)/1200,0,1);
-    const settling=clamp((22000-elapsed)/1500,0,1);
-    const flying=moth.visible && !inHand && motion && !simple && (mothRest?retreat<1:elapsed<22000);
-    const amount=flying ? (mothRest?1-retreat:arrival*settling) : 0;
-    const base=model.lamp.position.x;
-    moth.position.set(
-      lerp(base-.79,base-.42+Math.sin(time/635)*.24,amount),
-      lerp(1.55,1.2+Math.sin(time/310)*.16,amount),
-      lerp(-1.245,-.73+Math.cos(time/700)*.17,amount));
-    moth.rotation.y=Math.sin(time/712)*amount*.72;
-    for(const sign of [-1,1])part('moth-wing-'+sign).rotation.z=flying?sign*Math.sin(time/32)*.79:sign*.22;
+    const arrival=clamp((elapsed-mothDelay)/1200,0,1);
+    const settling=clamp((mothDelay+8000-elapsed)/1500,0,1);
+    const flying=moth.visible && !inHand && motion && !simple && (mothRest?retreat<1:elapsed<mothDelay+8000);
+    moth.userData.mothState={visible:moth.visible,elapsed,delay:mothDelay,rest:mothRest,scared:mothScared,inHand:Boolean(inHand),lampAngle,lampPitch,flying};
+    if(!moth.userData.charmMoth){
+      const amount=flying ? (mothRest?1-retreat:arrival*settling) : 0;
+      const base=model.lamp.position.x;
+      moth.position.set(
+        lerp(base-.79,base-.42+Math.sin(time/635)*.24,amount),
+        lerp(1.55,1.2+Math.sin(time/310)*.16,amount),
+        lerp(-1.245,-.73+Math.cos(time/700)*.17,amount));
+      moth.rotation.y=Math.sin(time/712)*amount*.72;
+      for(const sign of [-1,1])part('moth-wing-'+sign).rotation.z=flying?sign*Math.sin(time/32)*.79:sign*.22;
+    }
     if(motion){
       const remaining=Math.min(propTravel,dt*(4+propTravel*.95));
       propTravel-=remaining;
@@ -1268,7 +1279,7 @@ export function deskLife(stage, getModel, redraw, reduced, isPerformance=()=>fal
     prevDrawerAmount=drawerAmount;
     const printMotion=prints.update(dt,printQuiet,model,previews);
     const warm=warmAt ? clamp((time-warmAt)/750,0,1):1;
-    const mothWake=!perf && lampOn && !moth.visible ? mothIdle+14000 : 0;
+    const mothWake=!perf && lampOn && !moth.visible ? mothIdle+mothDelay : 0;
     const sproutWake=leaning ? time+250 : 0;
     const wakeAt=mothWake&&sproutWake ? Math.min(mothWake,sproutWake) : mothWake||sproutWake;
     return { drift, warm, settled: Boolean(letterSettled||coverSettled||ribbonSettled||clipSettled||sheetsSettled||printMotion.settled||gliderSettled), active: Boolean(
