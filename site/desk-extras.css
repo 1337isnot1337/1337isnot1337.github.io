@@ -75,7 +75,7 @@
 }
 .dog-eared { box-shadow: inset -14px 14px 0 -12px #b6a07d; }
 .address-links a.copied-address small::after { content: " ✓"; }
-.letter-heading [data-private=wax] { display: inline-block; padding: .65em; border-radius: 24% 28% 30% 32%; background: #9d4b57; color: #fff5dd; transform: rotate(-6deg); }
+.letter-heading [data-private=wax] { display: inline-block; justify-self: start; padding: .65em; border-radius: 24% 28% 30% 32%; background: #9d4b57; color: #fff5dd; transform: rotate(-6deg); }
 .epoch-terminal { margin-top: .7em; padding: .65em .8em; background: #293831; color: #d7eac7; border-radius: 3px; font: .8rem/1.4 monospace; }
 .epoch-terminal pre { white-space: pre-wrap; margin: 0 0 .4em; }
 .epoch-terminal input { width: 72%; font: inherit; background: transparent; color: inherit; border: 0; }
