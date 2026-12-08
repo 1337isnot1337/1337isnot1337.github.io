@@ -203,7 +203,7 @@
     // Start every module of the room on the same round trip as the renderer, the stage's first.
     for(const href of [
       '/vendor/three/three.core.min.js','/vendor/three/three.module.min.js','/desk-stage.js?v=2',
-      '/desk-lighting.js?v=2','/desk-surfaces.js?v=2','/furniture.js?v=84','/desk-model.js?v=61',
+      '/desk-lighting.js?v=2','/desk-surfaces.js?v=2','/furniture.js?v=84','/desk-model.js?v=62',
       '/desk-botany.js?v=1','/desk-lamp.js?v=1','/desk-scope.js?v=2','/model-plane.js?v=2','/desk-batch.js?v=2',
       '/desk-room.js?v=32','/room-objects.js?v=14','/room-print.js?v=2','/room-furnishings.js?v=5',
       '/room-shell.js?v=19','/room-window-view.js?v=9','/room-posters.js?v=3','/shelf-clock.js?v=1',
