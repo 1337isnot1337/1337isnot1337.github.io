@@ -20,7 +20,13 @@
         font-weight: 100 1000;
         font-display: swap;
       }
+      @font-face {
+        font-family: "IBM Plex Mono";
+        src: url(/assets/fonts/mono.woff2) format("woff2");
+        font-display: swap;
+      }
       *, *::before, *::after { box-sizing: border-box; }
+      ::selection { background: #d8b4bc; color: #34282f; }
       .missing-page {
         margin: 0;
         background: #283b32;
@@ -42,7 +48,7 @@
         position: relative;
         padding: clamp(22px, 5vw, 58px);
         background: #f3dccd;
-        box-shadow: 0 16px 32px #14211b87;
+        box-shadow: 0 16px 32px #14211b87, inset 0 1px 0 #fff7ef88;
         transform: rotate(-1.4deg);
       }
       .missing-slip h1 {
@@ -68,12 +74,42 @@
         text-transform: uppercase;
         transform: rotate(-4deg);
       }
+      .misfile-ledger {
+        margin-top: 22px;
+        padding-top: 13px;
+        border-top: 1px solid #c9ab9c;
+      }
+      .misfile-ledger[hidden] { display: none; }
+      .misfile-path {
+        margin: 0;
+        color: #61484f;
+        font-family: "IBM Plex Mono", ui-monospace, monospace;
+        font-size: .8125rem;
+        line-height: 1.5;
+        overflow-wrap: anywhere;
+      }
+      .misfile-path code {
+        color: #34282f;
+        font: inherit;
+        font-weight: 500;
+      }
+      .misfile-match {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0 8px;
+        margin: 4px 0 0;
+        color: #61484f;
+        font-size: .9375rem;
+      }
+      .misfile-match[hidden] { display: none; }
+      .misfile-match a { font-weight: 700; }
       .missing-slip nav {
         display: flex;
         flex-wrap: wrap;
         align-items: center;
         gap: 10px 19px;
-        margin-top: clamp(25px, 4vw, 43px);
+        margin-top: clamp(20px, 3.2vw, 34px);
         font-weight: 700;
       }
       .missing-slip a {
@@ -137,19 +173,21 @@
       .drawer-close, [open] .drawer-open { display: none; }
       [open] .drawer-close { display: inline; }
       .lost-drawer summary svg { width: 100px; height: 31px; }
-      .lost-drawer[open] summary { transform: translateY(112px); }
+      .lost-drawer[open] summary { transform: translateY(122px); }
       .drawer-contents {
         position: absolute;
-        inset: 61px 18px auto;
+        inset: 55px 18px auto;
         display: grid;
         justify-items: center;
         gap: 6px;
-        padding: 8px 10px 13px;
+        padding: 6px 10px 10px;
         color: #fff1dc;
         text-align: center;
       }
       .drawer-contents svg { width: 142px; height: 36px; }
-      .drawer-contents p { margin: 0; font-size: .95rem; }
+      .drawer-contents p { margin: 0; max-width: 34ch; font-size: .95rem; line-height: 1.35; text-wrap: balance; }
+      .lost-drawer[data-opens="2"] .crumb-b,
+      .lost-drawer[data-opens="3"] .crumb { display: none; }
       @media (max-width: 710px) {
         .missing-desk {
           grid-template-columns: minmax(0, 1fr);
@@ -158,11 +196,11 @@
           max-width: 505px;
         }
         .missing-slip h1 { max-width: 11ch; }
-        .lost-drawer { min-height: 270px; }
-        .lost-drawer::before { inset: 30px 0 64px; }
+        .lost-drawer { min-height: 294px; }
+        .lost-drawer::before { inset: 30px 0 74px; }
         .lost-drawer summary { inset-block-start: 39px; min-height: 130px; }
-        .lost-drawer[open] summary { transform: translateY(92px); }
-        .drawer-contents { inset-block-start: 44px; }
+        .lost-drawer[open] summary { transform: translateY(110px); }
+        .drawer-contents { inset-block-start: 42px; }
       }
       @media (prefers-reduced-motion: reduce) { .lost-drawer summary { transition: none; } }
     </style>
@@ -172,6 +210,10 @@
       <section class="missing-slip" aria-labelledby="missing-title">
         <h1 id="missing-title">The desk ate this page.</h1>
         <p class="misfile-stamp">404 · Page not found</p>
+        <div class="misfile-ledger" hidden>
+          <p class="misfile-path"></p>
+          <p class="misfile-match" hidden></p>
+        </div>
         <nav aria-label="Find your way back">
           <a class="desk-return" href="/">Back to the desk</a>
           <a href="/boring/">Browse the shelf</a>
@@ -190,11 +232,107 @@
         <div class="drawer-contents">
           <svg viewBox="0 0 142 36" fill="none" aria-hidden="true">
             <path d="m13 24 30-12a5 5 0 0 1 4 9L22 32a8 8 0 1 1-6-15L48 4a11 11 0 0 1 8 20L29 35" stroke="#c7d6cd" stroke-width="2" stroke-linecap="round" />
-            <path d="m104 15 7 3-2 8-9 3-4-7 5-6Zm22-4 7-2 5 5-2 6-8-1Z" fill="#dcac73" />
+            <path class="crumb" d="m104 15 7 3-2 8-9 3-4-7 5-6Z" fill="#dcac73" />
+            <path class="crumb crumb-b" d="m126 11 7-2 5 5-2 6-8-1Z" fill="#dcac73" />
           </svg>
           <p>One paperclip. Two crumbs. Still no page.</p>
         </div>
       </details>
     </main>
+    <script>
+      (() => {
+        const ledger = document.querySelector(".misfile-ledger");
+        const pathLine = document.querySelector(".misfile-path");
+        const matchLine = document.querySelector(".misfile-match");
+        let rawPath = location.pathname || "/";
+        try { rawPath = decodeURIComponent(rawPath); } catch {}
+        rawPath = rawPath.replace(/[\u0000-\u001f\u007f]/g, "");
+        if (ledger && pathLine) {
+          const shown = rawPath.length > 64 ? rawPath.slice(0, 64) + "…" : rawPath;
+          const code = document.createElement("code");
+          code.textContent = shown;
+          pathLine.append("Requested: ", code, " · not in this drawer");
+          ledger.hidden = false;
+        }
+        const files = [
+          ["/#flyover", "DOPPLERGEIST", ["dopplergeist", "doppler", "flyover", "aircraft", "spectrogram", "livermore", "audio", "sound"]],
+          ["/#conjectures", "Solved conjectures", ["conjectures", "conjecture", "solved", "war", "haralambis", "counterexample", "counterexamples"]],
+          ["/projects/conway-99/", "Conway’s 99-graph", ["conway", "99", "graph", "rook", "rooks"]],
+          ["/projects/integer-factoring/", "Integer factoring", ["factoring", "factor", "integer", "integers", "prime", "primes"]],
+          ["/projects/hack-cpu/", "The Hack CPU", ["hack", "cpu", "verilog", "nand2tetris", "processor", "pipeline", "branch"]],
+          ["/imsa-map/", "IMSA schedule map", ["imsa", "schedule", "timetable", "classes", "map"]],
+          ["/research-notes/", "Research notes", ["research", "notes", "proofs", "proof", "lean", "papers", "archive"]],
+          ["/boring/", "Project shelf", ["boring", "shelf", "prints", "gallery"]],
+          ["/about/", "About Cinna Davis", ["about", "bio", "cinna", "contact", "resume", "cv", "neuralink"]],
+          ["/privacy/", "Privacy notice", ["privacy", "cookies", "storage", "policy"]],
+          ["/#desk", "The workbench", ["workbench", "experiments", "experiment", "oscilloscope", "scope"]],
+          ["/#about", "Personal notebook", ["notebook", "robotics", "physics", "teaching", "cassette"]],
+          ["/projects/", "Projects", ["projects", "project", "catalogue", "catalog", "work", "portfolio"]]
+        ];
+        const dist = (a, b) => {
+          let prev = Array.from({ length: b.length + 1 }, (_, i) => i);
+          for (let i = 1; i <= a.length; i++) {
+            const next = [i];
+            for (let j = 1; j <= b.length; j++) {
+              next[j] = a[i - 1] === b[j - 1] ? prev[j - 1] : 1 + Math.min(prev[j - 1], prev[j], next[j - 1]);
+            }
+            prev = next;
+          }
+          return prev[b.length];
+        };
+        const scoreToken = (t, k) => {
+          if (t === k) return 0;
+          const min = Math.min(t.length, k.length);
+          if (min >= 4 && (k.includes(t) || t.includes(k))) return 1;
+          if (min < 5 || Math.abs(t.length - k.length) > 3) return 99;
+          const d = dist(t, k);
+          const limit = min >= 9 ? 3 : min >= 7 ? 2 : 1;
+          return d <= limit ? 1 + d : 99;
+        };
+        const split = s => s.toLowerCase().replace(/\.(html?|php)$/i, "").split(/[^a-z0-9]+/).filter(w => w.length >= 2);
+        const pick = tokens => {
+          let best = null, bestScore = 99, bestHits = 0;
+          for (const entry of files) {
+            let lowest = 99, hits = 0;
+            for (const t of tokens) {
+              for (const k of entry[2]) {
+                const s = scoreToken(t, k);
+                if (s < lowest) lowest = s;
+                if (s <= 2) hits++;
+              }
+            }
+            if (lowest < bestScore || (lowest === bestScore && lowest < 99 && hits > bestHits)) {
+              best = entry; bestScore = lowest; bestHits = hits;
+            }
+          }
+          return best;
+        };
+        const segments = rawPath.split("/").filter(Boolean);
+        const leaf = segments.length ? split(segments[segments.length - 1]) : [];
+        const all = split(rawPath);
+        const found = (leaf.length && pick(leaf)) || (all.length && pick(all));
+        if (found && matchLine) {
+          const link = document.createElement("a");
+          link.href = found[0];
+          link.textContent = found[1] + " →";
+          matchLine.append("Closest file on the desk: ", link);
+          matchLine.hidden = false;
+        }
+        const drawer = document.querySelector(".lost-drawer");
+        const note = drawer?.querySelector(".drawer-contents p");
+        const lines = [
+          "One paperclip. Two crumbs. Still no page.",
+          "One paperclip. One crumb. Still no page.",
+          "One paperclip. Whoever ate the crumbs left no forwarding address."
+        ];
+        let opens = 0;
+        drawer?.addEventListener("toggle", () => {
+          if (!drawer.open) return;
+          opens = Math.min(opens + 1, lines.length);
+          drawer.dataset.opens = String(opens);
+          if (note) note.textContent = lines[opens - 1];
+        });
+      })();
+    </script>
   </body>
 </html>
