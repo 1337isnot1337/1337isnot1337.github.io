@@ -638,6 +638,7 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
     model.scopeScreen.emissiveIntensity=.035+peek('scope')*.46;
     const drawerMotion=travel.step(dt,motion.matches||software||performanceMode);
     drawerAmount=drawerMotion.amount;
+    if(prevDrawer!==drawerAmount)stage._sound?.('drawer',drawerAmount,(drawerAmount-prevDrawer)/dt,drawerMotion.moving);
     model.drawerInterior.visible=drawerAmount>0;
     life.drawerMomentum(drawerMotion.impulse);
     const activePart=preview===hovered?hoveredPart:'';

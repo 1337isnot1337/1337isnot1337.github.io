@@ -441,46 +441,48 @@ html[data-view="desk"] .desk-overview, html[data-view="desk"] .desktop-picture {
 }
 .desk-corner-tools {
   position:absolute; z-index:2; bottom:max(8px,env(safe-area-inset-bottom)); right:max(8px,env(safe-area-inset-right));
-  display:flex; flex-direction:column; align-items:flex-end; gap:6px; pointer-events:none;
+  display:flex; flex-direction:row; align-items:center; gap:4px; pointer-events:none;
 }
-/* The performance switch is a bare outline drawn over the room, and the bolt fills in while the
-   mode is on. Its name appears only while it is pointed at, focused from the keyboard or just used. */
-.desk-performance:not([hidden]) {
-  position:relative; display:grid; place-items:center; width:44px; height:44px; padding:0; border:0; border-radius:50%;
+/* Corner switches are bare outlines drawn over the room, filled in while on.
+   Each name appears only while pointed at, focused from the keyboard or just used. */
+.desk-corner-tools button:not([hidden]) {
+  display:grid; place-items:center; width:44px; height:44px; padding:0; border:0; border-radius:50%;
   background:none; color:#fff9ef; cursor:pointer; pointer-events:auto; touch-action:manipulation;
 }
-.desk-performance svg { opacity:.9; filter:drop-shadow(0 0 .6px #241813) drop-shadow(0 1px 1.5px #241813c4); }
-.desk-performance[aria-pressed="true"] path { fill:currentColor; }
-/* The opening screen is plain paper, so the outline is ink until the room is behind it. */
-.desk-overview:has(> .is-loading) .desk-performance { color:#4c3945; }
-.desk-overview:has(> .is-loading) .desk-performance svg { filter:none; }
+.desk-corner-tools button svg { opacity:.9; filter:drop-shadow(0 0 .6px #241813) drop-shadow(0 1px 1.5px #241813c4); }
+.desk-performance[aria-pressed="true"] path, .desk-voice[aria-pressed="true"] .voice-cone { fill:currentColor; }
+.desk-voice[aria-pressed="false"] .voice-on, .desk-voice[aria-pressed="true"] .voice-off { display:none; }
+/* The opening screen is plain paper, so the outlines are ink until the room is behind them. */
+.desk-overview:has(> .is-loading) .desk-corner-tools button { color:#4c3945; }
+.desk-overview:has(> .is-loading) .desk-corner-tools button svg { filter:none; }
 .desk-tool-label {
-  position:absolute; right:calc(100% + 2px); top:50%; transform:translateY(-50%);
+  position:absolute; right:calc(100% + 4px); top:50%; transform:translateY(-50%);
   display:grid; gap:1px; width:max-content; max-width:min(22rem,100vw - 24px); padding:6px 10px; border-radius:4px;
   background:#30261e; color:#fff7e8; font:500 .8125rem/1.3 var(--headline); text-align:left;
   opacity:0; visibility:hidden; pointer-events:none; transition:opacity .12s,visibility 0s .12s;
 }
 .desk-tool-label b { font-weight:650; font-size:.875rem; }
 .desk-tool-label b::after { content:" · off"; font-weight:500; }
-.desk-performance[aria-pressed="true"] .desk-tool-label b::after { content:" · on"; }
-.desk-performance:focus-visible svg, .desk-performance[data-named] svg { opacity:1; }
+.desk-corner-tools button[aria-pressed="true"] .desk-tool-label b::after { content:" · on"; }
+.desk-corner-tools button:focus-visible svg, .desk-corner-tools button[data-named] svg { opacity:1; }
 /* Inherited visibility keeps a shown label hidden along with the corner while a sheet or dialog is open. */
-.desk-performance:focus-visible .desk-tool-label, .desk-performance[data-named] .desk-tool-label {
+.desk-corner-tools button:focus-visible .desk-tool-label, .desk-corner-tools button[data-named] .desk-tool-label {
   opacity:1; visibility:inherit; transition-delay:0s;
 }
+.desk-corner-tools button:focus-visible .desk-tool-label { z-index:1; }
 /* A touch has nothing to hover with, and a hover that reveals text there would swallow the tap. */
 @media (hover:hover) {
-  .desk-performance:hover svg { opacity:1; }
-  .desk-performance:hover .desk-tool-label { opacity:1; visibility:inherit; transition-delay:0s; }
+  .desk-corner-tools button:hover svg { opacity:1; }
+  .desk-corner-tools button:hover .desk-tool-label { opacity:1; visibility:inherit; transition-delay:0s; z-index:1; }
 }
-.desk-performance:focus-visible { outline:2px solid #fff9ef; outline-offset:-4px; box-shadow:inset 0 0 0 4px #30261e; }
-/* Beside the switch the label would reach the profile links on a narrow screen, so it sits above. */
+.desk-corner-tools button:focus-visible { outline:2px solid #fff9ef; outline-offset:-4px; box-shadow:inset 0 0 0 4px #30261e; }
+/* Beside the switches the label would reach the profile links on a narrow screen, so it sits above. */
 @media (max-width:680px) {
-  .desk-tool-label { right:6px; top:auto; bottom:calc(100% + 12px); transform:none; }
+  .desk-tool-label { right:6px; top:auto; bottom:calc(100% + 10px); transform:none; }
 }
 @media (forced-colors:active) {
-  .desk-performance:not([hidden]) { border:1px solid ButtonText; background:ButtonFace; color:ButtonText; }
-  .desk-performance svg { opacity:1; filter:none; }
+  .desk-corner-tools button:not([hidden]) { border:1px solid ButtonText; background:ButtonFace; color:ButtonText; }
+  .desk-corner-tools button svg { opacity:1; filter:none; }
   .desk-tool-label { border:1px solid CanvasText; }
 }
 .stationery[data-open] .desk-corner-tools, body:has(dialog[open]) .desk-corner-tools { visibility:hidden; }

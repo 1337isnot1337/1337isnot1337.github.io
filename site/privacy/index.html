@@ -46,6 +46,7 @@
   <dl class="receipt-list">
     <div class="receipt-row"><dt>Cookies</dt><dd id="receipt-cookies" data-empty>0 &mdash; this site sets no cookies.</dd></div>
     <div class="receipt-row"><dt>Performance mode <code>desk-performance-mode</code></dt><dd id="receipt-perf" data-empty>Stored in localStorage only if you toggle the lightning bolt on the 3D desk.</dd></div>
+    <div class="receipt-row"><dt>Desk sound <code>desk-sound-mode</code></dt><dd id="receipt-sound" data-empty>Stored in localStorage only if you use the speaker switch on the 3D desk.</dd></div>
     <div class="receipt-row"><dt>Clipped prints <code>shelf-paperclips</code></dt><dd id="receipt-clips" data-empty>Stored in localStorage if you paperclip prints on the shelf or corkboard.</dd></div>
     <div class="receipt-row"><dt>Unfolded book slips <code>desk-fold:*</code></dt><dd id="receipt-folds" data-empty>Stored in localStorage if you flatten a folded paper slip tucked inside a desk book.</dd></div>
     <div class="receipt-row"><dt>Postcard route (this tab) <code>cinna-postcard</code></dt><dd id="receipt-postcard" data-empty>Stored in sessionStorage for this tab&rsquo;s postcard stops, and cleared when the tab closes.</dd></div>
@@ -91,12 +92,13 @@
     const cookieCount = document.cookie ? document.cookie.split(";").filter(c => c.trim()).length : 0;
     setRow("receipt-cookies", cookieCount ? cookieCount + " present on this origin (not written by this site)." : "0 \u2014 none set.", cookieCount === 0);
     const perf = readSafe(localStorage, "desk-performance-mode");
+    const sound = readSafe(localStorage, "desk-sound-mode");
     const clipsRaw = readSafe(localStorage, "shelf-paperclips");
     const foldList = foldKeys();
     const postRaw = readSafe(sessionStorage, "cinna-postcard");
     const ret = readSafe(sessionStorage, "desk-return");
     const slip = readSafe(sessionStorage, "desk-research-slip");
-    if (perf === undefined && clipsRaw === undefined && foldList === null && postRaw === undefined && ret === undefined && slip === undefined) {
+    if (perf === undefined && sound === undefined && clipsRaw === undefined && foldList === null && postRaw === undefined && ret === undefined && slip === undefined) {
       summary.textContent = "This browser blocks storage access here, so nothing from this site is stored.";
       sweep.hidden = true;
       return;
@@ -109,6 +111,14 @@
       stored++;
       setRow("receipt-perf", "Saved value: " + perf, false);
     } else setRow("receipt-perf", "Not set (default: off).", true);
+
+    if (sound === "on" || sound === "off") {
+      stored++;
+      setRow("receipt-sound", sound === "on" ? "On (quiet synthesised desk sounds)." : "Off (everything muted, shelf instruments included).", false);
+    } else if (sound) {
+      stored++;
+      setRow("receipt-sound", "Saved value: " + sound, false);
+    } else setRow("receipt-sound", "Not set (default: desk sounds off).", true);
 
     if (clipsRaw !== null && clipsRaw !== undefined) {
       stored++;
@@ -150,6 +160,7 @@
   sweep.addEventListener("click", () => {
     try {
       localStorage.removeItem("desk-performance-mode");
+      localStorage.removeItem("desk-sound-mode");
       localStorage.removeItem("shelf-paperclips");
       for (const key of foldKeys() || []) localStorage.removeItem(key);
     } catch {}
