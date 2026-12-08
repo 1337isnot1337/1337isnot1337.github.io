@@ -167,7 +167,7 @@ export function deskLife(stage, getModel, redraw, reduced, isPerformance=()=>fal
     folded=next;redraw();
   });
   el('blotter')?.addEventListener('keydown',event=>{
-    if(!folded)return;
+    if(!folded||event.altKey||event.ctrlKey||event.metaKey)return;
     if(event.key==='f'||event.key==='F'||(event.key==='Enter'&&event.shiftKey)){
       event.preventDefault();
       if(tossGlider(glider,gliderBounds(),gliderObstacles(),isQuiet())&&isQuiet())gliderSettledPending=true;

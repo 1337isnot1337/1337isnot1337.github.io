@@ -7,7 +7,7 @@ import { inspectDeskObjects } from './desk-inspect.js?v=24';
 
 import { attachDeskPointer } from './desk-pointer.js?v=29';
 
-import { deskLife } from './desk-life.js?v=22';
+import { deskLife } from './desk-life.js?v=23';
 import { deskView } from './desk-view.js?v=14';
 import { drawerTravel } from './desk-drawer.js?v=1';
 import { setClock } from './shelf-clock.js?v=2';
