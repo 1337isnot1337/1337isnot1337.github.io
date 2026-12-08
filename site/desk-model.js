@@ -2,7 +2,7 @@
 import * as T from './vendor/three/three.module.min.js';
 import { leafPoint, caterpillarRadii } from './desk-botany.js?v=1';
 import { lampProjection } from './desk-lamp.js?v=1';
-import { paintScope, followProbe } from './desk-scope.js?v=1';
+import { paintScope, followProbe, drawGraticule } from './desk-scope.js?v=2';
 import { airframeGeometry, wingUnderside } from './model-plane.js?v=2';
 import { batchDeskMeshes } from './desk-batch.js?v=2';
 import { decorateRoom, finePosterSheet, posterSheet } from './desk-room.js?v=32';
@@ -493,27 +493,9 @@ export async function furnish(scene, narrow, repaint, software=false, posterMode
   box(scope,.92,.58,.04,finish(0x4a534b),-.234,.57,.503,.028);
   box(scope,.836,.500,.022,finish(0x263a34,.58),-.234,.57,.516,.014);
   drawn(scope,.50,.662,scopeScale,.48,.571,.492,false,780);
-  function drawGraticule(c,w,h,gain=.26,cycles=4.5,phase=0){
-    const glass=c.createRadialGradient(w*.42,h*.47,0,w*.48,h*.47,w*.62);
-    glass.addColorStop(0,'#20453b');glass.addColorStop(.72,'#102e2d');glass.addColorStop(1,'#061c20');
-    c.fillStyle=glass;c.fillRect(0,0,w,h);c.strokeStyle='#345248';c.lineWidth=.003;
-    for(let i=1;i<10;i++){c.beginPath();c.moveTo(w*i/10,0);c.lineTo(w*i/10,h);c.stroke();}
-    for(let i=1;i<6;i++){c.beginPath();c.moveTo(0,h*i/6);c.lineTo(w,h*i/6);c.stroke();}
-    c.strokeStyle='#73907a80';
-    for(let i=1;i<40;i++){
-      const x=w*i/40, tick=i%4===0?.015:.006;
-      c.beginPath();c.moveTo(x,h*.5-tick);c.lineTo(x,h*.5+tick);c.stroke();
-    }
-    for(let i=1;i<25;i++){
-      const y=h*i/25;
-      c.beginPath();c.moveTo(w/2-.006,y);c.lineTo(w/2+.006,y);c.stroke();
-    }
-    c.shadowColor='#b8f796';c.shadowBlur=5;c.strokeStyle='#d4f3a9';c.lineWidth=.007;c.beginPath();
-    for(let i=0;i<=190;i++){const x=i/190*w,y=h*(.50+gain*Math.sin(i/190*Math.PI*cycles+phase));if(i)c.lineTo(x,y);else c.moveTo(x,y);}c.stroke();c.shadowBlur=0;
-  }
   const scopeScreen=drawn(scope,.80,.47,drawGraticule,-.232,.57,.53).material;
-  function tuneScope(gain,sweep,phase){
-    drawGraticule(scopeScreen.map.image.getContext('2d'),.80,.47,gain,sweep,phase);
+  function tuneScope(gain,sweep,phase,hunt=0,locked=0){
+    drawGraticule(scopeScreen.map.image.getContext('2d'),.80,.47,gain,sweep,phase,hunt,locked);
     scopeScreen.map.needsUpdate=true;
   }
   scopeScreen.emissive.set(0xd4ead2);

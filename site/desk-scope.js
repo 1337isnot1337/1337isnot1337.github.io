@@ -1,3 +1,46 @@
+export function drawGraticule(c,w,h,gain=.26,cycles=4.5,phase=0,hunt=0,locked=0){
+  const glass=c.createRadialGradient(w*.42,h*.47,0,w*.48,h*.47,w*.62);
+  glass.addColorStop(0,'#20453b');glass.addColorStop(.72,'#102e2d');glass.addColorStop(1,'#061c20');
+  c.fillStyle=glass;c.fillRect(0,0,w,h);c.strokeStyle='#345248';c.lineWidth=.003;
+  for(let i=1;i<10;i++){c.beginPath();c.moveTo(w*i/10,0);c.lineTo(w*i/10,h);c.stroke();}
+  for(let i=1;i<6;i++){c.beginPath();c.moveTo(0,h*i/6);c.lineTo(w,h*i/6);c.stroke();}
+  c.strokeStyle='#73907a80';
+  for(let i=1;i<40;i++){
+    const x=w*i/40, tick=i%4===0?.015:.006;
+    c.beginPath();c.moveTo(x,h*.5-tick);c.lineTo(x,h*.5+tick);c.stroke();
+  }
+  for(let i=1;i<25;i++){
+    const y=h*i/25;
+    c.beginPath();c.moveTo(w/2-.006,y);c.lineTo(w/2+.006,y);c.stroke();
+  }
+  const wave=(shift,amp=gain,jitter=0)=>{
+    c.beginPath();
+    for(let i=0;i<=190;i++){
+      const u=i/190, x=u*w, y=h*(.50+jitter-amp*Math.sin((u-.5)*Math.PI*cycles+shift));
+      if(i)c.lineTo(x,y);else c.moveTo(x,y);
+    }
+    c.stroke();
+  };
+  if(hunt>.02){
+    // Faint persistence trails from unlocked sweeps converge as the trigger catches.
+    c.save();
+    c.strokeStyle='#7ee89b';c.lineWidth=.0065;c.shadowColor='#7ee37d';c.shadowBlur=4;
+    c.globalAlpha=.46*hunt;wave(phase-hunt*1.25,gain*(1-.04*hunt),.010*hunt*Math.sin(hunt*31));
+    c.globalAlpha=.24*hunt;wave(phase+hunt*.78,gain*(1+.03*hunt),-.007*hunt*Math.cos(hunt*23));
+    c.restore();
+  }
+  c.shadowColor='#b8f796';c.shadowBlur=5+locked*3;
+  c.strokeStyle=locked>.5?'#e4fbc3':'#d4f3a9';
+  c.lineWidth=.007+locked*.0015;
+  wave(phase);
+  if(locked>.5){
+    // Once the trigger catches, sharpen the live trace with a bright inner phosphor core.
+    c.shadowBlur=2;c.strokeStyle='#f5ffe4';c.lineWidth=.003;
+    wave(phase);
+  }
+  c.shadowBlur=0;
+}
+
 export function paintScope(ctx,width,height,mode){
   const phosphor='#d4f3a9';
   ctx.fillStyle='#122d29';ctx.fillRect(0,0,width,height);

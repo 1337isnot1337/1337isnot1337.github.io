@@ -155,7 +155,7 @@
     for(const href of [
       '/vendor/three/three.core.min.js','/vendor/three/three.module.min.js','/desk-stage.js?v=2',
       '/desk-lighting.js?v=2','/desk-surfaces.js?v=1','/furniture.js?v=83','/desk-model.js?v=61',
-      '/desk-botany.js?v=1','/desk-lamp.js?v=1','/desk-scope.js?v=1','/model-plane.js?v=2','/desk-batch.js?v=2',
+      '/desk-botany.js?v=1','/desk-lamp.js?v=1','/desk-scope.js?v=2','/model-plane.js?v=2','/desk-batch.js?v=2',
       '/desk-room.js?v=32','/room-objects.js?v=14','/room-print.js?v=2','/room-furnishings.js?v=5',
       '/room-shell.js?v=19','/room-window-view.js?v=9','/room-posters.js?v=3','/shelf-clock.js?v=1',
       '/desk-finishes.js?v=1','/desk-poster-batch.js?v=3','/desk-box.js?v=2','/vendor/three/RoundedBoxGeometry.js',
