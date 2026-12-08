@@ -169,6 +169,8 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
         summonMoth:()=>life.summonMoth(),
         spinProp:dx=>{life.gestures.propeller(dx,0);redraw();},
         lampPulse:level=>{lampSignal=level;},
+        swingPrint:(id,kick)=>life.swingPrint(id,kick),
+        slipPrint:()=>life.slipPrint(),
         setPosters:mode=>{if(posterMode===mode||!model)return;posterMode=mode;const frivolous=mode==='frivolous';posterSwitch.setAttribute('aria-pressed',String(frivolous));model.showPosters(mode);model.posterCap.position.y=frivolous?.034:.053;targetStyles.clear();boundsDirty=true;redraw();},
       });
       wakeCharms();
@@ -802,6 +804,7 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
     hover(id){
       if(performanceMode)return;
       const part=id?lastPart:'';
+      if(!software)life.aimPrint(id);
       if(part!==hoveredPart){
         hoveredPart=part;
         life.aimPart(software?'':part);
@@ -1046,7 +1049,7 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
     clearTimeout(ambientTimer);ambientTimer=0;ambientAt=0;
     clearTimeout(clockTimer);clockTimer=0;
     clearTimeout(settleTimer);settleTimer=0;
-    clearTimeout(hoverTimer);hovered=hoverWaiting=hoveredPart=focused='';life.aimPart('');delete stage.dataset.lifted;
+    clearTimeout(hoverTimer);hovered=hoverWaiting=hoveredPart=focused='';life.aimPart('');life.aimPrint('');delete stage.dataset.lifted;
     if(enabled){charms?.sleep();life.calm();}else wakeCharms();
     if(flatPan())gazeX=gazeY=targetX=targetY=0;
     else canvas.style.transform=navigation.style.transform='';

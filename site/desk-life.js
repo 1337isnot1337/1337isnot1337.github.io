@@ -1,6 +1,7 @@
 import { MathUtils, Vector3 } from './vendor/three/three.module.min.js';
 import { leafPoint, caterpillarPoint, caterpillarRadii } from './desk-botany.js?v=1';
 import { deskPencils } from './desk-pencils.js?v=2';
+import { deskPrints } from './desk-prints.js?v=1';
 
 const { clamp, lerp } = MathUtils;
 const experiment = ['sound','cards','bits','numbers'];
@@ -57,8 +58,8 @@ export function deskLife(stage, getModel, redraw, reduced, isPerformance=()=>fal
     return [value,vel];
   }
   const pulledSlips=new Map(),slipHome=new WeakMap();
-  const prints = new Map(),printOffsets=new Map(),paperclips=new Map();
-  let printGrip=null,stripTime=null;
+  const prints=deskPrints(),paperclips=new Map();
+  let stripTime=null,liftedPrint='',pendingShiver=0,lastDrawerImpulse=0,prevDrawerAmount=0,drawerWasOpen=false;
   try{
     for(const project of JSON.parse(localStorage.getItem('shelf-paperclips')||'[]'))
       if(['flyover','cpu','schedule','conway','conjectures','factoring'].includes(project))paperclips.set(project+'-print',true);
@@ -111,8 +112,18 @@ export function deskLife(stage, getModel, redraw, reduced, isPerformance=()=>fal
     postcardHeld=event.newState==='open';
     redraw();
   });
+  const quietPrints=()=>reduced.matches||isPerformance()||software;
   document.addEventListener('desk-pin',event=>{
-    prints.set(event.detail.id,event.detail.angle);redraw();
+    prints.setAngle(event.detail.id,event.detail.angle,quietPrints());redraw();
+  });
+  const pickupDialog=document.querySelector('.pickup');
+  pickupDialog?.addEventListener('desk-pickup',event=>{
+    liftedPrint=event.detail?.endsWith('-print')?event.detail:'';
+  });
+  pickupDialog?.addEventListener('close',()=>{
+    if(!liftedPrint)return;
+    const id=liftedPrint;liftedPrint='';
+    if(prints.land(id,quietPrints()))redraw();
   });
   document.addEventListener('desk-bookmark',event=>{
     bookmark=event.detail==='notebook';redraw();
@@ -132,12 +143,14 @@ export function deskLife(stage, getModel, redraw, reduced, isPerformance=()=>fal
     if(!audio.paused)trackRecording(audio);
   }
   function drawerChange(open,speed,direct){
-    if(open)return;
+    if(open){pendingShiver=0;return;}
     const time=performance.now();
     if(direct && speed>-1.35){
+      pendingShiver=0;
       handleSpring=.14;handleStarted=time;
       return;
     }
+    pendingShiver=direct?clamp(Math.abs(speed)/4.0,.65,1.25):.72;
     drawerClaps=time-lastClose<2600?drawerClaps+1:1;
     lastClose=time;
     if(drawerClaps>=(direct?3:5)){
@@ -147,6 +160,7 @@ export function deskLife(stage, getModel, redraw, reduced, isPerformance=()=>fal
     handleStarted=time;
   }
   function drawerMomentum(impulse){
+    lastDrawerImpulse=impulse;
     if(Math.abs(impulse)>.05)marbleDepthSpeed=clamp(marbleDepthSpeed+impulse,-2.3,2.3);
   }
   function pullComplaint(amount){
@@ -168,6 +182,9 @@ export function deskLife(stage, getModel, redraw, reduced, isPerformance=()=>fal
     mothIdle=time;
   }
   function aimPart(name){aimedPart=name||'';}
+  function aimPrint(id){prints.aim(id||'');}
+  function swingPrint(id,kick){if(prints.swing(id,kick,quietPrints()))redraw();}
+  function slipPrint(){const started=prints.slipRandom(quietPrints());if(started)redraw();return started;}
   function touchPart(name){
     if(reduced.matches)return false;
     if(['binder','binder-arm--1','binder-arm-1'].includes(name)&&!unclipped){
@@ -192,6 +209,7 @@ export function deskLife(stage, getModel, redraw, reduced, isPerformance=()=>fal
         ribbonVel=clamp(ribbonVel+dx*64+dy*22,-3.2,3.2);
         redraw();
       }
+      if(prints.brush(dx,dy,quietPrints()))redraw();
     }
     pointerSample={x,y,time};
   }
@@ -422,24 +440,7 @@ export function deskLife(stage, getModel, redraw, reduced, isPerformance=()=>fal
     redraw();return true;
   }
   function movePrint(target,dx,dy){
-    const types=['pin-head-','print-corner-'];
-    const type=types.find(prefix=>target.startsWith(prefix))||'';
-    const id=target.slice(type.length);
-    const offset=printOffsets.get(id)||[0,0];
-    if(type==='print-corner-'){
-      const angle=prints.get(id)??object(id).rotation.z;
-      const step=Math.min(Math.abs(angle),Math.hypot(dx,dy)*3.8);
-      prints.set(id,angle-Math.sign(angle)*step);
-      return;
-    }
-    if(type==='pin-head-' && printGrip?.id!==id){
-      printGrip={id,original:[...offset],lift:0};
-    }
-    if(printGrip?.id===id)printGrip.lift=clamp(printGrip.lift+Math.hypot(dx,dy)*1.7,0,1);
-    offset[0]=clamp(offset[0]+dx*2.2,-.17,.17);
-    offset[1]=clamp(offset[1]-dy*2.0,-.13,.13);
-    printOffsets.set(id,offset);
-    if(type!=='pin-head-')prints.set(id,clamp((prints.get(id)||0)+dx*1.2,-.16,.16));
+    prints.move(target,dx,dy,getModel());
   }
   function rewindGlow(next){
     if(next===tuner)return;
@@ -449,8 +450,7 @@ export function deskLife(stage, getModel, redraw, reduced, isPerformance=()=>fal
   }
   function releaseProps(cancelled){
     planeGrab=false;folderHeld=false;clipHeld=false;
-    if(printGrip&&cancelled)printOffsets.set(printGrip.id,printGrip.original);
-    printGrip=null;
+    prints.release(cancelled);
     pencils.release(cancelled);dropSheet(cancelled);
     if(turningTuner){turningTuner=false;tunerAngle=-.75+.5*tuner;}
     if(cableGrip&&!cancelled){
@@ -1163,27 +1163,24 @@ export function deskLife(stage, getModel, redraw, reduced, isPerformance=()=>fal
       handle.rotation.set(0,tapePencilSeated?tape*.82:0,lerp(-.64,-.04,intro));
     }else if(borrowedIndex<0){tapePencilSeated=false;tapePencilPull=0;}
     for(const [id,on] of paperclips)part('pin-clip-'+id).visible=on;
-    for(const [id,angle] of prints)object(id).rotation.z=angle;
-    for(const [id,[x,y]] of printOffsets){
-      const peeled=printGrip?.id===id?printGrip.lift:0;
-      move(id,x,y,peeled*.09);
-      object(id).rotation.x=-peeled*.47;
-      part('pin-head-'+id).position.z=.025+peeled*.034;
-      part('pin-hole-'+id).visible=Math.hypot(x,y)>.025;
+    const printQuiet=!motion||simple;
+    if(drawerAmount>.12)drawerWasOpen=true;
+    if(drawerAmount<=.03){
+      if(pendingShiver>0&&(prevDrawerAmount>.03||drawerWasOpen)){
+        prints.shiver(pendingShiver,printQuiet);pendingShiver=0;drawerWasOpen=false;
+      }else if(prevDrawerAmount>.03&&drawerWasOpen&&lastDrawerImpulse<-.75){
+        prints.shiver(clamp(-lastDrawerImpulse/2.2,.5,1.1),printQuiet);drawerWasOpen=false;
+      }
     }
-    for(const [id,amount] of previews)if(id.endsWith('-print')){
-      const [x,y]=printOffsets.get(id)||[0,0];
-      const peeled=printGrip?.id===id?printGrip.lift:0;
-      move(id,x,y,peeled*.09+amount*.022);
-      object(id).rotation.x=-peeled*.47-amount*.095;
-    }
+    prevDrawerAmount=drawerAmount;
+    const printMotion=prints.update(dt,printQuiet,model,previews);
     const warm=warmAt ? clamp((time-warmAt)/750,0,1):1;
     const mothWake=!perf && lampOn && !moth.visible ? mothIdle+14000 : 0;
     const sproutWake=leaning ? time+250 : 0;
     const wakeAt=mothWake&&sproutWake ? Math.min(mothWake,sproutWake) : mothWake||sproutWake;
-    return { drift, warm, settled: Boolean(letterSettled||coverSettled||ribbonSettled||clipSettled||sheetsSettled), active: Boolean(
+    return { drift, warm, settled: Boolean(letterSettled||coverSettled||ribbonSettled||clipSettled||sheetsSettled||printMotion.settled), active: Boolean(
       (motion&&planePreview)||(spinTape&&tapePreview)||scanning||hunting||knobMoving||probeHoverMoving||touchFlash>0||Math.abs(planeSpeed)>.025||propTravel>0||(!planeGrab&&lift>.005)||(!planeGrab&&Math.abs(aimOffset)>.01)||Math.hypot(marbleSpeed,marbleDepthSpeed)>.022||(motion&&swing<1)||linerLift!==linerGoal||
-      afterglow>0||pencilMoving||cupClinking||bookMoving||letterMoving||clipMoving||sheetsMoving||guideLift!==foldGoal||(!folderHeld&&peekFolder>0)||(inHand==='plant'&&time-plantOpen<15600)||(inHand==='plant'&&dewTilt>0&&dew<1)||freeDrop.visible||ripple.visible||hop>0||leafBends.size||dewQuiver>.005||sproutMoving||vineMoving||falling<1||cableMoving||resolution<1||stickerLift!==sticker||flying||(lampOn&&warm<1)), wakeAt};
+      afterglow>0||pencilMoving||cupClinking||bookMoving||letterMoving||clipMoving||sheetsMoving||printMotion.active||guideLift!==foldGoal||(!folderHeld&&peekFolder>0)||(inHand==='plant'&&time-plantOpen<15600)||(inHand==='plant'&&dewTilt>0&&dew<1)||freeDrop.visible||ripple.visible||hop>0||leafBends.size||dewQuiver>.005||sproutMoving||vineMoving||falling<1||cableMoving||resolution<1||stickerLift!==sticker||flying||(lampOn&&warm<1)), wakeAt};
   }
-  return {tap,gestures,movePrint,stow,drawerChange,drawerMomentum,pullComplaint,lampChange,brushLeaf,hoverBrush,brushVine,focusPlant,calm,cupAction,aimPart,touchPart,touchScope,pointerMoved,startleMoth,summonMoth,inspect,folderPose,pullSlip,windTape,tapeStanding,releaseProps,updateInspection,update};
+  return {tap,gestures,movePrint,stow,drawerChange,drawerMomentum,pullComplaint,lampChange,brushLeaf,hoverBrush,brushVine,focusPlant,calm,cupAction,aimPart,aimPrint,swingPrint,slipPrint,touchPart,touchScope,pointerMoved,startleMoth,summonMoth,inspect,folderPose,pullSlip,windTape,tapeStanding,releaseProps,updateInspection,update};
 }
