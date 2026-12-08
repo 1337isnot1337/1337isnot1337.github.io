@@ -3,7 +3,7 @@
 import { createRattleback, flickRattleback, tapRattleback, stepRattleback, contactLift } from './rattleback-physics.js?v=1';
 
 const A=.27,B=.098,C=.054,TOP=.022,BLOTTER_Y=.043;
-const BASE_YAW=-.24;
+const BASE_YAW=.22;
 
 function findFinishMaterial(root){
   let found=null;
@@ -120,8 +120,8 @@ export default function(desk){
   const narrow=model.pencilBounds.mat<2.5;
   const scale=narrow?.80:1;
   const a=A*scale,b=B*scale,c=C*scale;
-  const baseX=narrow?1.58:2.28;
-  const baseZ=narrow?1.62:1.42;
+  const baseX=narrow?-1.78:-2.52;
+  const baseZ=narrow?1.16:1.42;
 
   const shared=findFinishMaterial(model.desk);
   const ownedMaterial=shared?null:new T.MeshStandardMaterial({vertexColors:true,roughness:.24,metalness:.1});
