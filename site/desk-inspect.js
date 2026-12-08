@@ -18,10 +18,15 @@ export function inspectDeskObjects(stage,engine,room,deskCamera,getModel,redraw,
     const light=new T.DirectionalLight(color,strength);light.position.set(x,y,z);display.add(light);
   }
   const backdrop=new T.ShaderMaterial({
-    depthWrite:false,depthTest:false,uniforms:{frame:{value:null},focus:{value:1}},
+    depthWrite:false,depthTest:false,uniforms:{frame:{value:null},focus:{value:1},spread:{value:1}},
     vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,1.,1.);}',
-    fragmentShader:`varying vec2 vUv;uniform sampler2D frame;uniform float focus;
-      void main(){vec3 color=textureLod(frame,vUv,2.28*focus).rgb;
+    fragmentShader:`varying vec2 vUv;uniform sampler2D frame;uniform float focus,spread;
+      void main(){vec3 color;
+        if(spread>0.){
+          vec2 d=vec2(.004,.006)*focus*spread;float lod=2.*focus;
+          color=.4*textureLod(frame,vUv,lod).rgb;
+          color+=.15*(textureLod(frame,vUv+d,lod).rgb+textureLod(frame,vUv-d,lod).rgb+textureLod(frame,vUv+vec2(d.x,-d.y),lod).rgb+textureLod(frame,vUv+vec2(-d.x,d.y),lod).rgb);
+        }else color=textureLod(frame,vUv,2.28*focus).rgb;
         float edge=smoothstep(.13,.73,distance(vUv,vec2(.5,.52)));
         gl_FragColor=vec4(mix(color,mix(color*.39,vec3(.045,.027,.039),.32+edge*.38),focus),1.);
         #include <tonemapping_fragment>
@@ -235,7 +240,7 @@ export function inspectDeskObjects(stage,engine,room,deskCamera,getModel,redraw,
   }
   // The lights an object is held under, for compiling its shaders before it is picked up.
   function lighting(){shareReflections();return display;}
-  function paint(time,dt){
+  function paint(time,dt,softBackdrop=true){
     if(!active || !dialog.open)return false;
     const model=getModel();
     const detail=active==='plane'?'airframe':active+'-volume';
@@ -285,6 +290,7 @@ export function inspectDeskObjects(stage,engine,room,deskCamera,getModel,redraw,
     const progress=motion.matches?1:Math.min(1,(time-liftStarted)/170);
     const remaining=(1-progress)**3;
     backdrop.uniforms.focus.value=1-remaining;
+    backdrop.uniforms.spread.value=softBackdrop?1:0;
     stand.position.set(liftOffset.x*remaining,liftOffset.y*remaining,0);
     stand.scale.setScalar(T.MathUtils.lerp(1,liftScale,remaining));
     life.updateInspection(stand);

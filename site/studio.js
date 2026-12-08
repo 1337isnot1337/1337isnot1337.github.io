@@ -93,7 +93,7 @@
       '/desk-room.js?v=32','/room-objects.js?v=13','/room-print.js?v=2','/room-furnishings.js?v=4',
       '/room-shell.js?v=18','/room-window-view.js?v=8','/room-posters.js?v=3','/shelf-clock.js?v=1',
       '/desk-finishes.js?v=1','/desk-poster-batch.js?v=2','/desk-box.js?v=2','/vendor/three/RoundedBoxGeometry.js',
-      '/desk-inspect.js?v=22','/desk-arrows.js?v=1','/shelf-inspection.js?v=3','/shelf-gems.js?v=2',
+      '/desk-inspect.js?v=23','/desk-arrows.js?v=1','/shelf-inspection.js?v=3','/shelf-gems.js?v=2',
       '/desk-pointer.js?v=28','/desk-life.js?v=20','/desk-pencils.js?v=1','/desk-view.js?v=14','/desk-drawer.js?v=1',
       '/room-actions.js?v=3']){
       const preload=document.createElement('link');
