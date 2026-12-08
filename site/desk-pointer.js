@@ -118,7 +118,8 @@ export function attachDeskPointer(stage,{pick,track,hover=()=>{},brush=()=>{},to
   stage.addEventListener('pointerleave',()=>{if(!press)leave();});
   stage.addEventListener('dragstart',e=>{if(active())e.preventDefault();});
   stage.addEventListener('click',e=>{
-    if(!active() || !e.detail || e.button!==0 || e.target.closest('.loose-file-slip'))return;
+    // Firefox activates <a> links on Enter with detail===1 and an empty pointerType.
+    if(!active() || !e.detail || e.pointerType==='' || e.button!==0 || e.target.closest('.loose-file-slip'))return;
     const target=suppress ? null : clickTarget===undefined ? targetAt(e.clientX,e.clientY) : clickTarget;
     suppress=false;clickTarget=undefined;
     if(target===e.target.closest('[data-object]') && target)return;

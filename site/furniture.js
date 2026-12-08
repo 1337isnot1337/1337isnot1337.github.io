@@ -5,7 +5,7 @@ import { deskOrigin } from './desk-surfaces.js?v=2';
 import { posterPickLayer } from './desk-poster-batch.js?v=3';
 import { inspectDeskObjects } from './desk-inspect.js?v=24';
 
-import { attachDeskPointer } from './desk-pointer.js?v=28';
+import { attachDeskPointer } from './desk-pointer.js?v=29';
 
 import { deskLife } from './desk-life.js?v=22';
 import { deskView } from './desk-view.js?v=14';

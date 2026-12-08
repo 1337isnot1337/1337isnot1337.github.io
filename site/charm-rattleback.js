@@ -120,8 +120,8 @@ export default function(desk){
   const narrow=model.pencilBounds.mat<2.5;
   const scale=narrow?.80:1;
   const a=A*scale,b=B*scale,c=C*scale;
-  const baseX=narrow?-1.78:-2.52;
-  const baseZ=narrow?1.16:1.42;
+  const baseX=narrow?-1.78:-2.96;
+  const baseZ=narrow?1.16:1.54;
 
   const shared=findFinishMaterial(model.desk);
   const ownedMaterial=shared?null:new T.MeshStandardMaterial({vertexColors:true,roughness:.24,metalness:.1});

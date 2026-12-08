@@ -17,10 +17,10 @@
 // only while someone is looking at a resting desk: the way to start a rare idle event), reduced(), night()
 // (0 day to 1 night), lampOn(), watching().
 const details=[
-  ()=>import('./charm-rattleback.js?v=2'),
+  ()=>import('./charm-rattleback.js?v=3'),
   ()=>import('./charm-calendar.js?v=2'),
   ()=>(new Date().getMonth()+1)%12<3?import('./charm-winter-window.js?v=2'):{default(){}},
-  ()=>import('./charm-words.js?v=2'),
+  ()=>import('./charm-words.js?v=3'),
   ()=>import('./charm-war-cards.js?v=2'),
   ()=>import('./charm-shelf-books.js?v=2'),
   ()=>import('./charm-erdos-coins.js?v=2'),
