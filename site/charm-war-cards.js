@@ -154,6 +154,19 @@ function buildCardTemplate(cardW,cardH,cardT){
   return {pos:new Float32Array(pos),norm:new Float32Array(norm),uv:new Float32Array(uv),verts:pos.length/3};
 }
 
+function findContactMaterial(T,root){
+  let found=null;
+  root.traverse(node=>{
+    const m=node.material;
+    if(!found&&node.isMesh&&m?.isMeshBasicMaterial&&m.transparent&&m.map&&
+       !m.toneMapped&&!m.depthWrite&&m.blending===T.NormalBlending&&m.side===T.FrontSide&&
+       m.opacity===1&&m.map.image?.width===64&&m.map.image?.height===64){
+      found=m;
+    }
+  });
+  return found;
+}
+
 export default function warCards(desk){
   const {T,model}=desk;
   const proofVolume=model.details.get('proof-volume');
@@ -204,14 +217,22 @@ export default function warCards(desk){
 
   const root=new T.Group();
   root.userData.detail='war-cards';
-  // Lean against the lower-right cover margin of Solved conjectures, clear of the companion books on the left and the clay cat on the right.
-  root.position.set(narrow?-.22:-.38,1.522,narrow?-1.31:-1.34);
+  // Lean beside the lower-right margin of Solved conjectures, clear of its gold frame and the clay cat.
+  root.position.set(narrow?-.22:-.27,1.522,narrow?-1.31:-1.34);
   root.rotation.y=narrow?.08:.10;
 
   const mesh=new T.Mesh(geometry,material);
   mesh.castShadow=true;
   mesh.receiveShadow=true;
   root.add(mesh);
+  const contactMat=findContactMaterial(T,model.world);
+  const contactGeo=contactMat?new T.PlaneGeometry(cardW*2.75,.17):null;
+  const contact=contactGeo?new T.Mesh(contactGeo,contactMat):null;
+  if(contact){
+    contact.rotation.x=-Math.PI/2;
+    contact.position.set(0,.0015,.008);
+    root.add(contact);
+  }
   model.desk.add(root);
   desk.touchable(root);
 
@@ -351,6 +372,7 @@ export default function warCards(desk){
       document.removeEventListener('close',syncFromDom,true);
       root.removeFromParent();
       geometry.dispose();
+      contactGeo?.dispose();
       material.dispose();
       texture.dispose();
     },

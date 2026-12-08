@@ -17,12 +17,25 @@ function findFinishMaterial(T,root){
   return found;
 }
 
+function findContactMaterial(T,root){
+  let found=null;
+  root.traverse(node=>{
+    const m=node.material;
+    if(!found&&node.isMesh&&m?.isMeshBasicMaterial&&m.transparent&&m.map&&
+       !m.toneMapped&&!m.depthWrite&&m.blending===T.NormalBlending&&m.side===T.FrontSide&&
+       m.opacity===1&&m.map.image?.width===64&&m.map.image?.height===64){
+      found=m;
+    }
+  });
+  return found;
+}
+
 // Build a single chamfered crown-glass slide slab carrying per-vertex color and finish
 // (ground sea-glass bevel edges, bottle-glass sides, dark contact base) in one draw call.
 function buildGlassBody(T,W,D,H){
   const pos=[],norm=[],uv=[],col=[],fin=[];
   const rgb=hex=>{const c=new T.Color(hex);return [c.r,c.g,c.b];};
-  const baseCol=rgb(0x112024),sideCol=rgb(0x4b7470),bevelCol=rgb(0x90b8b2),topCol=rgb(0x193136);
+  const baseCol=rgb(0x162424),sideCol=rgb(0x466b66),bevelCol=rgb(0x7ca29a),topCol=rgb(0x1d3431);
   const push=(x,y,z,nx,ny,nz,c,rough,metal)=>{
     pos.push(x,y,z);norm.push(nx,ny,nz);uv.push(0,0);
     col.push(c[0],c[1],c[2]);
@@ -180,16 +193,16 @@ function paintDaylight(ctx,W,H,scene){
   // Right smoked optical-glass viewing window + raised cover slip border.
   const wx=W*.285,wy=H*.055,ww=W*.695,wh=H*.89;
   const glass=ctx.createLinearGradient(wx,wy,wx+ww,wy+wh);
-  glass.addColorStop(0,'#172d32');
-  glass.addColorStop(.52,'#112429');
-  glass.addColorStop(1,'#162b30');
+  glass.addColorStop(0,'#213935');
+  glass.addColorStop(.52,'#1a302d');
+  glass.addColorStop(1,'#1f3632');
   ctx.fillStyle=glass;
   ctx.fillRect(wx,wy,ww,wh);
 
   // Crisp pale sea-glass rim of the thin cover slip.
-  ctx.strokeStyle='rgba(170,210,204,.58)';ctx.lineWidth=3;
+  ctx.strokeStyle='rgba(176,204,194,.42)';ctx.lineWidth=2.6;
   ctx.strokeRect(wx+1.5,wy+1.5,ww-3,wh-3);
-  ctx.strokeStyle='rgba(218,242,238,.24)';ctx.lineWidth=1.2;
+  ctx.strokeStyle='rgba(216,236,228,.18)';ctx.lineWidth=1.2;
   ctx.strokeRect(wx+6,wy+6,ww-12,wh-12);
 
   // Subtle corner optical fiducial marks inside the cover slip.
@@ -382,6 +395,14 @@ export default function higgsSlide(desk){
 
   const plate=new T.Group();
   root.add(plate);
+  const contactMat=findContactMaterial(T,model.world);
+  const contactGeo=contactMat?new T.PlaneGeometry(W*1.16,D*1.38):null;
+  const contact=contactGeo?new T.Mesh(contactGeo,contactMat):null;
+  if(contact){
+    contact.rotation.x=-Math.PI/2;
+    contact.position.y=.0012;
+    root.add(contact);
+  }
   const bodyMesh=new T.Mesh(bodyGeo,finishMat);
   bodyMesh.castShadow=true;bodyMesh.receiveShadow=false;
   plate.add(bodyMesh);
@@ -406,6 +427,10 @@ export default function higgsSlide(desk){
     plate.rotation.set(tiltX,0,tiltZ);
     // Keep the lowest glass edge resting on the blotter so tilting never clips through it.
     plate.position.y=hw*Math.abs(Math.sin(tiltZ))+hd*Math.abs(Math.sin(tiltX));
+    if(contact){
+      contact.position.set(-tiltZ*hw*.22,.0012,tiltX*hd*.22);
+      contact.scale.set(1+Math.abs(tiltZ)*.25,1+Math.abs(tiltX)*.25,1);
+    }
   }
 
   function lampCatch(){
@@ -576,7 +601,7 @@ export default function higgsSlide(desk){
       window.removeEventListener('pointerup',onPointerEnd);
       window.removeEventListener('pointercancel',onPointerEnd);
       root.removeFromParent();
-      bodyGeo.dispose();topGeo.dispose();
+      bodyGeo.dispose();topGeo.dispose();contactGeo?.dispose();
       topMat.dispose();dayTex.dispose();glowTex.dispose();
     },
   };

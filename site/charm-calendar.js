@@ -118,6 +118,19 @@ function paintSheet(ctx,today,tomorrow){
   paintCard(ctx,256,0,256,320,tomorrow,17413+tomorrow.day*31);
 }
 
+function findContactMaterial(T,root){
+  let found=null;
+  root.traverse(node=>{
+    const m=node.material;
+    if(!found&&node.isMesh&&m?.isMeshBasicMaterial&&m.transparent&&m.map&&
+       !m.toneMapped&&!m.depthWrite&&m.blending===T.NormalBlending&&m.side===T.FrontSide&&
+       m.opacity===1&&m.map.image?.width===64&&m.map.image?.height===64){
+      found=m;
+    }
+  });
+  return found;
+}
+
 export default function(desk){
   const {T,model}=desk;
   // Reuse the desk's existing compiled surface materials so no new shader program is built.
@@ -136,7 +149,7 @@ export default function(desk){
   const root=new T.Group();
   root.userData.detail='desk-calendar';
   const baseYaw=narrow?-.22:-.38;
-  root.position.set(narrow?1.44:3.92,-.008,narrow?-1.12:.56);
+  root.position.set(narrow?1.44:3.92,-.010,narrow?-1.12:.56);
   root.scale.setScalar(narrow?.66:.92);
 
   const W=.37,H=.462,EW=.43,EH=.52,frontTilt=.30,backTilt=.36;
@@ -176,6 +189,14 @@ export default function(desk){
   const standMesh=new T.Mesh(standGeo,finishMat);
   standMesh.castShadow=true;standMesh.receiveShadow=true;
   root.add(standMesh);
+  const contactMat=findContactMaterial(T,model.world);
+  const contactGeo=contactMat?new T.PlaneGeometry(EW*1.28,(zFront-zBack)*1.42):null;
+  const contact=contactGeo?new T.Mesh(contactGeo,contactMat):null;
+  if(contact){
+    contact.rotation.x=-Math.PI/2;
+    contact.position.set(0,.0016,(zFront+zBack)/2);
+    root.add(contact);
+  }
 
   // One 512x512 canvas holds today's card (left), tomorrow's card (right) and plain stock (bottom).
   const canvas=document.createElement('canvas');
@@ -350,7 +371,7 @@ export default function(desk){
       clearTimeout(midnightTimer);
       button.remove();
       root.removeFromParent();
-      standGeo.dispose();tomorrowGeo.dispose();leafGeo.dispose();
+      standGeo.dispose();tomorrowGeo.dispose();leafGeo.dispose();contactGeo?.dispose();
       cardMat.dispose();texture.dispose();
     },
   };

@@ -14,6 +14,19 @@ function findFinishMaterial(T,root){
   return found;
 }
 
+function findContactMaterial(T,root){
+  let found=null;
+  root.traverse(node=>{
+    const m=node.material;
+    if(!found&&node.isMesh&&m?.isMeshBasicMaterial&&m.transparent&&m.map&&
+       !m.toneMapped&&!m.depthWrite&&m.blending===T.NormalBlending&&m.side===T.FrontSide&&
+       m.opacity===1&&m.map.image?.width===64&&m.map.image?.height===64){
+      found=m;
+    }
+  });
+  return found;
+}
+
 function buildCoinTemplate(T,radius,height){
   const pos=[],norm=[],col=[],fin=[];
   const rgb=hex=>{const c=new T.Color(hex);return [c.r,c.g,c.b];};
@@ -111,7 +124,16 @@ export default function erdosCoins(desk){
   const root=new T.Group();
   root.userData.detail='erdos-coins';
   // Rest on the green leather blotter right beside the loose-change tray.
-  root.position.set(narrow?1.60:2.48,.0435,narrow?1.15:1.09);
+  root.position.set(narrow?1.66:2.42,.0435,narrow?1.36:1.20);
+
+  const contactMat=findContactMaterial(T,model.world);
+  const contactGeo=contactMat?new T.PlaneGeometry(radius*7.4,radius*7.4):null;
+  const contact=contactGeo?new T.Mesh(contactGeo,contactMat):null;
+  if(contact){
+    contact.rotation.x=-Math.PI/2;
+    contact.position.y=.0012;
+    root.add(contact);
+  }
 
   const mesh=new T.Mesh(geometry,material);
   mesh.castShadow=true;
@@ -164,6 +186,12 @@ export default function erdosCoins(desk){
     }
     posAttr.needsUpdate=true;
     normAttr.needsUpdate=true;
+    if(contact){
+      let cx=0,cz=0,spread=0;
+      for(const coin of coins){cx+=coin.x;cz+=coin.z;spread=Math.max(spread,Math.hypot(coin.x,coin.z));}
+      contact.position.set(cx/COUNT,.0012,cz/COUNT);
+      contact.scale.setScalar(Math.max(1,(spread+radius)/(spacing+radius)+hoverAmount*.04));
+    }
     if(bounds){geometry.computeBoundingBox();geometry.computeBoundingSphere();}
   }
 
@@ -299,6 +327,7 @@ export default function erdosCoins(desk){
     dispose(){
       root.removeFromParent();
       geometry.dispose();
+      contactGeo?.dispose();
     },
   };
 }
