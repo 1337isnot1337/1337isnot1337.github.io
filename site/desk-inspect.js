@@ -9,7 +9,8 @@ export function inspectDeskObjects(stage,engine,room,deskCamera,getModel,redraw,
   const turnLabel=surface.getAttribute('aria-label');
   const objects={
     plant:['The windowsill cutting'], cup:['The pencil cup','Borrow a pencil'],
-    pencil:['Graphite pencil','Draw with it'], 'rose-pencil':['Rose pencil','Draw with it']
+    pencil:['Graphite pencil','Draw with it'], 'rose-pencil':['Rose pencil','Draw with it'],
+    tape:['Off the clock','Read the liner notes']
   };
   const display=new T.Scene(), camera=new T.PerspectiveCamera(35,1,.02,40);
   const stand=new T.Group();display.add(stand);
@@ -66,7 +67,7 @@ export function inspectDeskObjects(stage,engine,room,deskCamera,getModel,redraw,
   }
   function restPose(){
     yaw=active.includes('pencil')?-.72:-.24;
-    pitch=['drawer-note','crumb-plan','shim','screw'].includes(active)?.90:active==='prop-small-keys'?.68:
+    pitch=active==='tape'||['drawer-note','crumb-plan','shim','screw'].includes(active)?.90:active==='prop-small-keys'?.68:
       active.includes('pencil')?.94:active==='cup'?.32:active==='prop-pocket-compass'?-.72:.16;
   }
   function zoomBy(delta){
@@ -79,7 +80,7 @@ export function inspectDeskObjects(stage,engine,room,deskCamera,getModel,redraw,
     active=id;
     opener=stage.querySelector('[data-object="'+id+'"]');
     dialog.setAttribute('aria-label',label);
-    surface.setAttribute('aria-label',id.startsWith('room-') ? turnLabel+' Press Enter to open the source.' : turnLabel);
+    surface.setAttribute('aria-label',id.startsWith('room-') ? turnLabel+' Press Enter to open the source.' : id==='tape' ? turnLabel+' Press Enter to wind the reels.' : turnLabel);
     use.hidden=!action;use.textContent=id==='cup'?life.cupAction():action||'';
     restPose();zoom=zoomTarget=0;liftStarted=-Infinity;
     life.inspect('',active,null,'open');
@@ -155,6 +156,11 @@ export function inspectDeskObjects(stage,engine,room,deskCamera,getModel,redraw,
     if(active.startsWith('room-') && (e.key==='Enter' || e.key===' ')){
       e.preventDefault();followPoster();return;
     }
+    if(active==='tape' && (e.key==='Enter' || e.key===' ')){
+      e.preventDefault();
+      life.windTape('reel-0',e.shiftKey?-1.6:1.6,0);
+      redraw();return;
+    }
     if(working&&(e.key==='Enter'||e.key===' ')){
       e.preventDefault();working.activate(working.primary,motion.matches);redraw();return;
     }
@@ -197,6 +203,7 @@ export function inspectDeskObjects(stage,engine,room,deskCamera,getModel,redraw,
     }
     const x=dx*press.sensitivity,y=dy*press.sensitivity;
     if(working?.drag(press.control,x,y,stand.quaternion))redraw();
+    else if(active==='tape' && press.onObject && life.windTape(press.part,x,y))redraw();
     else if((active==='archive'||active==='proof')&&life.pullSlip(press.part,x,y))redraw();
     else {
       if(active==='plant')life.brushLeaf(press.part,x,y);
@@ -252,7 +259,11 @@ export function inspectDeskObjects(stage,engine,room,deskCamera,getModel,redraw,
       const copy=item.clone(true);
       if(item.userData.roomPoster)copy.traverse(node=>node.layers.enable(0));
       copy.position.set(0,0,0);copy.quaternion.identity();copy.scale.setScalar(1);
-      const box=new T.Box3().setFromObject(copy,true);
+      const box=new T.Box3();
+      if(active==='tape'){
+        copy.updateMatrixWorld(true);
+        copy.traverseVisible(node=>{if(node.isMesh)box.expandByObject(node,true);});
+      }else box.setFromObject(copy,true);
       box.max.y+=copy.userData.inspectionHeadroom||0;
       const center=box.getCenter(new T.Vector3());
       radius=box.getBoundingSphere(new T.Sphere()).radius;copy.position.sub(center);stand.add(copy);

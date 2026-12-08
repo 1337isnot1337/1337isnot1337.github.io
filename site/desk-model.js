@@ -705,6 +705,83 @@ export async function furnish(scene, narrow, repaint, software=false, posterMode
     c.strokeStyle='#796c6f';c.lineWidth=.009;c.beginPath();c.arc(.085,h*.50,.077,0,2*Math.PI);c.stroke();
     for(let i=0;i<3;i++){c.beginPath();c.moveTo(.13,.063+i*.04);c.bezierCurveTo(.23,i*.04,.29,.14+i*.04,w,.05+i*.04);c.stroke();}
   },.34,.118,-.252,true);
+  // Plum cassette on the front-left of the blotter with two geared reels behind its window.
+  const tape=tag(group(world,narrow?-1.16:-1.48,.045,narrow?1.49:1.59),'tape',[0,.07,0],1.04,.64);
+  tape.rotation.y=.19;tape.scale.setScalar(narrow?.56:.68);tape.userData.quiet=software;
+  box(tape,1.04,.084,.64,finish(0x63455d,.52),0,.042,0,.026);
+  box(tape,.66,.016,.12,finish(0x55394f,.54),0,.086,.25,.006);
+  for(const x of [-.18,.18])cylinder(tape,.019,.019,.006,finish(0x281e24,.85),x,.093,.25,10);
+  for(const x of [-.08,.08])box(tape,.026,.006,.018,finish(0x281e24,.85),x,.093,.265);
+  box(tape,.86,.008,.38,finish(0xdcc2cb,.88),0,.086,-.045,.004);
+  box(tape,.58,.010,.172,finish(0x3a2e38,.38,.08),0,.089,-.018,.004);
+  cylinder(tape,.080,.080,.006,finish(0x3a2923,.62),-.215,.094,-.018,18);
+  cylinder(tape,.072,.072,.006,finish(0x3a2923,.62),.215,.094,-.018,18);
+  drawn(tape,.84,.36,(c,w,h)=>{
+    c.fillStyle='#dcc2cb';c.fillRect(0,0,w,h*.33);
+    c.fillStyle='#efe2d5';c.fillRect(0,h*.33,w,h*.67);
+    c.strokeStyle='#7b5870';c.lineWidth=.006;
+    c.beginPath();c.moveTo(.022,h*.33);c.lineTo(w-.022,h*.33);c.stroke();
+    c.strokeStyle='#a88a9a';c.lineWidth=.003;
+    c.beginPath();c.moveTo(.022,h*.82);c.lineTo(w-.022,h*.82);c.stroke();
+    // Leave the center window area clear so the smoked recess shows cleanly.
+    c.clearRect((w-.58)/2,h*.345,.58,.168);
+    // Tiny hand-drawn gold star sticker echoing the cassette artwork.
+    const sx=w-.078,sy=h*.165;
+    c.fillStyle='#e7ae45';c.strokeStyle='#b47a24';c.lineWidth=.005;c.beginPath();
+    for(let i=0;i<10;i++){
+      const a=i*Math.PI/5-Math.PI/2,r=i%2?.020:.046;
+      c[i?'lineTo':'moveTo'](sx+r*Math.cos(a),sy+r*Math.sin(a));
+    }
+    c.closePath();c.fill();c.stroke();
+    c.resetTransform();
+    const {width:cw,height:ch}=c.canvas;
+    c.fillStyle='#3b2235';c.textAlign='center';c.textBaseline='middle';
+    c.font='italic bold '+Math.round(ch*.24)+'px Georgia';
+    c.fillText('off the clock',cw*.46,ch*.175,cw*.74);
+    c.fillStyle='#5c3f52';c.font='bold '+Math.round(ch*.13)+'px monospace';
+    c.fillText('A',cw*.075,ch*.57);c.fillText('90',cw*.915,ch*.57);
+    c.font='600 '+Math.round(ch*.098)+'px monospace';
+    c.fillText('ALIEN STAGE · MOTHICA',cw*.5,ch*.91,cw*.90);
+  },0,.0915,-.045,true,460);
+  for(const [index,x] of [-.215,.215].entries()){
+    const reel=detail('reel-'+index,tape,x,.102,-.018);
+    cylinder(reel,.064,.064,.014,cream,0,-.004,0,18);
+    cylinder(reel,.031,.031,.017,finish(0x2d2329,.78),0,-.002,0,14);
+    for(let tooth=0;tooth<6;tooth++){
+      const a=tooth*Math.PI/3;
+      box(reel,.011,.011,.015,brassDark,.044*Math.sin(a),-.001,.044*Math.cos(a));
+    }
+  }
+  const eatenTape=detail('eaten-tape',tape,0,.042,.31);
+  wire(eatenTape,[[-.14,0,0],[-.06,.012,.15],[.10,.005,.20],[.14,.010,.08],[.05,.002,.12],[-.02,.008,.05],[.08,0,0]],.009,finish(0x4b3830,.42,.08));
+  eatenTape.visible=false;
+  const windingPencil=detail('tape-pencil',tape,.43,.17,.08);
+  cylinder(windingPencil,.028,.028,.57,finish(0xb5788c,.46),0,.272,0,6);
+  cylinder(windingPencil,.027,.007,.074,cream,0,-.045,0,6);
+  cylinder(windingPencil,.007,0,.020,finish(0x35313b,.43),0,-.092,0,6);
+  cylinder(windingPencil,.029,.029,.022,brass,0,.564,0,12);
+  cylinder(windingPencil,.028,.028,.044,finish(0xd58c84,.72),0,.595,0,12);
+  windingPencil.rotation.z=-.64;windingPencil.visible=false;
+  const tapeBack=detail('tape-back',tape,0,-.001,0);
+  drawn(tapeBack,.88,.38,(c,w,h)=>{
+    c.fillStyle='#d7bcc8';c.fillRect(0,0,w,h);
+    c.strokeStyle='#7a566f';c.lineWidth=.006;c.strokeRect(.018,.018,w-.036,h-.036);
+    c.strokeStyle='#9e7d91';c.lineWidth=.003;
+    c.beginPath();c.moveTo(.04,h*.62);c.lineTo(w-.04,h*.62);c.stroke();
+    c.resetTransform();
+    const {width:cw,height:ch}=c.canvas;
+    c.fillStyle='#3d2336';c.textAlign='center';c.textBaseline='middle';
+    c.font='italic bold '+Math.round(ch*.22)+'px Georgia';
+    c.fillText('Side B · one very long loop',cw/2,ch*.37,cw*.88);
+    c.fillStyle='#5c3f52';c.font='600 '+Math.round(ch*.11)+'px monospace';
+    c.fillText('ROUND 6 · BLACK SORROW · NOCTURNAL',cw/2,ch*.79,cw*.88);
+  },0,0,0,true,430).rotation.x=Math.PI/2;
+  tapeBack.visible=false;
+  const litEdge=detail('tape-light-edge',tape,0,.042,.323);
+  const edgeFace=letter(litEdge,'S T A G E   B',.56,.048,0,0,.002,{ink:'#ffdfa8',italic:true});
+  edgeFace.material.emissive.set(0xf7cd98);edgeFace.material.emissiveMap=edgeFace.material.map;edgeFace.material.emissiveIntensity=.95;
+  litEdge.visible=false;
+  for(const x of [-.465,.465])for(const z of [-.268,.258])cylinder(tape,.017,.017,.008,brass,x,.086,z,8);
   await yieldToBrowser();
   // One curved blade and a painted vein texture are shared by every leaf on the cutting.
   const leafShape=new T.PlaneGeometry(1,1,smallGraphics?6:performanceMode?8:12,smallGraphics?10:performanceMode?12:20);
@@ -1102,6 +1179,20 @@ export async function furnish(scene, narrow, repaint, software=false, posterMode
   }
   bead(moth,0,0,0,.011,.011,.051,finish(0x685341));
   moth.visible=false;
+  const stageLights=detail('stage-lights',world,narrow?1.72:2.85,.90,-2.128);
+  const stageCanvas=document.createElement('canvas');stageCanvas.width=256;stageCanvas.height=160;
+  const sc=stageCanvas.getContext('2d');
+  const stageGlow=sc.createRadialGradient(102,80,8,102,80,86);
+  stageGlow.addColorStop(0,'#f7ca88d8');stageGlow.addColorStop(.55,'#f4c48866');stageGlow.addColorStop(1,'#f4c48800');
+  sc.fillStyle=stageGlow;sc.fillRect(0,0,256,160);
+  const stageBeam=sc.createRadialGradient(178,80,6,178,80,76);
+  stageBeam.addColorStop(0,'#efacc8cc');stageBeam.addColorStop(.55,'#eab9cb55');stageBeam.addColorStop(1,'#eab9cb00');
+  sc.fillStyle=stageBeam;sc.fillRect(0,0,256,160);
+  const stageTex=new T.CanvasTexture(stageCanvas);stageTex.colorSpace=T.SRGBColorSpace;
+  const stagePool=mesh(stageLights,new T.PlaneGeometry(narrow?.64:1.05,narrow?.38:.64),
+    new T.MeshBasicMaterial({map:stageTex,transparent:true,toneMapped:false,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}));
+  stagePool.castShadow=false;stagePool.receiveShadow=false;
+  stageLights.visible=false;
   await yieldToBrowser();
   const {coves,walls,shelfGardens,showPosters:displayPosters,posterAtlases,readingBulb,outdoors,windowBounds,updateSky}=await decorateRoom(room,{yieldToBrowser,desk:world,narrow,smallGraphics,performanceMode,half,group,box,bead,cylinder,wire,finish,photo,tag,detail,drawn,weave,wood,trim,floorMat,night});
   displayPosters(posterMode);
@@ -1140,7 +1231,7 @@ export async function furnish(scene, narrow, repaint, software=false, posterMode
   }
   contactShadow(stand,1.99,.87,.05);
   contactShadow(file,1.85,1.26,.05); contactShadow(book,1.19,1.58,.05);
-  contactShadow(letters,1.28,.74,.025);
+  contactShadow(tape,.99,.58,.035); contactShadow(letters,1.28,.74,.025);
   contactShadow(scope,1.57,.78,.12); contactShadow(lamp,.78,.78,.38); contactShadow(mug,.25,.25,.12);
   const contactMap=new T.CanvasTexture(contact);contactMap.flipY=false;
   // Daylight through the window falls in world space across every surface.
