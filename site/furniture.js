@@ -2,7 +2,7 @@ import * as T from './vendor/three/three.module.min.js';
 import { furnish } from './desk-model.js?v=61';
 import { claimDeskStage, compactDesk, deskPixelRatio, driverIdle, pixelGridQuery, restingWork } from './desk-stage.js?v=2';
 import { posterPickLayer } from './desk-poster-batch.js?v=2';
-import { inspectDeskObjects } from './desk-inspect.js?v=22';
+import { inspectDeskObjects } from './desk-inspect.js?v=23';
 
 import { attachDeskPointer } from './desk-pointer.js?v=28';
 
@@ -591,7 +591,7 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
     if(software)bulb.visible=beam.visible=readingLight.visible=Boolean(bulb.intensity||beam.intensity||readingLight.intensity);
     model.bulbGlass.emissiveIntensity=.08+2.12*warmth+peek('lamp')*.31;
     if(held && movingPixels)setResolution(false);
-    if(inspector.paint(time,dt)){
+    if(inspector.paint(time,dt,!software&&!performanceMode)){
       animating=true;
       if((events.active || nightTravel!==nightGoal) && !document.hidden)redraw();
       return;
