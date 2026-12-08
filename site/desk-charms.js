@@ -29,6 +29,7 @@ const details=[
   ()=>import('./charm-drawer-marbles.js?v=1'),
   ()=>import('./charm-prism.js?v=1'),
   ()=>import('./charm-moth.js?v=1'),
+  ()=>import('./charm-rover-2022.js?v=1'),
 ];
 
 export function deskCharms(host){
