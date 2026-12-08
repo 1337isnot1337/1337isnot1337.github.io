@@ -1,4 +1,4 @@
-// A small ring-bound desk calendar on the upper hutch shelf showing the visitor's local date,
+// A small ring-bound desk calendar on the right worktop showing the visitor's local date,
 // with pencilled margin notes on dates that belong to this desk.
 import { batchDeskMeshes } from './desk-batch.js?v=2';
 
@@ -135,11 +135,11 @@ export default function(desk){
   const narrow=model.targets.get('plant').root.position.x>-3;
   const root=new T.Group();
   root.userData.detail='desk-calendar';
-  const baseYaw=narrow?.15:.20;
-  root.position.set(narrow?-1.72:-3.02,1.52,narrow?-1.44:-1.46);
-  if(narrow)root.scale.setScalar(.64);
+  const baseYaw=narrow?-.22:-.38;
+  root.position.set(narrow?1.44:3.92,-.008,narrow?-1.12:.56);
+  root.scale.setScalar(narrow?.66:.92);
 
-  const W=.37,H=.462,EW=.43,EH=.52,frontTilt=.21,backTilt=.34;
+  const W=.37,H=.462,EW=.43,EH=.52,frontTilt=.30,backTilt=.36;
   const ridgeY=EH*Math.cos(frontTilt),zFront=EH*Math.sin(frontTilt);
   const BH=ridgeY/Math.cos(backTilt),zBack=-BH*Math.sin(backTilt);
 
@@ -216,7 +216,7 @@ export default function(desk){
 
   let todayEntry,tomorrowEntry,midnightTimer=0,alive=true;
   let open=false,flip=0,flipVel=0,hoverLift=0;
-  const openAngle=5.25;
+  const openAngle=5.12;
 
   const nav=desk.stage.querySelector('.desk-objects');
   const button=document.createElement('button');
