@@ -18,6 +18,10 @@ export function deskLife(stage, getModel, redraw, reduced, isPerformance=()=>fal
   let handleStarted=0,handleSpring=0,stampBorrowed=false,postcardHeld=false;
   let potTurn=0,nibble=0,plantOpen=0,leafCut=false,leafSaved=false,fallStart=0,dew=0,dewFall=0,dewTilt=0,borrowedIndex=-1,hop=0;
   const leafBends=new Map(), dewStart=new Vector3(), fragmentStart=new Vector3();
+  const frontLeaves=['leaf-0-3','leaf-2-3','leaf-3-3','nibbled-leaf'];
+  const sproutKick=[0,0,0,0];
+  const vines={'hutch-vine--1':{angle:0,vel:0},'hutch-vine-1':{angle:0,vel:0}};
+  let dewQuiver=0,plantFocused=false,reducedLeafPose=false,lastPotAngle=0;
   const lampOrigin=new Vector3(), lightAxis=new Vector3(), incident=new Vector3();
   let sproutLean=0,sproutGoal=0,sproutTime=performance.now();
   let lampAngle=0,lampPitch=0,lampClicks=0,lampClickTime=0,lampLit=false,warmAt=0,mothIdle=performance.now(),mothRest=false,mothScared=0;
@@ -452,15 +456,80 @@ export function deskLife(stage, getModel, redraw, reduced, isPerformance=()=>fal
       if(Math.cos(yaw)<0)reversedBooks.add(id);else reversedBooks.delete(id);
     }
   }
-  function brushLeaf(name,dx,dy){
-    if(name==='whole-leaf'||name==='bitten-leaf'||name==='caterpillar')name='nibbled-leaf';
+  function leafName(name){
+    return name==='whole-leaf'||name==='bitten-leaf'||name==='caterpillar'||name==='dew' ? 'nibbled-leaf' : name;
+  }
+  function pushLeaf(name,dx,dy,scale=1){
+    name=leafName(name);
     if(name!=='nibbled-leaf'&&!name.startsWith('leaf-'))return false;
-    const node=part(name);
-    if(!node)return false;
-    const current=leafBends.get(name)||[0,0];
-    current[0]=clamp(current[0]+dy*.62,-.38,.38);
-    current[1]=clamp(current[1]+dx*.58,-.32,.32);
-    leafBends.set(name,current);return true;
+    if(!part(name))return false;
+    const s=leafBends.get(name)||[0,0,0,0];
+    const ix=clamp(dx,-.75,.75)*scale, iy=clamp(dy,-.75,.75)*scale;
+    s[0]=clamp(s[0]+iy*.45,-.48,.48);
+    s[1]=clamp(s[1]+ix*.45,-.42,.42);
+    s[2]=clamp(s[2]+iy*12,-5.5,5.5);
+    s[3]=clamp(s[3]+ix*12,-5.5,5.5);
+    leafBends.set(name,s);
+    if(name==='nibbled-leaf'&&dew<1)dewQuiver=Math.min(1,dewQuiver+Math.hypot(ix,iy)*2.6);
+    return true;
+  }
+  function brushLeaf(name,dx,dy){
+    name=leafName(name);
+    if(!pushLeaf(name,dx,dy,1))return false;
+    const match=name==='nibbled-leaf'?[1,3]:name.match(/^leaf-(\d)-(\d)$/)?.slice(1).map(Number);
+    if(match){
+      const [j,k]=match;
+      for(const nk of [k-1,k+1]){
+        if(nk<0||nk>3)continue;
+        pushLeaf(j===1&&nk===3?'nibbled-leaf':'leaf-'+j+'-'+nk,dx,dy,.55);
+      }
+    }
+    if(reduced.matches)return true;
+    sproutKick[2]=clamp(sproutKick[2]+clamp(dy,-.75,.75)*4,-3,3);
+    sproutKick[3]=clamp(sproutKick[3]+clamp(dx,-.75,.75)*4,-3,3);
+    return true;
+  }
+  function hoverBrush(name,dx,dy){
+    if(reduced.matches)return false;
+    const stepX=clamp(dx,-.05,.05)*34, stepY=clamp(dy,-.05,.05)*34;
+    if(name==='sprout'){
+      sproutKick[2]=clamp(sproutKick[2]+stepY*6,-3.5,3.5);
+      sproutKick[3]=clamp(sproutKick[3]+stepX*6,-3.5,3.5);
+      return true;
+    }
+    return brushLeaf(name,stepX,stepY);
+  }
+  function brushVine(name,dx,dy){
+    if(reduced.matches)return false;
+    const state=vines[name];
+    if(!state||!part(name))return false;
+    const side=name.endsWith('--1')?-1:1;
+    const push=clamp(dx,-.05,.05)*85+(Math.abs(dy)>.002?-side*Math.min(Math.abs(dy),.05)*18:0);
+    if(Math.abs(push)<.01)return false;
+    state.vel=clamp(state.vel+push,-2.8,2.8);
+    return true;
+  }
+  function focusPlant(focused,keyboard){
+    plantFocused=focused;
+    if(focused&&keyboard&&!reduced.matches){
+      for(const [i,id] of frontLeaves.entries())brushLeaf(id,.38*(i%2?1:-1),.24);
+      if(dew<1)dewQuiver=Math.min(1,dewQuiver+.65);
+    }
+  }
+  function calm(){
+    plantFocused=false;dewQuiver=0;sproutKick.fill(0);lastPotAngle=potTurn;
+    if(!getModel())return;
+    for(const id of leafBends.keys()){const blade=part(id);if(blade)blade.rotation.set(0,0,0);}
+    leafBends.clear();
+    if(reducedLeafPose){
+      for(const id of frontLeaves){const blade=part(id);if(blade)blade.rotation.set(0,0,0);}
+      reducedLeafPose=false;
+    }
+    const drop=part('dew');if(drop)drop.scale.set(1,1,1);
+    for(const [name,state] of Object.entries(vines)){
+      state.angle=state.vel=0;
+      const tendril=part(name);if(tendril)tendril.rotation.set(0,0,0);
+    }
   }
   function inspect(name,id,delta,event) {
     if(event==='open'&&id==='screw')lookedAtScrew=true;
@@ -715,7 +784,18 @@ export function deskLife(stage, getModel, redraw, reduced, isPerformance=()=>fal
     part('bitten-leaf').visible=bitten;
     part('caterpillar').visible=inHand==='plant';
     const pot=object('plant');
-    pot.rotation.y=potTurn+peek('plant')*.23;
+    const potAngle=potTurn+peek('plant')*.23;
+    pot.rotation.y=potAngle;
+    const potDelta=potAngle-lastPotAngle;
+    lastPotAngle=potAngle;
+    if(animate&&Math.abs(potDelta)>.0005){
+      // Leaves trail behind the turning pot and settle back on their springs.
+      const lag=clamp(-potDelta*1.9,-.26,.26);
+      for(let j=0;j<5;j++)for(let k=0;k<4;k++){
+        pushLeaf(j===1&&k===3?'nibbled-leaf':'leaf-'+j+'-'+k,lag*(.65+.14*k),Math.abs(lag)*.12,.55);
+      }
+      sproutKick[3]=clamp(sproutKick[3]+lag*3.2,-3,3);
+    }
     if(inHand==='plant'&&nibble>.95)leafCut=true;
     // Wait until the plant returns to the shelf so the leaf drops where the visitor can see it.
     if(leafCut&&inHand!=='plant'&&!fallStart){
@@ -734,18 +814,57 @@ export function deskLife(stage, getModel, redraw, reduced, isPerformance=()=>fal
         lerp(fragmentStart.z,-1.46,falling));
       fragment.rotation.set(.8*(1-falling),.45+falling*.8,-.56*(1-falling));
     }
-    for(const [id,angles] of leafBends){
-      const blade=part(id);
-      blade.rotation.x=angles[0];blade.rotation.z=angles[1];
-      const decay=Math.exp(-dt*6.4);
-      angles[0]*=decay;angles[1]*=decay;
-      if(Math.hypot(...angles)<.002){blade.rotation.set(0,0,0);leafBends.delete(id);}
+    const plantStatic=!motion&&!simple&&(peek('plant')>0||plantFocused);
+    if(animate){
+      if(reducedLeafPose){
+        for(const id of frontLeaves){const blade=part(id);if(blade&&!leafBends.has(id))blade.rotation.set(0,0,0);}
+        reducedLeafPose=false;
+      }
+      const sub=dt>.025?2:1, step=dt/sub;
+      for(const [id,s] of leafBends){
+        const blade=part(id);
+        if(!blade){leafBends.delete(id);continue;}
+        for(let n=0;n<sub;n++){
+          s[2]+=(-62*s[0]-7.4*s[2])*step;
+          s[3]+=(-62*s[1]-7.4*s[3])*step;
+          s[0]=clamp(s[0]+s[2]*step,-.48,.48);
+          s[1]=clamp(s[1]+s[3]*step,-.42,.42);
+        }
+        blade.rotation.set(s[0],s[1]*.58,-s[1]);
+        if(Math.hypot(s[0],s[1])<.002&&Math.hypot(s[2],s[3])<.01){
+          blade.rotation.set(0,0,0);leafBends.delete(id);
+        }
+      }
+    }else{
+      for(const [id,s] of leafBends){
+        const blade=part(id);
+        if(!blade){leafBends.delete(id);continue;}
+        const decay=Math.exp(-dt*12);
+        s[0]*=decay;s[1]*=decay;s[2]=0;s[3]=0;
+        blade.rotation.set(s[0],s[1]*.58,-s[1]);
+        if(Math.hypot(s[0],s[1])<.002){blade.rotation.set(0,0,0);leafBends.delete(id);}
+      }
+      if(plantStatic){
+        for(const id of frontLeaves){const blade=part(id);if(blade&&!leafBends.has(id))blade.rotation.set(.16,.09,-.12);}
+        reducedLeafPose=true;
+      }else if(reducedLeafPose){
+        for(const id of frontLeaves){const blade=part(id);if(blade&&!leafBends.has(id))blade.rotation.set(0,0,0);}
+        reducedLeafPose=false;
+      }
     }
     const drop=part('dew');
     if(dew<1&&inHand==='plant')dew=clamp(dew+dt*dewTilt*.69,0,1);
     drop.position.set(...leafPoint(.32+dew*.66,.025));
     drop.position.y-=.004;
     drop.visible=dew<1;
+    if(animate&&dew<1&&dewQuiver>.005){
+      const q=dewQuiver*Math.sin(time*.048);
+      drop.scale.set(1+.24*q,1-.24*q,1+.15*q);
+      dewQuiver*=Math.exp(-dt*6.5);
+      if(dewQuiver<=.005){dewQuiver=0;drop.scale.set(1,1,1);}
+    }else if(dewQuiver){
+      dewQuiver=0;drop.scale.set(1,1,1);
+    }
     if(!dewFall&&dew===1){
       part('dew-track').localToWorld(dewStart.copy(drop.position));
       pot.worldToLocal(dewStart);
@@ -763,6 +882,18 @@ export function deskLife(stage, getModel, redraw, reduced, isPerformance=()=>fal
       ripple.scale.setScalar(1+rip*2.3);
       for(const ring of ripple.children)if(ring.material)ring.material.opacity=(1-rip)*.66;
     }
+    let sproutMoving=false;
+    if(animate&&(Math.hypot(sproutKick[0],sproutKick[1])>=.002||Math.hypot(sproutKick[2],sproutKick[3])>=.01)){
+      const sub=dt>.025?2:1, step=dt/sub;
+      for(let n=0;n<sub;n++){
+        sproutKick[2]+=(-110*sproutKick[0]-11*sproutKick[2])*step;
+        sproutKick[3]+=(-110*sproutKick[1]-11*sproutKick[3])*step;
+        sproutKick[0]=clamp(sproutKick[0]+sproutKick[2]*step,-.35,.35);
+        sproutKick[1]=clamp(sproutKick[1]+sproutKick[3]*step,-.35,.35);
+      }
+      if(Math.hypot(sproutKick[0],sproutKick[1])<.002&&Math.hypot(sproutKick[2],sproutKick[3])<.01)sproutKick.fill(0);
+      else sproutMoving=true;
+    }else if(!animate)sproutKick.fill(0);
     const leanGoal=lampOn?.20:0;
     if(leanGoal!==sproutGoal){sproutGoal=leanGoal;sproutTime=time;}
     const sproutStep=Math.max(0,(time-sproutTime)/1000);
@@ -773,7 +904,30 @@ export function deskLife(stage, getModel, redraw, reduced, isPerformance=()=>fal
     }
     const leaning=sproutLean!==leanGoal;
     const toward=Math.atan2(model.lamp.position.x-pot.position.x,model.lamp.position.z-pot.position.z)-potTurn;
-    part('sprout').rotation.set(Math.cos(toward)*sproutLean,0,-Math.sin(toward)*sproutLean);
+    const staticSprout=plantStatic?.09:0;
+    part('sprout').rotation.set(Math.cos(toward)*sproutLean+sproutKick[0]+staticSprout,0,-Math.sin(toward)*sproutLean-sproutKick[1]-staticSprout);
+    let vineMoving=false;
+    for(const [name,state] of Object.entries(vines)){
+      const tendril=part(name);
+      if(!tendril)continue;
+      if(!animate){
+        if(state.angle||state.vel){state.angle=state.vel=0;tendril.rotation.set(0,0,0);}
+        continue;
+      }
+      if(Math.abs(state.angle)>=.002||Math.abs(state.vel)>=.01){
+        const sub=dt>.025?2:1, step=dt/sub;
+        for(let n=0;n<sub;n++){
+          state.vel+=(-46*state.angle-4.6*state.vel)*step;
+          state.angle=clamp(state.angle+state.vel*step,-.32,.32);
+        }
+        if(Math.abs(state.angle)<.002&&Math.abs(state.vel)<.01){
+          state.angle=state.vel=0;tendril.rotation.set(0,0,0);
+        }else{
+          tendril.rotation.set(-Math.abs(state.angle)*.09,state.angle*.42,state.angle);
+          vineMoving=true;
+        }
+      }
+    }
     const springtail=part('springtail');
     hop=motion?Math.max(0,hop-dt):0;
     springtail.position.y=.011+Math.sin(Math.PI*(hop/.22))*.025;
@@ -979,7 +1133,7 @@ export function deskLife(stage, getModel, redraw, reduced, isPerformance=()=>fal
     const wakeAt=mothWake&&sproutWake ? Math.min(mothWake,sproutWake) : mothWake||sproutWake;
     return { drift, warm, settled: Boolean(letterSettled||coverSettled||ribbonSettled||clipSettled||sheetsSettled), active: Boolean(
       (motion&&planePreview)||(spinTape&&tapePreview)||scanning||Math.abs(planeSpeed)>.025||propTravel>0||(!planeGrab&&lift>.005)||(!planeGrab&&Math.abs(aimOffset)>.01)||Math.hypot(marbleSpeed,marbleDepthSpeed)>.022||(motion&&swing<1)||linerLift!==linerGoal||
-      afterglow>0||pencilMoving||cupClinking||bookMoving||letterMoving||clipMoving||sheetsMoving||guideLift!==foldGoal||(!folderHeld&&peekFolder>0)||(inHand==='plant'&&time-plantOpen<15600)||(inHand==='plant'&&dewTilt>0&&dew<1)||freeDrop.visible||ripple.visible||hop>0||leafBends.size||falling<1||cableMoving||resolution<1||stickerLift!==sticker||flying||(lampOn&&warm<1)), wakeAt};
+      afterglow>0||pencilMoving||cupClinking||bookMoving||letterMoving||clipMoving||sheetsMoving||guideLift!==foldGoal||(!folderHeld&&peekFolder>0)||(inHand==='plant'&&time-plantOpen<15600)||(inHand==='plant'&&dewTilt>0&&dew<1)||freeDrop.visible||ripple.visible||hop>0||leafBends.size||dewQuiver>.005||sproutMoving||vineMoving||falling<1||cableMoving||resolution<1||stickerLift!==sticker||flying||(lampOn&&warm<1)), wakeAt};
   }
-  return {tap,gestures,movePrint,stow,drawerChange,drawerMomentum,pullComplaint,lampChange,brushLeaf,cupAction,aimPart,touchPart,pointerMoved,startleMoth,summonMoth,inspect,folderPose,pullSlip,windTape,tapeStanding,releaseProps,updateInspection,update};
+  return {tap,gestures,movePrint,stow,drawerChange,drawerMomentum,pullComplaint,lampChange,brushLeaf,hoverBrush,brushVine,focusPlant,calm,cupAction,aimPart,touchPart,pointerMoved,startleMoth,summonMoth,inspect,folderPose,pullSlip,windTape,tapeStanding,releaseProps,updateInspection,update};
 }

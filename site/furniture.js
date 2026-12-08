@@ -454,6 +454,9 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
     const id=event.target.dataset.object;
     const state=targetStyles.get(id);
     if(state?.rect)placeTarget(event.target,state.rect,type==='focusin');
+    if(id==='plant'&&!performanceMode&&!software){
+      life.focusPlant(type==='focusin',!('pointerInput' in stage.dataset));redraw();
+    }
     const next=type==='focusin'&&!performanceMode&&!('pointerInput' in stage.dataset)&&['file','letters','book'].includes(id)?id:'';
     if(focused!==next){
       focused=next;
@@ -875,6 +878,15 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
       return '';
     },
     part(){return lastPart;},
+    brush(id,partName,dx,dy){
+      if(performanceMode||software||inspector.active()||opened)return;
+      if(id==='plant'&&life.hoverBrush(partName,dx,dy))redraw();
+      else if(partName.startsWith('hutch-vine-')&&life.brushVine(partName,dx,dy))redraw();
+    },
+    touchPart(id,partName){
+      if(performanceMode||software||inspector.active()||opened)return;
+      if(id==='plant'&&life.hoverBrush(partName||'leaf-0-3',.008,.005))redraw();
+    },
     tapPart(name){
       const labels={
         'drawer-note':'A complaint from the furniture',
@@ -915,6 +927,10 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
       }
       if(name&&life.brushLeaf(name,dx*35,dy*35)){
         detailMoved=true;redraw();return true;
+      }
+      if(name?.startsWith('hutch-vine-')){
+        if(!performanceMode&&!software&&life.brushVine(name,dx,dy))redraw();
+        return false;
       }
       const gesture=life.gestures[name];
       if(!gesture){
@@ -1028,7 +1044,7 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
     clearTimeout(clockTimer);clockTimer=0;
     clearTimeout(settleTimer);settleTimer=0;
     clearTimeout(hoverTimer);hovered=hoverWaiting=hoveredPart=focused='';life.aimPart('');delete stage.dataset.lifted;
-    if(enabled)charms?.sleep();else wakeCharms();
+    if(enabled){charms?.sleep();life.calm();}else wakeCharms();
     if(flatPan())gazeX=gazeY=targetX=targetY=0;
     else canvas.style.transform=navigation.style.transform='';
     if(model)for(const group of model.shelfGardens)group.visible=!enabled;
