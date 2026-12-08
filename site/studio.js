@@ -139,7 +139,10 @@
     let context=null;
     software=false;
     try{
-      context=sceneCanvas.getContext('webgl2',{alpha:false,antialias:false,powerPreference:'default'});
+      // Antialiasing is fixed when the WebGL context opens; switching performance mode later keeps it.
+      const options={alpha:false,powerPreference:'default'};
+      context=(!performanceMode && sceneCanvas.getContext('webgl2',{...options,antialias:true,failIfMajorPerformanceCaveat:true}))
+        || sceneCanvas.getContext('webgl2',{...options,antialias:false});
       const info=context?.getExtension('WEBGL_debug_renderer_info');
       const renderer=context?.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : context.RENDERER);
       software=/swiftshader|llvmpipe|softpipe|software rasterizer|microsoft basic render driver/i.test(renderer||'');

@@ -1,6 +1,10 @@
-/* Sample the 3D canvas independently of text and controls. */
+/* Treat the rendered scene as an image. The reading layer stays independent. */
 @media screen and (forced-colors: none) and (prefers-contrast: no-preference) {
-  .desktop-picture.is-rendered .furniture-canvas {
+  .desktop-picture.is-rendered .furniture-canvas[data-pixel-sampling] {
     image-rendering: pixelated;
+  }
+
+  .desktop-picture.is-rendered .furniture-canvas:not([data-pixel-sampling]) {
+    filter: url("/assets/pixel-grid.svg?v=4#grid");
   }
 }

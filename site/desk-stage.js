@@ -11,16 +11,22 @@ export function compactDesk(width,height,coarsePointer){
 
 // Sample the canvas once, in WebGL. DOM text and hit targets stay at native resolution.
 export const pixelGridQuery='(forced-colors: none) and (prefers-contrast: no-preference)';
-export function deskPixelRatio({width,height,software,performanceMode,coarsePointer,grid,moving=false,scale=1}){
-  const still=performanceMode ? (software ? .62 : .78) : grid ? (software ? .79 : 1) : (software ? .85 : 1.4);
+export function deskPixelRatio({width,height,software,performanceMode,coarsePointer,grid,canvasGrid=false,moving=false,scale=1}){
+  if(!performanceMode && !software){
+    const still=canvasGrid && grid ? .79 : 1.4;
+    const ceiling=Math.min(devicePixelRatio,still);
+    const floor=(coarsePointer ? 360 : 540)/Math.max(1,width,height);
+    return moving && grid ? Math.min(ceiling,Math.max(floor,ceiling*scale)) : ceiling;
+  }
+  const still=performanceMode ? (software ? .62 : .78) : grid ? .79 : .85;
   const sampleMotion=moving && grid;
-  const motionLimit=performanceMode ? (software ? .28 : .52) : (software ? .36 : .8);
+  const motionLimit=performanceMode ? (software ? .28 : .52) : .36;
   const maxPixels=performanceMode
     ? (software ? (sampleMotion ? 80000 : 400000) : (sampleMotion ? 260000 : 800000))
-    : software ? (sampleMotion ? 140000 : 720000) : (sampleMotion ? 1000000 : 2100000);
+    : (sampleMotion ? 140000 : 720000);
   const sizeLimit=Math.sqrt(maxPixels/Math.max(1,width*height));
   const ceiling=Math.min(devicePixelRatio,sampleMotion?motionLimit:still,sizeLimit);
-  const floor=(performanceMode ? 200 : software ? 240 : coarsePointer ? 360 : 540)/Math.max(1,width,height);
+  const floor=(performanceMode ? 200 : 240)/Math.max(1,width,height);
   return sampleMotion ? Math.min(ceiling,Math.max(floor,ceiling*scale)) : ceiling;
 }
 
@@ -74,6 +80,8 @@ function openDeskStage(canvas,{context,software,performanceMode}){
   const engine=new T.WebGLRenderer({canvas,context});
   const coarsePointer=matchMedia('(pointer: coarse)').matches;
   const smallGraphics=software || coarsePointer;
+  // Use the renderer's own sampling where SVG tiling would run in software.
+  const canvasGrid=CSS.supports('-moz-appearance','none');
   if(software)engine.setOpaqueSort((a,b)=>a.groupOrder-b.groupOrder || a.renderOrder-b.renderOrder || a.z-b.z || a.id-b.id);
   engine.shadowMap.type=software ? T.BasicShadowMap : T.PCFSoftShadowMap;
   engine.shadowMap.autoUpdate=false;
@@ -109,7 +117,7 @@ function openDeskStage(canvas,{context,software,performanceMode}){
   let atlasRequested=false, reflectionAtlas=null, layout=null, release=null, warmed='';
   const stage={
     canvas,engine,scene,camera,daySky,sky,sun,fill,bulb,beam,readingLight,shadowDepth,fallbackWash,
-    coarsePointer,smallGraphics,performanceMode,atlasReady:false,claimed:false,
+    coarsePointer,smallGraphics,canvasGrid,performanceMode,atlasReady:false,claimed:false,
     // Called when the reflections arrive and the room can be drawn.
     lit(){},
     light(mode=stage.performanceMode){
@@ -131,7 +139,7 @@ function openDeskStage(canvas,{context,software,performanceMode}){
     // Changing the canvas size also waits for the driver, so the opening size is set
     // before the driver is given anything to compile.
     frame(width,height,grid){
-      engine.setPixelRatio(deskPixelRatio({width,height,software,performanceMode:stage.performanceMode,coarsePointer,grid}));
+      engine.setPixelRatio(deskPixelRatio({width,height,software,performanceMode:stage.performanceMode,coarsePointer,grid,canvasGrid}));
       engine.setSize(width,height,false);
     },
     // Compile the programs of the opening view for this layout. Reflections are part of
