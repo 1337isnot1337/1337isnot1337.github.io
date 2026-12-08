@@ -68,6 +68,7 @@ export function deskLife(stage, getModel, redraw, reduced, isPerformance=()=>fal
   let cupClinkAt=-Infinity,cupDir=0,cupClinkScale=1,cupWasActive=false,lastPerf=false;
   const prevPeek={pencil:0,'rose-pencil':0,cup:0},pencilDir={pencil:-1,'rose-pencil':1};
   let planeAngle=.62,planeSpeed=0,propTravel=0,noseDown=false,lift=0,aimOffset=0,planeGrab=false;
+  let propFlickStart=0,propFlickEnd=0,propFlickTravel=0,propFlickPeak=0;
   let tuner=-1,previousTuner=-1,turningTuner=false,tunerAngle=-.75,afterglow=0,patchStarted=0,patched=false;
   let gain=0,sweep=0,settledGain=0,settledSweep=0,scopeModel=null;
   let scopePhase=0,scopeTick=0,settledPhase=0,settledHunt=0,settledLocked=0;
@@ -310,9 +311,14 @@ export function deskLife(stage, getModel, redraw, reduced, isPerformance=()=>fal
     redraw();
   });
   const gestures = {
-    propeller(dx,dy){
+    propeller(dx,dy,time){
       if(reduced.matches)planeAngle+=(dx-dy)*12;
       else planeSpeed=clamp(planeSpeed*.35+(dx-dy)*190,-35,35);
+      if(time===undefined)return;
+      if(!propFlickStart||time-propFlickEnd>400){propFlickStart=time;propFlickTravel=propFlickPeak=0;}
+      propFlickEnd=time;
+      propFlickTravel+=Math.abs(dx-dy);
+      propFlickPeak=Math.max(propFlickPeak,reduced.matches?Math.abs(dx-dy)*190:Math.abs(planeSpeed));
     },
 
     airframe(dx,dy){
@@ -542,6 +548,13 @@ export function deskLife(stage, getModel, redraw, reduced, isPerformance=()=>fal
   }
   function releaseProps(cancelled){
     planeGrab=false;folderHeld=false;clipHeld=false;shimPull=0;shimDragged=false;
+    if(propFlickStart){
+      if(!cancelled&&propFlickTravel>0){
+        const duration=Math.max(16,propFlickEnd-propFlickStart);
+        stage.dispatchEvent(new CustomEvent('desk-prop-flick',{detail:{peak:propFlickPeak,travel:propFlickTravel,duration,rate:propFlickTravel/(duration/1000)}}));
+      }
+      propFlickStart=propFlickEnd=propFlickTravel=propFlickPeak=0;
+    }
     prints.release(cancelled);
     pencils.release(cancelled);dropSheet(cancelled);
     if(turningTuner){turningTuner=false;tunerAngle=-.75+.5*tuner;}
