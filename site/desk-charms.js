@@ -18,8 +18,8 @@
 const details=[
   ()=>import('./charm-rattleback.js?v=2'),
   ()=>import('./charm-calendar.js?v=2'),
-  ()=>(new Date().getMonth()+1)%12<3?import('./charm-winter-window.js?v=1'):{default(){}},
-  ()=>import('./charm-words.js?v=1'),
+  ()=>(new Date().getMonth()+1)%12<3?import('./charm-winter-window.js?v=2'):{default(){}},
+  ()=>import('./charm-words.js?v=2'),
   ()=>import('./charm-war-cards.js?v=2'),
   ()=>import('./charm-erdos-coins.js?v=2'),
   ()=>import('./charm-study-rook.js?v=1'),
@@ -35,7 +35,7 @@ const details=[
 ];
 
 export function deskCharms(host){
-  let live=[],waits=new Set(),touched=[],awake=false,generation=0;
+  let live=[],waits=new Set(),touched=[],awake=false,generation=0,mounting=false,pendingShadows=false;
   const putAway=(charm,error)=>{
     console.error('A desk detail was put away',error);
     try{charm.dispose?.();}catch{}
@@ -53,7 +53,9 @@ export function deskCharms(host){
   const desk={
     T:host.T,scene:host.scene,camera:host.camera,stage:host.stage,
     get model(){return host.model();},
-    redraw:host.redraw,shadows:host.shadows,reduced:host.reduced,night:host.night,lampOn:host.lampOn,watching:host.watching,
+    redraw(){if(!mounting)host.redraw();},
+    shadows(){if(mounting)pendingShadows=true;else host.shadows();},
+    reduced:host.reduced,night:host.night,lampOn:host.lampOn,watching:host.watching,
     summonMoth:host.summonMoth,spinProp:host.spinProp,lampPulse:host.lampPulse,swingPrint:host.swingPrint,slipPrint:host.slipPrint,brushVine:host.brushVine,setPosters:host.setPosters,
     touchable(group){touched.push(group);host.touchable(group);},
     every(least,most,run){
@@ -76,13 +78,17 @@ export function deskCharms(host){
       if(awake)return;
       awake=true;
       const mine=++generation;
-      for(const load of details){
-        try{
-          const module=await load();
-          if(mine!==generation)return;
-          live.push(module.default(desk)||{});
-        }catch(error){console.error('A desk detail did not arrive',error);}
-      }
+      const loaded=await Promise.allSettled(details.map(load=>load()));
+      if(mine!==generation)return;
+      mounting=true;pendingShadows=false;
+      try{
+        for(const result of loaded){
+          if(result.status==='rejected'){console.error('A desk detail did not arrive',result.reason);continue;}
+          try{live.push(result.value.default(desk)||{});}
+          catch(error){console.error('A desk detail did not arrive',error);}
+        }
+      }finally{mounting=false;}
+      if(pendingShadows){pendingShadows=false;host.shadows();}
       host.redraw();
     },
     sleep(){

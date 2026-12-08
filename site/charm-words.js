@@ -90,12 +90,13 @@ export default function (desk) {
   };
   const cancelTimer = id => { if (!id) return 0; clearTimeout(id); timers.delete(id); return 0; };
 
-  // Build the off-catalogue index card tucked inside the manila folder (0 draw calls while hidden).
+  // Build the off-catalogue index card lazily on first 607 trigger so normal visits pay nothing.
   const fileRoot = model.targets.get('file')?.root;
   const stockMat = model.details.get('folder-page-0')?.children[0]?.material;
   const faceTemplate = model.details.get('loose-sheet')?.children.find(m => m.isMesh && m.material?.transparent)?.material;
   let cardGroup = null, cardGeo = null, faceGeo = null, faceMat = null, cardTex = null;
-  if (fileRoot && stockMat && faceTemplate) {
+  function ensureCard() {
+    if (cardGroup || !fileRoot || !stockMat || !faceTemplate) return cardGroup;
     const cw = 1.12, ch = .011, cd = .72;
     cardGroup = new T.Group();
     cardGroup.userData.detail = 'word-card';
@@ -133,6 +134,7 @@ export default function (desk) {
 
     fileRoot.add(cardGroup);
     desk.touchable(cardGroup);
+    return cardGroup;
   }
 
   // Active effect states.
@@ -252,7 +254,7 @@ export default function (desk) {
   }
 
   function toggleCard(open = !cardState.open) {
-    if (!cardGroup) return;
+    if (!ensureCard()) return;
     cardState.open = open;
     if (desk.reduced()) {
       cardState.progress = open ? 1 : 0;

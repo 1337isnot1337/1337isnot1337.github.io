@@ -1,6 +1,6 @@
 // Northern-winter window frost and snowy conifers (December through February).
 // Loads lazily through desk-charms.js only in winter months and never in performance or software mode.
-const MW=192,MH=96,W=768,H=384;
+const MW=192,MH=96,W=768,H=384,PW=W,PH=H;
 const PAD_U=2/W,PAD_V=2/H;
 const clamp=(v,lo,hi)=>Math.max(lo,Math.min(hi,v));
 
@@ -49,13 +49,15 @@ function drawFrostScroll(ctx,x0,y0,angle,length,curve,weight,rand){
           if(frond>8.5){
             ctx.strokeStyle='rgba(250,253,255,'+clamp(.40*fade,.05,.52).toFixed(3)+')';
             ctx.lineWidth=.5;
+            ctx.beginPath();
             for(const st of [.35,.66]){
               const bx=nx+(fx-nx)*st,by=ny+(fy-ny)*st,sub=frond*(.34-.12*st);
               for(const s2 of [-1,1]){
                 const sa=fa+s2*.64;
-                ctx.beginPath();ctx.moveTo(bx,by);ctx.lineTo(bx+Math.cos(sa)*sub,by+Math.sin(sa)*sub);ctx.stroke();
+                ctx.moveTo(bx,by);ctx.lineTo(bx+Math.cos(sa)*sub,by+Math.sin(sa)*sub);
               }
             }
+            ctx.stroke();
           }
         }
       }
@@ -254,7 +256,8 @@ export default function(desk){
   const baseCanvas=document.createElement('canvas');
   baseCanvas.width=W;baseCanvas.height=H;
   const baseCtx=baseCanvas.getContext('2d');
-  const pw=W/2,ph=H/2;
+  baseCtx.scale(W/PW,H/PH);
+  const pw=PW/2,ph=PH/2;
   paintPane(baseCtx,0,0,pw,ph,12071,false);
   paintPane(baseCtx,pw,0,pw,ph,12073,false);
   paintPane(baseCtx,0,ph,pw,ph,12079,true);
@@ -343,8 +346,9 @@ export default function(desk){
   }
   syncLighting();
 
-  let regrowTimer=0,regrowing=false,hasWipe=false;
-  function compose(){
+  let regrowTimer=0,regrowing=false,hasWipe=false,frostDirty=false;
+  function compose(requestRedraw=true){
+    frostDirty=false;
     const out=maskImage.data;
     for(let i=0;i<MW*MH;i++){
       const v=wipeAlpha[i];
@@ -360,7 +364,7 @@ export default function(desk){
     liveCtx.globalCompositeOperation='destination-out';
     liveCtx.drawImage(maskCanvas,0,0,W,H);
     frostTex.needsUpdate=true;
-    desk.redraw();
+    if(requestRedraw)desk.redraw();
   }
 
   function stepRegrow(){
@@ -372,7 +376,8 @@ export default function(desk){
     }
     if(desk.reduced()){
       wipeAlpha.fill(0);hasWipe=false;regrowing=false;
-      compose();return;
+      if(model.outdoors.visible)compose();else frostDirty=true;
+      return;
     }
     regrowing=true;
     let remaining=0;
@@ -385,7 +390,8 @@ export default function(desk){
       if(next)remaining++;
     }
     if(!remaining){hasWipe=false;regrowing=false;}
-    compose();
+    if(model.outdoors.visible)compose();
+    else frostDirty=true;
     if(remaining)regrowTimer=setTimeout(stepRegrow,140);
   }
 
@@ -498,6 +504,7 @@ export default function(desk){
 
   return {
     frame(time,dt){
+      if(frostDirty&&model.outdoors.visible)compose(false);
       syncLighting();
       const open=clamp((sash.position.y-mid)/1.18,0,1);
       const goal=1-open;

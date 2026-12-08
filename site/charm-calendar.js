@@ -218,6 +218,7 @@ export default function(desk){
   const tomorrowMesh=new T.Mesh(tomorrowGeo,cardMat);
   tomorrowMesh.position.set(0,-.255,.0235);
   tomorrowMesh.castShadow=false;tomorrowMesh.receiveShadow=true;
+  tomorrowMesh.visible=false;
   slope.add(tomorrowMesh);
 
   // Today's hinged front leaf pivots around the brass ring axis and flips cleanly over the ridge.
@@ -297,7 +298,9 @@ export default function(desk){
   const restLift=()=>open?-hoverLift*.14:hoverLift*.18;
   function applyPose(){
     const settling=flip===(open?1:0) && flipVel===0;
-    leafPivot.rotation.x=-(flip*openAngle+(settling?restLift():0));
+    const angle=flip*openAngle+(settling?restLift():0);
+    leafPivot.rotation.x=-angle;
+    tomorrowMesh.visible=angle>.002;
   }
   function toggle(){
     // Fold any hover corner lift into flip so the sheet launches without a snap.

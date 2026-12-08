@@ -135,11 +135,11 @@ export function stepPinnedPrint(state, dt, quiet = false, held = false) {
     }
   }
 
-  if (Math.abs(state.angle - state.restAngle) < .0008 && Math.abs(state.omega) < .008) {
+  if (Math.abs(state.angle - state.restAngle) < .0025 && Math.abs(state.omega) < .02) {
     state.angle = state.restAngle;
     state.omega = 0;
   }
-  if (state.flutter < .0008 && Math.abs(state.flutterVel) < .008) {
+  if (state.flutter < .0025 && Math.abs(state.flutterVel) < .02) {
     state.flutter = 0;
     state.flutterVel = 0;
   }

@@ -1,7 +1,7 @@
 import { Box3, MathUtils, Matrix4, Vector3 } from './vendor/three/three.module.min.js';
 import { leafPoint, caterpillarPoint, caterpillarRadii } from './desk-botany.js?v=1';
 import { deskPencils } from './desk-pencils.js?v=2';
-import { deskPrints } from './desk-prints.js?v=1';
+import { deskPrints } from './desk-prints.js?v=2';
 import { MARBLE_BOUNDS, MARBLE_FLOOR_Y, createMarbles, impulseMarbles, flickMarble, nudgeMarble, stepMarbles, createGlider, dragGlider, releaseGlider, tossGlider, stepGlider, surfaceHeightAt } from './desk-fidget-physics.js?v=1';
 
 const { clamp, lerp } = MathUtils;
@@ -790,7 +790,7 @@ export function deskLife(stage, getModel, redraw, reduced, isPerformance=()=>fal
     if(animate&&deskTilt>0&&time<marbleRollUntil)for(const m of pair)
       if(m.x>MARBLE_BOUNDS.minX+m.r+.002)m.vx=clamp(m.vx-deskTilt*24*dt,-2.3,2.3);
     const struck=stage._sound&&animate?pair.map(m=>[m.vx,m.vz]):null;
-    const {moving:marbleMoving}=stepMarbles(pair,MARBLE_BOUNDS,dt,!animate);
+    const {moving:marbleMoving}=stepMarbles(pair,MARBLE_BOUNDS,dt,!animate||drawerAmount===0);
     if(struck){
       // A marble that reverses along an axis within this step has struck wood or its neighbour.
       let hit=0;
@@ -1287,7 +1287,7 @@ export function deskLife(stage, getModel, redraw, reduced, isPerformance=()=>fal
     ribbon.rotation.y=ribbonYaw;
     ribbon.rotation.x=-Math.abs(ribbonAngle)*.22-ribbonSlack*.18;
     const bookMoving=animate&&(coverAngle!==bookAngle||coverVel!==0||ribbonSlack!==coverAngle||ribbonAngle!==0||ribbonVel!==0);
-    const ribbonSettled=prevSlack!==coverAngle&&ribbonSlack===coverAngle;
+    const ribbonSettled=!bookMoving&&prevSlack!==coverAngle&&ribbonSlack===coverAngle;
     object('file').rotation.y=-.14;
     if(!folderHeld){
       peekFolder=motion&&peekFolder>.003?peekFolder*Math.exp(-dt*12):0;
@@ -1313,7 +1313,7 @@ export function deskLife(stage, getModel, redraw, reduced, isPerformance=()=>fal
     part('binder').rotation.x=-.28*Math.max(-.08,clipCompression);
     const clipMoving=!clipHeld&&(clipCompression!==clipGoal||clipVel!==0);
     const clipSettled=prevClip!==clipGoal&&clipCompression===clipGoal&&clipVel===0;
-    let sheetsMoving=false,sheetsSettled=false;
+    let sheetsMoving=false,sheetsMoved=false;
     for(let i=0;i<4;i++){
       const prev=sheetLag[i];
       if(!animate||i===0){sheetLag[i]=flap;}
@@ -1324,13 +1324,14 @@ export function deskLife(stage, getModel, redraw, reduced, isPerformance=()=>fal
         sheetLag[i]=Math.abs(bounded-flap)<.002?flap:bounded;
       }
       if(sheetLag[i]!==flap)sheetsMoving=true;
-      else if(prev!==flap)sheetsSettled=true;
+      else if(i>0&&prev!==flap)sheetsMoved=true;
       const s=sheetLag[i];
       const stack=part('folder-page-'+i);
       stack.position.z=(s*.019+(unclipped||sleeve?.057:0))*i;
       stack.position.y=Math.sin(s*2)*.013*i;
       stack.rotation.x=Math.sin(s*1.6)*-.046*i;
     }
+    const sheetsSettled=!sheetsMoving&&sheetsMoved;
     for(const [id,t] of pulledSlips){
       const slip=part(id);
       if(!slipHome.has(slip))slipHome.set(slip,{position:slip.position.clone(),rotation:slip.rotation.z});
