@@ -41,7 +41,7 @@ function ivyGeometry(smallGraphics, performanceMode=false) {
   return geometry;
 }
 
-export async function decorateRoom(world, { yieldToBrowser, desk, narrow, smallGraphics, performanceMode=false, half, group, box, bead, cylinder, wire, finish, photo, tag, detail, drawn, weave, wood, trim, floorMat, night }) {
+export async function decorateRoom(world, { yieldToBrowser, desk, narrow, smallGraphics, performanceMode=false, thinShelves=false, deferFarWalls=false, half, group, box, bead, cylinder, wire, finish, photo, tag, detail, drawn, weave, wood, trim, floorMat, night }) {
   const ivyLeaf=ivyGeometry(smallGraphics, performanceMode);
   const {walls,coves,readingBulb,outdoors,windowBounds,updateSky}=buildRoomShell(world,{smallGraphics,group,box,bead,cylinder,wire,finish,photo,drawn,weave,wood,trim,floorMat,night,tag,detail});
   await yieldToBrowser();
@@ -180,7 +180,7 @@ export async function decorateRoom(world, { yieldToBrowser, desk, narrow, smallG
   }
 
   await yieldToBrowser();
-  await furnishRoomObjects({yieldToBrowser,walls,world:desk,half,narrow,group,box,bead,cylinder,wire,finish,drawn,tag,detail,weave,wood,trim});
+  const deferredWalls=await furnishRoomObjects({yieldToBrowser,walls,world:desk,half,narrow,thinShelves,deferFarWalls,group,box,bead,cylinder,wire,finish,drawn,tag,detail,weave,wood,trim});
 
   // Smaller vines on the end of the hutch connect it to the rest of the room.
   const hutchGarden=group(desk,0,0,0);
@@ -194,5 +194,5 @@ export async function decorateRoom(world, { yieldToBrowser, desk, narrow, smallG
       [[-side * .03, .081, -.75], [0, .157, -.57], [0, .119, -.22]]);
   }
   const posterAtlases = new Map([...prints].map(([name, { atlas }]) => [name, atlas]));
-  return {coves,walls,shelfGardens,showPosters,posterAtlases,readingBulb,outdoors,windowBounds,updateSky};
+  return {coves,walls,shelfGardens,showPosters,posterAtlases,readingBulb,outdoors,windowBounds,updateSky,deferredWalls};
 }

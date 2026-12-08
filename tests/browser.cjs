@@ -914,8 +914,8 @@ async function enterDeskRoom(page) {
     const T=await import('/vendor/three/three.module.min.js');
     const {furnish}=await import('/desk-model.js');
     const {shelfInspection}=await import('/shelf-inspection.js');
-    return Promise.all([false,true].map(async narrow=>{
-      const model=await furnish(new T.Scene(),narrow,()=>{},true);
+    const layouts=await Promise.all([false,true].map(async narrow=>{
+      const model=await furnish(new T.Scene(),narrow,()=>{},false);
       const props=[...model.roomProps];
       const missingActions=props.filter(([,item])=>!shelfInspection(item.preview.clone(true))?.primary).map(([id])=>id);
       const overlaps=[];
@@ -936,13 +936,16 @@ async function enterDeskRoom(page) {
       }
       return {propCount:props.length,flapClearsScope,overlaps,missingActions};
     }));
+    const thinned=await furnish(new T.Scene(),false,()=>{},false,'professional',false,null,true);
+    return {layouts,thinnedPropCount:thinned.roomProps.size};
   });
-  for(const layout of clearance){
+  for(const layout of clearance.layouts){
     assert.equal(layout.flapClearsScope,true,'folder clears the entire oscilloscope');
-    assert.equal(layout.propCount,49,'the room displays a limited selection of its small props');
+    assert.equal(layout.propCount,100,'the room displays all hundred small props in normal mode');
     assert.deepEqual(layout.overlaps,[],'shuffled props have clearance in both layouts');
     assert.deepEqual(layout.missingActions,[],'every shelf prop has a working inspection control');
   }
+  assert.equal(clearance.thinnedPropCount,49,'performance mode keeps the thinned selection of small props');
   await shelfMouse.locator('[data-object="robot-photo"]').click();
   await pickup.locator('.photo-link').click();
   await shelfMouse.locator('#about-robotics:visible').waitFor();
