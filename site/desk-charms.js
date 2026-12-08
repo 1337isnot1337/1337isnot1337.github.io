@@ -19,7 +19,7 @@
 const details=[
   ()=>import('./charm-rattleback.js?v=3'),
   ()=>import('./charm-calendar.js?v=2'),
-  ()=>(new Date().getMonth()+1)%12<3?import('./charm-winter-window.js?v=2'):{default(){}},
+  ()=>(new Date().getMonth()+1)%12<3?import('./charm-winter-window.js?v=3'):{default(){}},
   ()=>import('./charm-words.js?v=3'),
   ()=>import('./charm-war-cards.js?v=2'),
   ()=>import('./charm-shelf-books.js?v=2'),
