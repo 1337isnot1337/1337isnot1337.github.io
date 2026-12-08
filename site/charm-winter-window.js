@@ -466,14 +466,14 @@ export default function(desk){
     return hit;
   }
 
-  let dragActive=false,dragUv=null,hoverUv=null,tapUv=null;
+  let dragActive=false,dragUv=null,hoverUv=null,tapUv=null,tapOnSash=false;
   function onDown(e){
     if(!e.isPrimary||e.button!==0)return;
     const hit=hitFrost(e.clientX,e.clientY);
     if(hit && hasFrostNear(hit.uv.x,hit.uv.y,6)){
-      dragActive=true;dragUv=hit.uv.clone();tapUv=hit.uv.clone();
+      dragActive=true;dragUv=hit.uv.clone();tapUv=hit.uv.clone();tapOnSash=hit.object===lowerMesh;
     }else{
-      dragActive=false;dragUv=null;tapUv=null;
+      dragActive=false;dragUv=null;tapUv=null;tapOnSash=false;
     }
   }
   function onMove(e){
@@ -493,8 +493,8 @@ export default function(desk){
       hoverUv=hit.uv.clone();
     }else hoverUv=null;
   }
-  function onUp(){dragActive=false;dragUv=null;tapUv=null;}
-  function onLeave(){dragActive=false;dragUv=null;hoverUv=null;tapUv=null;}
+  function onUp(){dragActive=false;dragUv=null;tapUv=null;tapOnSash=false;}
+  function onLeave(){dragActive=false;dragUv=null;hoverUv=null;tapUv=null;tapOnSash=false;}
 
   stage.addEventListener('pointerdown',onDown,true);
   stage.addEventListener('pointermove',onMove,{passive:true});
@@ -520,8 +520,10 @@ export default function(desk){
     },
     tap(part){
       if(part!=='window-frost' || !tapUv)return false;
-      const used=hasFrostNear(tapUv.x,tapUv.y,2) && stampWipe(tapUv.x,tapUv.y,tapUv.x,tapUv.y,7.5,250);
-      tapUv=null;
+      const onSash=tapOnSash;
+      // Leave clicks on the sliding lower sash free to open the window.
+      const used=!onSash && hasFrostNear(tapUv.x,tapUv.y,2) && stampWipe(tapUv.x,tapUv.y,tapUv.x,tapUv.y,7.5,250);
+      tapUv=null;tapOnSash=false;
       return used;
     },
     dispose(){
