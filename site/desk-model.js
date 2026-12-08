@@ -254,12 +254,17 @@ export async function furnish(scene, narrow, repaint, software=false, posterMode
     c.beginPath();
     c.moveTo(.014,.11);c.lineTo(w-.014,.11);
     c.moveTo(.137,.029);c.lineTo(.137,.11);c.stroke();
-    c.font='0.016px monospace';c.fillStyle='#405b57';
-    c.fillText('research',.023,.076);
-    c.fillText('misc',.164,.076);
-    c.fillText('structural crumbs',.029,.157);
-    c.font='0.011px monospace';c.fillText('SECTION A',.015,.020);
-  },0,.006,0,true);
+    // Reset the world-unit scale so Firefox does not clamp subpixel canvas font sizes.
+    const {width:W,height:H}=c.canvas;
+    c.resetTransform();
+    c.fillStyle='#405b57';
+    c.font=Math.round(H*.074)+'px monospace';
+    c.fillText('research',W*.096,H*.352,W*.45);
+    c.fillText('misc',W*.686,H*.352,W*.23);
+    c.fillText('structural crumbs',W*.121,H*.727,W*.78);
+    c.font=Math.round(H*.051)+'px monospace';
+    c.fillText('SECTION A',W*.063,H*.093,W*.85);
+  },0,.006,0,true,1050);
   crumbPlan.visible=false;
   liner.rotation.x=-.06;
   const screw=detail('screw',drawerInterior,dw*.38,.078,-.52);
