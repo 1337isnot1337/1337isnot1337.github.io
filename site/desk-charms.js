@@ -17,6 +17,7 @@
 // (0 day to 1 night), lampOn(), watching().
 const details=[
   ()=>import('./charm-calendar.js?v=1'),
+  ()=>(new Date().getMonth()+1)%12<3?import('./charm-winter-window.js?v=1'):{default(){}},
 ];
 
 export function deskCharms(host){
