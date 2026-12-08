@@ -1131,17 +1131,18 @@ export async function furnish(scene, narrow, repaint, software=false, posterMode
   const pupil=detail('pupil',drawerEye,0,0,.027);
   bead(pupil,0,0,0,.034,.036,.015,finish(0x2e2825));
   drawerEye.visible=false;
-  const hutchBack=detail('hutch-back',world,0,1.72,-2.286);
-  const writing=detail('rear-pencil',hutchBack,-.46,.03,0);
-  letter(writing,'this side faces the wall',1.66,.19,0,0,0,{ink:'#e8c997',italic:true}).rotation.y=Math.PI;
-  const smilingScrew=detail('rear-screw',hutchBack,.59,.00,-.019);
+  // The hutch backs onto the study wall, so its rear notes sit on the under-desk beam instead.
+  const hutchBack=detail('hutch-back',world,0,-1.18,1.988);
+  const writing=detail('rear-pencil',hutchBack,.90,0,.003);
+  letter(writing,'this side faces the wall',1.66,.14,0,0,0,{ink:'#e8c997',italic:true});
+  const smilingScrew=detail('rear-screw',hutchBack,2.05,0,.013);
   const screwHead=cylinder(smilingScrew,.043,.051,.025,brassDark,0,0,0,16);
   screwHead.rotation.x=Math.PI/2;
-  for(const x of [-.014,.014])bead(smilingScrew,x,.012,-.014,.005,.005,.002,cream);
-  wire(smilingScrew,[[-.017,-.007,-.014],[0,-.019,-.014],[.017,-.007,-.014]],.0035,cream);
-  const reversePlaque=detail('reverse-plaque',hutchBack,.41,-.32,0);
-  box(reversePlaque,1.29,.17,.028,brassDark,0,0,-.014,.008);
-  letter(reversePlaque,'pretty ambitious for a drawer',1.24,.15,0,0,-.030,{ink:'#443239',paper:'#c3a76d'}).rotation.y=Math.PI;
+  for(const x of [-.014,.014])bead(smilingScrew,x,.012,.014,.005,.005,.002,cream);
+  wire(smilingScrew,[[-.017,-.007,.014],[0,-.019,.014],[.017,-.007,.014]],.0035,cream);
+  const reversePlaque=detail('reverse-plaque',hutchBack,-1.68,0,0);
+  box(reversePlaque,1.29,.14,.028,brassDark,0,0,.014,.008);
+  letter(reversePlaque,'pretty ambitious for a drawer',1.24,.12,0,0,.030,{ink:'#443239',paper:'#c3a76d'});
   hutchBack.visible=false;
   const floorShim=detail('shim',world,-half+.38,-3.048,2.036);
   floorShim.rotation.y=.08;
