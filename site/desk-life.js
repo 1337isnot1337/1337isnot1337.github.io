@@ -1,9 +1,11 @@
 import { MathUtils, Vector3 } from './vendor/three/three.module.min.js';
 import { leafPoint, caterpillarPoint, caterpillarRadii } from './desk-botany.js?v=1';
-import { deskPencils } from './desk-pencils.js?v=1';
+import { deskPencils } from './desk-pencils.js?v=2';
 
 const { clamp, lerp } = MathUtils;
 const experiment = ['sound','cards','bits','numbers'];
+// [azimuth, rest lean, length, outward rim clearance] matching cup-pencil-0..3 in desk-model.js.
+const cupPencils=[[.32,.21,.675,.054],[1.85,.16,.727,.104],[3.36,.23,.644,.034],[5.03,.18,.707,.084]];
 const leafDrift = new Vector3();
 
 export function deskLife(stage, getModel, redraw, reduced, isPerformance=()=>false, software=false) {
@@ -19,7 +21,9 @@ export function deskLife(stage, getModel, redraw, reduced, isPerformance=()=>fal
   const lampOrigin=new Vector3(), lightAxis=new Vector3(), incident=new Vector3();
   let sproutLean=0,sproutGoal=0,sproutTime=performance.now();
   let lampAngle=0,lampPitch=0,lampClicks=0,lampClickTime=0,lampLit=false,warmAt=0,mothIdle=performance.now(),mothRest=false,mothScared=0;
-  let pointerSample=null;
+  let pointerSample=null,pointerVx=0,pointerVy=0,pointerVelAt=0;
+  let cupClinkAt=-Infinity,cupDir=0,cupClinkScale=1,cupWasActive=false,lastPerf=false;
+  const prevPeek={pencil:0,'rose-pencil':0,cup:0},pencilDir={pencil:-1,'rose-pencil':1};
   let planeAngle=.62,planeSpeed=0,propTravel=0,noseDown=false,lift=0,aimOffset=0,planeGrab=false;
   let tuner=-1,previousTuner=-1,turningTuner=false,tunerAngle=-.75,afterglow=0,patchStarted=0,patched=false;
   let gain=0,sweep=0,settledGain=0,settledSweep=0,scopeModel=null;
@@ -169,6 +173,7 @@ export function deskLife(stage, getModel, redraw, reduced, isPerformance=()=>fal
       const dx=x-pointerSample.x,dy=y-pointerSample.y;
       const distance=Math.hypot(dx,dy);
       const elapsed=time-pointerSample.time;
+      if(elapsed>0&&elapsed<260&&distance>.002){pointerVx=(x-pointerSample.x)/elapsed;pointerVy=(y-pointerSample.y)/elapsed;pointerVelAt=time;}
       if(elapsed<130&&distance>.16)startleMoth(time);
       else if(distance>.025 && time-mothIdle<14000)mothIdle=time;
       if(aimedPart==='ribbon'&&!reduced.matches&&distance>.0015){
@@ -178,6 +183,33 @@ export function deskLife(stage, getModel, redraw, reduced, isPerformance=()=>fal
     }
     pointerSample={x,y,time};
   }
+  stage.addEventListener('focusin',event=>{
+    const id=event.target?.dataset?.object||'';
+    if(!['pencil','rose-pencil','cup'].includes(id)||'pointerInput' in stage.dataset||isPerformance()||!getModel())return;
+    if(reduced.matches||software)return;
+    const now=performance.now();
+    if(id==='cup'){cupClinkAt=now;cupDir=0;cupClinkScale=1;}
+    else pencils.nudge(id,id==='pencil'?-1:1,now,getModel());
+    redraw();
+  });
+  stage.addEventListener('keydown',event=>{
+    if(event.altKey||event.ctrlKey||event.metaKey||event.shiftKey||!getModel())return;
+    if(event.key!=='ArrowLeft'&&event.key!=='ArrowRight')return;
+    const id=document.activeElement?.dataset?.object;
+    if(id!=='pencil'&&id!=='rose-pencil')return;
+    event.preventDefault();
+    pencils.flick(id,event.key==='ArrowRight'?1:-1,reduced.matches||software||isPerformance());
+    redraw();
+  });
+  stage.addEventListener('pointerdown',event=>{
+    if(!event.isPrimary||event.pointerType!=='touch'||isPerformance()||reduced.matches||software||!getModel())return;
+    const id=event.target?.closest?.('[data-object]')?.dataset?.object;
+    if(!['pencil','rose-pencil','cup'].includes(id))return;
+    const now=performance.now();
+    if(id==='cup'){cupClinkAt=now;cupDir=0;cupClinkScale=1;}
+    else pencils.nudge(id,id==='pencil'?-1:1,now,getModel(),.85);
+    redraw();
+  });
   const gestures = {
     propeller(dx,dy){
       if(reduced.matches)planeAngle+=(dx-dy)*12;
@@ -475,7 +507,11 @@ export function deskLife(stage, getModel, redraw, reduced, isPerformance=()=>fal
     });
   }
   function update(time,dt,drawerAmount,lampOn,inHand,{yaw,below,rear},flap,previews,bookAngle=0,activePart='',simple=false) {
-    const model=getModel(),motion=!reduced.matches,animate=motion&&!simple;
+    const model=getModel(),motion=!reduced.matches,perf=isPerformance();
+    simple ||= perf||software;
+    const animate=motion&&!simple;
+    if(perf&&!lastPerf){pencils.clearTilt();cupClinkAt=-Infinity;}
+    lastPerf=perf;
     const peek=id=>previews.get(id)||0;
     const planePreview=peek('plane'),tapePreview=peek('tape');
     const drift=motion?Math.sin((time-started)/90000)*.32:0;
@@ -598,7 +634,6 @@ export function deskLife(stage, getModel, redraw, reduced, isPerformance=()=>fal
     scratch.rotation.y=sheetHeld?.19:.14;
     part('flat-sketch').visible=!folded;
     part('folded-sketch').visible=folded;
-    const perf=isPerformance();simple ||= perf||software;
     const moth=part('moth');
     const elapsed=time-mothIdle;
     moth.visible=!perf && lampOn && (elapsed>=14000||mothRest);
@@ -744,10 +779,67 @@ export function deskLife(stage, getModel, redraw, reduced, isPerformance=()=>fal
     springtail.position.y=.011+Math.sin(Math.PI*(hop/.22))*.025;
     part('paper-star').visible=borrowedIndex>=0;
     for(let i=0;i<4;i++)part('cup-pencil-'+i).visible=i!==borrowedIndex;
-    const pencilMoving=pencils.update(dt,!motion,model,speed=>{
+    const cupPeek=peek('cup');
+    if(animate){
+      if(cupPeek>0&&prevPeek.cup===0){
+        cupClinkAt=time;cupClinkScale=1;
+        cupDir=time-pointerVelAt<350&&Math.hypot(pointerVx,pointerVy)>1e-5?Math.atan2(pointerVy,pointerVx):0;
+      }else if(cupPeek===0&&prevPeek.cup>0){
+        cupClinkAt=time;cupClinkScale=.58;
+      }
+    }
+    prevPeek.cup=cupPeek;
+    const cupClinking=animate&&Number.isFinite(cupClinkAt)&&time-cupClinkAt<620;
+    const cupElapsed=cupClinking?Math.max(0,(time-cupClinkAt)/1000):0;
+    const cupTilted=animate&&cupPeek>0;
+    if(cupClinking||cupTilted||cupWasActive){
+      const room=borrowedIndex>=0?1.30:1;
+      for(let i=0;i<4;i++){
+        const holder=part('cup-pencil-'+i);
+        const [angle,lean,length,clear]=cupPencils[i];
+        holder.rotation.order='YXZ';
+        if((cupClinking||cupTilted)&&i!==borrowedIndex){
+          let dLean=cupTilted?Math.min(lean-.02,.085*room*cupPeek):0;
+          let dYaw=cupTilted?(i%2?1:-1)*.055*cupPeek:0;
+          let dTan=cupTilted?(i%2?-1:1)*.032*cupPeek:0;
+          if(cupClinking){
+            const bias=.72+.28*Math.cos(angle-cupDir);
+            const omega=15.5/Math.sqrt(length),decay=3.4/Math.sqrt(length);
+            const env=cupClinkScale*Math.exp(-cupElapsed*decay)*Math.min(1,cupElapsed/.025)*Math.min(1,(.62-cupElapsed)/.11);
+            dLean+=bias*room*.25*env*Math.sin(omega*cupElapsed+i*.9)+.05*env;
+            dYaw+=bias*room*.15*env*Math.sin(omega*.72*cupElapsed+i*1.3);
+            dTan+=bias*room*.085*env*Math.cos(omega*.85*cupElapsed+i*1.1);
+          }
+          holder.rotation.set(dTan,-angle+dYaw,clamp(dLean,-clear,lean-.015));
+        }else{
+          holder.rotation.set(0,-angle,0);
+        }
+      }
+      cupWasActive=cupClinking||cupTilted;
+    }
+    for(const id of ['pencil','rose-pencil']){
+      const nowPeek=peek(id);
+      if(animate){
+        if(nowPeek>0&&prevPeek[id]===0){
+          const dir=time-pointerVelAt<350&&Math.abs(pointerVx)>1e-5?Math.sign(pointerVx):(id==='pencil'?-1:1);
+          pencilDir[id]=dir;
+          pencils.nudge(id,dir,time,model);
+        }else if(nowPeek===0&&prevPeek[id]>0){
+          pencils.land(id,pencilDir[id],time,model);
+        }
+      }
+      prevPeek[id]=nowPeek;
+    }
+    const pencilMoving=pencils.update(dt,!animate,model,speed=>{
       if(animate)ribbonVel=clamp(ribbonVel+clamp((speed||.4)*1.3,-1.6,1.6),-2.5,2.5);
     });
-    for(const id of ['pencil','rose-pencil'])object(id).position.y+=peek(id)*.035;
+    for(const id of ['pencil','rose-pencil']){
+      const lift=peek(id);
+      if(!lift)continue;
+      const root=object(id);
+      root.position.y+=lift*.035;
+      if(animate)root.rotation.z-=lift*pencilDir[id]*.26;
+    }
     const prevCover=coverAngle;
     let coverSettled=false;
     if(!animate){
@@ -887,7 +979,7 @@ export function deskLife(stage, getModel, redraw, reduced, isPerformance=()=>fal
     const wakeAt=mothWake&&sproutWake ? Math.min(mothWake,sproutWake) : mothWake||sproutWake;
     return { drift, warm, settled: Boolean(letterSettled||coverSettled||ribbonSettled||clipSettled||sheetsSettled), active: Boolean(
       (motion&&planePreview)||(spinTape&&tapePreview)||scanning||Math.abs(planeSpeed)>.025||propTravel>0||(!planeGrab&&lift>.005)||(!planeGrab&&Math.abs(aimOffset)>.01)||Math.hypot(marbleSpeed,marbleDepthSpeed)>.022||(motion&&swing<1)||linerLift!==linerGoal||
-      afterglow>0||pencilMoving||bookMoving||letterMoving||clipMoving||sheetsMoving||guideLift!==foldGoal||(!folderHeld&&peekFolder>0)||(inHand==='plant'&&time-plantOpen<15600)||(inHand==='plant'&&dewTilt>0&&dew<1)||freeDrop.visible||ripple.visible||hop>0||leafBends.size||falling<1||cableMoving||resolution<1||stickerLift!==sticker||flying||(lampOn&&warm<1)), wakeAt};
+      afterglow>0||pencilMoving||cupClinking||bookMoving||letterMoving||clipMoving||sheetsMoving||guideLift!==foldGoal||(!folderHeld&&peekFolder>0)||(inHand==='plant'&&time-plantOpen<15600)||(inHand==='plant'&&dewTilt>0&&dew<1)||freeDrop.visible||ripple.visible||hop>0||leafBends.size||falling<1||cableMoving||resolution<1||stickerLift!==sticker||flying||(lampOn&&warm<1)), wakeAt};
   }
   return {tap,gestures,movePrint,stow,drawerChange,drawerMomentum,pullComplaint,lampChange,brushLeaf,cupAction,aimPart,touchPart,pointerMoved,startleMoth,summonMoth,inspect,folderPose,pullSlip,windTape,tapeStanding,releaseProps,updateInspection,update};
 }
