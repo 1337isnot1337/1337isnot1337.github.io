@@ -406,8 +406,15 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
     }
   }
   for(const type of ['focusin','focusout'])stage.addEventListener(type,event=>{
-    const state=targetStyles.get(event.target.dataset.object);
+    const id=event.target.dataset.object;
+    const state=targetStyles.get(id);
     if(state?.rect)placeTarget(event.target,state.rect,type==='focusin');
+    const next=type==='focusin'&&!performanceMode&&!('pointerInput' in stage.dataset)&&['file','letters','book'].includes(id)?id:'';
+    if(focused!==next){
+      focused=next;
+      if(focused&&!previews.has(focused))previews.set(focused,0);
+      redraw();
+    }
   });
   function projectTargets() {
     const lens=viewHeight*camera.zoom/(2*Math.tan(T.MathUtils.degToRad(camera.fov/2)));
@@ -461,7 +468,7 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
       placeTarget(el,rect,focused===el);
     }
   }
-  let boundedModel=null,hovered='',hoverWaiting='',hoverTimer=0;
+  let boundedModel=null,hovered='',hoveredPart='',focused='',hoverWaiting='',hoverTimer=0;
   const previews=new Map();
   const hoverable=new Set([
     'plane','file','proof','archive','scope','book','letters','drawer','lamp','plant',
@@ -549,7 +556,7 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
     }
     if(model.roomClocks.has(held))scheduleClock();
     const reading=held||opened||paperOpen;
-    const preview=reading?'':hovered;
+    const preview=reading?'':hovered||focused;
     if(reading)view.look(0,0);
     let previewMoved=false,previewMoving=false;
     for(const [id,value] of previews){
@@ -565,8 +572,11 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
     drawerAmount=drawerMotion.amount;
     model.drawerInterior.visible=drawerAmount>0;
     life.drawerMomentum(drawerMotion.impulse);
-    const folderGoal=Math.max(life.folderPose(opened==='catalogue'),peek('file')*.23);
-    const notebookGoal=Math.max(Number(opened==='about'),peek('book')*.16);
+    const activePart=preview===hovered?hoveredPart:'';
+    const onBinder=preview==='file'&&['binder','binder-arm--1','binder-arm-1'].includes(activePart);
+    const onRibbon=preview==='book'&&activePart==='ribbon';
+    const folderGoal=Math.max(life.folderPose(opened==='catalogue'),onBinder?0:peek('file')*.23);
+    const notebookGoal=Math.max(Number(opened==='about'),onRibbon?0:peek('book')*.16);
     fileAngle=target(fileAngle,folderGoal);bookAngle=target(bookAngle,notebookGoal);
     model.drawer.position.z=2.17+drawerAmount*1.53+(1-drawerAmount)*peek('drawer')*.043;
     model.flap.rotation.x=-fileAngle*1.22;model.cover.rotation.z=bookAngle*2.40;
@@ -574,7 +584,8 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
        (prevFile!==fileAngle && fileAngle===folderGoal) || (previewMoved && !previewMoving) ||
        (prevBook!==bookAngle && (bookAngle===0||bookAngle===1)))engine.shadowMap.needsUpdate=true;
     const posture=view.step(Math.min(.12,elapsed),motion.matches);
-    const events=life.update(time,dt,drawerAmount,lampOn,held,posture,fileAngle,previews);
+    const events=life.update(time,dt,drawerAmount,lampOn,held,posture,fileAngle,previews,bookAngle,activePart,software||performanceMode);
+    if(!software&&events.settled)engine.shadowMap.needsUpdate=true;
     const charmsMoving=charms?charms.frame(time,dt):false;
     detailMoved ||= charmsMoving;
     for(const [id,value] of previews){
@@ -721,6 +732,12 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
     targets:links,
     hover(id){
       if(performanceMode)return;
+      const part=id?lastPart:'';
+      if(part!==hoveredPart){
+        hoveredPart=part;
+        life.aimPart(software?'':part);
+        if(hovered)redraw();
+      }
       const next=hoverable.has(id)||id.endsWith('-print')||model?.targets.get(id)?.root.userData.roomPoster?id:charms?.lifts(lastPart)?lastPart:'';
       // A hand never holds the pointer still, so the wait belongs to the prop, not to the pointer:
       // moving about on one prop must not start it again.
@@ -865,6 +882,10 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
       redraw();
     }
   });
+  stage.addEventListener('pointerdown',e=>{
+    if(e.pointerType==='mouse'||performanceMode||software||!e.isPrimary||e.button!==0)return;
+    if(lastPart&&life.touchPart(lastPart))redraw();
+  });
   const lamp=links.get('lamp');
   lamp.addEventListener('click',()=>{
     lampOn=!lampOn;life.lampChange(lampOn);lamp.setAttribute('aria-pressed',String(lampOn));
@@ -934,7 +955,7 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
     if(!software)invalidateShaders();
     clearTimeout(ambientTimer);ambientTimer=0;
     clearTimeout(clockTimer);clockTimer=0;
-    clearTimeout(hoverTimer);hovered=hoverWaiting='';delete stage.dataset.lifted;
+    clearTimeout(hoverTimer);hovered=hoverWaiting=hoveredPart=focused='';life.aimPart('');delete stage.dataset.lifted;
     if(enabled)charms?.sleep();else wakeCharms();
     if(flatPan())gazeX=gazeY=targetX=targetY=0;
     else canvas.style.transform=navigation.style.transform='';
