@@ -203,13 +203,13 @@
     // Start every module of the room on the same round trip as the renderer, the stage's first.
     for(const href of [
       '/vendor/three/three.core.min.js','/vendor/three/three.module.min.js','/desk-stage.js?v=2',
-      '/desk-lighting.js?v=2','/desk-surfaces.js?v=2','/furniture.js?v=85','/desk-model.js?v=63',
+      '/desk-lighting.js?v=2','/desk-surfaces.js?v=2','/furniture.js?v=86','/desk-model.js?v=63',
       '/desk-botany.js?v=1','/desk-lamp.js?v=1','/desk-scope.js?v=2','/model-plane.js?v=2','/desk-batch.js?v=2',
       '/desk-room.js?v=34','/room-objects.js?v=16','/room-print.js?v=2','/room-furnishings.js?v=5',
       '/room-shell.js?v=19','/room-window-view.js?v=9','/room-posters.js?v=3','/shelf-clock.js?v=2',
       '/desk-finishes.js?v=1','/desk-poster-batch.js?v=3','/desk-box.js?v=2','/vendor/three/RoundedBoxGeometry.js',
       '/desk-inspect.js?v=24','/desk-arrows.js?v=1','/shelf-inspection.js?v=5','/shelf-gems.js?v=4',
-      '/desk-pointer.js?v=29','/desk-life.js?v=22','/desk-fidget-physics.js?v=1','/desk-pencils.js?v=2','/desk-prints.js?v=2','/desk-view.js?v=14','/desk-drawer.js?v=1',
+      '/desk-pointer.js?v=29','/desk-life.js?v=23','/desk-fidget-physics.js?v=1','/desk-pencils.js?v=2','/desk-prints.js?v=2','/desk-view.js?v=14','/desk-drawer.js?v=1',
       '/room-actions.js?v=5']){
       const preload=document.createElement('link');
       preload.rel='modulepreload';preload.href=href;
@@ -224,7 +224,7 @@
     }
     // The stage needs only the renderer, so its shaders start compiling before the furniture arrives.
     if(!software)import("./desk-stage.js?v=2").then(module=>module.prepareDeskStage(sceneCanvas,{context,software,performanceMode}),()=>{});
-    import("./furniture.js?v=85").then(module => {
+    import("./furniture.js?v=86").then(module => {
       if (!deskIsReadyToMount()) { sceneStarted=false; return; }
       setLoadStep(3);
       try {
@@ -399,7 +399,10 @@
   });
   document.addEventListener("keydown", event => {
     // Clicking or selecting text on a sheet moves focus to body; Escape still puts it back unless a dialog is above it.
-    if (event.key === "Escape" && current && !document.querySelector("dialog[open]") && (reader.contains(document.activeElement) || document.activeElement === document.body)) {
+    // A text field on the sheet keeps its own Escape, and browser chords are left alone.
+    if (event.key === "Escape" && !event.altKey && !event.ctrlKey && !event.metaKey && current
+        && !document.querySelector("dialog[open]") && (reader.contains(document.activeElement) || document.activeElement === document.body)
+        && !event.target?.closest?.("input, textarea, select, [contenteditable]")) {
       event.preventDefault();rail.querySelector(".back-to-desk").click();
     }
   });
