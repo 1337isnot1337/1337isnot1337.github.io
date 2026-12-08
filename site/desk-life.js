@@ -380,6 +380,8 @@ export function deskLife(stage, getModel, redraw, reduced, isPerformance=()=>fal
       probe.y=clamp(probe.y-dy*5.5,.032,.61);
       probe.z=lerp(1.13,.58,clamp((probe.y-.032)/.22,0,1));
     },
+    'cable-wire'(dx,dy){gestures.cable(dx,dy);},
+    'probe-jack'(dx,dy){if(patched)gestures.cable(dx,dy);},
     'service-flap'(dx,dy){serviceOpened ||= Math.hypot(dx,dy)>.012;},
     letters(dx,dy){peelEnvelope(dx,dy);},
     'top-envelope'(dx,dy){peelEnvelope(dx,dy);},
@@ -1119,8 +1121,8 @@ export function deskLife(stage, getModel, redraw, reduced, isPerformance=()=>fal
       if(Math.abs(probeHover-probeGoal)<.002&&Math.abs(probeHoverVel)<.01){probeHover=probeGoal;probeHoverVel=0;}
     }
     const cablePart=part('cable');
-    cablePart.position.set(probe.x,probe.y+probeHover*.038,probe.z-probeHover*.014);
-    cablePart.rotation.set(probeHover*.30,0,probeHover*.08);
+    cablePart.position.set(probe.x,probe.y+probeHover*.016,probe.z-probeHover*.005);
+    cablePart.rotation.set(probeHover*.24,0,probeHover*.08);
     model.flexCable();
     const probeHoverMoving=probeHover!==probeGoal||probeHoverVel!==0;
     const cableMoving=!cableGrip&&Math.hypot(probe.x-destination[0],probe.y-destination[1],probe.z-destination[2])>.003;

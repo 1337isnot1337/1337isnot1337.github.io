@@ -1,5 +1,5 @@
 import * as T from './vendor/three/three.module.min.js';
-import { furnish } from './desk-model.js?v=62';
+import { furnish } from './desk-model.js?v=63';
 import { claimDeskStage, compactDesk, deskPixelRatio, driverIdle, pixelGridQuery, restingWork } from './desk-stage.js?v=2';
 import { deskOrigin } from './desk-surfaces.js?v=2';
 import { posterPickLayer } from './desk-poster-batch.js?v=3';
@@ -7,7 +7,7 @@ import { inspectDeskObjects } from './desk-inspect.js?v=24';
 
 import { attachDeskPointer } from './desk-pointer.js?v=28';
 
-import { deskLife } from './desk-life.js?v=21';
+import { deskLife } from './desk-life.js?v=22';
 import { deskView } from './desk-view.js?v=14';
 import { drawerTravel } from './desk-drawer.js?v=1';
 import { setClock } from './shelf-clock.js?v=2';
@@ -959,7 +959,7 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
       return life.tap(name)||Boolean(charms?.tap(name));
     },
     gesture(name,dx,dy,time,start){
-      if(name==='glass-glare'||name==='scope-glow')name='scope';
+      if(['glass-glare','scope-glow','scope-strip','scope-cursor'].includes(name))name='scope';
       else if(name==='proof-rear')name='proof-volume';
       else if(name==='archive-rear')name='archive-volume';
       // Covers and handles have a vertical grip. A sideways drag can pass
@@ -991,7 +991,7 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
       }
       const gesture=life.gestures[name];
       if(!gesture){
-        if(!charms?.drag(name,dx,dy,time))return false;
+        if(!name || !charms?.drag(name,dx,dy,time))return false;
         detailMoved=true;redraw();return true;
       }
       gesture(dx,dy,time);detailMoved=true;redraw();return true;

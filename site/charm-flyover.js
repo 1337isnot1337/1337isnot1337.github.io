@@ -294,7 +294,16 @@ export default function flyoverCharm(desk) {
     if (strip?.visible) return true;
     const glow = model.details.get('scope-glow');
     if (glow?.children.some(c => c.visible)) return true;
+    const cable = model.details.get('cable');
+    if (cable && (Math.abs(cable.position.x - .12) > .01 || Math.abs(cable.position.y - .032) > .01 || Math.abs(cable.position.z - 1.13) > .01)) return true;
     return false;
+  }
+
+  function yieldScope(externalRepaint) {
+    if (scopeYielded) return;
+    if (!externalRepaint) restoreScope();
+    else { restCanvas = null; lastTexVersion = -1; }
+    scopeYielded = true;
   }
 
   function restoreScope() {
@@ -441,12 +450,37 @@ export default function flyoverCharm(desk) {
 
   return {
     hover(id, amount) {
-      if (id === 'scope') scopeHover = amount;
+      if (id === 'scope') {
+        scopeHover = amount;
+        if (amount > .004 && active && !scopeYielded) {
+          const screen = model.scopeScreen;
+          const externalRepaint = lastTexVersion >= 0 && screen?.map?.version !== lastTexVersion;
+          yieldScope(externalRepaint);
+          if (active.reducedStatic) {
+            clearTimeout(reducedTimer);
+            reducedTimer = 0;
+            active = null;
+          }
+          desk.redraw();
+        }
+      }
     },
     frame(time, dt) {
       const prop = model.details.get('propeller');
-      if (!active || active.reducedStatic) {
+      if (!active) {
         if (prop && propBias) prop.rotation.z += propBias;
+        return false;
+      }
+      if (active.reducedStatic) {
+        if (prop && propBias) prop.rotation.z += propBias;
+        const screen = model.scopeScreen;
+        const externalRepaint = lastTexVersion >= 0 && screen?.map?.version !== lastTexVersion;
+        if (!desk.watching() || externalRepaint || scopeBusy()) {
+          yieldScope(externalRepaint);
+          clearTimeout(reducedTimer);
+          reducedTimer = 0;
+          active = null;
+        }
         return false;
       }
       if (desk.reduced() || !desk.watching()) {
@@ -477,11 +511,7 @@ export default function flyoverCharm(desk) {
       const screen = model.scopeScreen;
       if (!scopeYielded) {
         const externalRepaint = lastTexVersion >= 0 && screen.map.version !== lastTexVersion;
-        if (externalRepaint || scopeBusy()) {
-          scopeYielded = true;
-          restCanvas = null;
-          lastTexVersion = -1;
-        }
+        if (externalRepaint || scopeBusy()) yieldScope(externalRepaint);
       }
       if (!scopeYielded && screen?.map?.image) {
         captureScopeOnce();
