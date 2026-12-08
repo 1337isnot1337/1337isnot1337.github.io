@@ -221,7 +221,7 @@ export function bindRoomActions(links,redraw) {
             moving=true;
           }
         }
-        rocker.rotation.x=rockerAngle;
+        if(rocker.rotation.x!==rockerAngle){rocker.rotation.x=rockerAngle;geometryMoved=true;}
       }
       const coveLevel=smooth(coveTravel), coveMode=smooth(coveModeTravel);
       if(opal)opal.emissiveIntensity=(.28+night*.62)*coveLevel;
