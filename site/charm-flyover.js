@@ -457,6 +457,7 @@ export default function flyoverCharm(desk) {
       if (u >= 1) {
         finishPass(true);
         if (prop && propBias) prop.rotation.z += propBias;
+        desk.shadows();
         return false;
       }
 
@@ -508,7 +509,8 @@ export default function flyoverCharm(desk) {
         });
       }
 
-      return true;
+      // The trace, the drone and a few degrees of propeller: nothing here moves a shadow worth a pass per frame.
+      return 'unshadowed';
     },
     dispose() {
       if (window.__unseenFlyover === review) delete window.__unseenFlyover;
