@@ -99,7 +99,7 @@ export function deskPencils(){
     }
   }
 
-  function update(dt,quiet,model,notify){
+  function update(dt,quiet,model,notify,sound){
     let moving=false;
     const bookSide=model.pencilBounds.book;
     const sewnEdge=model.pencilBounds.mat;
@@ -131,14 +131,16 @@ export function deskPencils(){
             if(u>.35&&u<.65&&Math.abs(pencil.vx)>.95)pencil.vy=Math.max(pencil.vy,Math.min(.22,Math.abs(pencil.vx)*.12));
           }
         }
-        const dx=pencil.vx*dt;
+        const dx=pencil.vx*dt,prevRoll=pencil.roll;
         pencil.x+=dx;
         pencil.roll-=dx/radius;
+        if(sound&&Math.abs(pencil.vx)>.08&&Math.floor(prevRoll/face)!==Math.floor(pencil.roll/face))sound('pencil-roll',pencil.vx);
         pencil.vx*=Math.exp(-dt*4);
         if(pencil.y>0||pencil.vy>0){
           pencil.vy-=4.4*dt;
           pencil.y+=pencil.vy*dt;
           if(pencil.y<=0){
+            if(sound&&Math.abs(pencil.vy)>.30)sound('pencil-drop',pencil.vy);
             pencil.y=0;
             pencil.vy=Math.abs(pencil.vy)>.30?-pencil.vy*.34:0;
           }

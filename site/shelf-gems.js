@@ -1,8 +1,32 @@
 import * as T from './vendor/three/three.module.min.js';
 import { clockHands, setClock } from './shelf-clock.js?v=1';
 
+// Untouched visits keep shelf instruments audible on their own lazy context; once the corner
+// switch has been used, 'on' routes notes through the shared limited bus and 'off' mutes all sound.
 let audio;
-function tone(frequency,{duration=.28,volume=.085,pan=0,shape='sine',at=0}={}) {
+function soundMode(stage){
+  const mode=stage?.dataset?.soundMode;
+  if(mode==='on'||mode==='off')return mode;
+  try{
+    const saved=localStorage.getItem('desk-sound-mode');
+    if(saved==='on'||saved==='off')return saved;
+  }catch{}
+  return 'unset';
+}
+function tone(frequency,options={}){
+  const stage=document.querySelector('.desktop-picture');
+  const mode=soundMode(stage);
+  if(mode==='off'){
+    if(audio?.state==='running')audio.suspend().catch(()=>{});
+    return;
+  }
+  // Until the shared engine has loaded (or if it never does), an instrument still sounds on its own.
+  if(mode==='on'&&typeof stage?._sound==='function'){
+    if(audio?.state==='running')audio.suspend().catch(()=>{});
+    stage._sound('tone',frequency,options);
+    return;
+  }
+  const {duration=.28,volume=.085,pan=0,shape='sine',at=0}=options;
   const Audio=window.AudioContext||window.webkitAudioContext;
   if(!Audio)return;
   audio??=new Audio();

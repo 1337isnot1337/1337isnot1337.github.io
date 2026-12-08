@@ -622,6 +622,7 @@ export function deskLife(stage, getModel, redraw, reduced, isPerformance=()=>fal
           noseDown=true;planeSpeed=0;
           if(reduced.matches)planeAngle+=Math.PI/2;
           else propTravel=2*Math.PI;
+          stage._sound?.('prop-zip',reduced.matches);
         }
       }
     }
@@ -682,7 +683,17 @@ export function deskLife(stage, getModel, redraw, reduced, isPerformance=()=>fal
     linerLift=!motion||Math.abs(linerLift-linerGoal)<.008?linerGoal:lerp(linerLift,linerGoal,dt*10);
     part('liner').rotation.x=lerp(-.06,-1.31,linerLift);part('crumb-plan').visible=linerLift>.30;
     const pair=activeMarbles();
+    const struck=stage._sound&&animate?pair.map(m=>[m.vx,m.vz]):null;
     const {moving:marbleMoving}=stepMarbles(pair,MARBLE_BOUNDS,dt,!animate);
+    if(struck){
+      // A marble that reverses along an axis within this step has struck wood or its neighbour.
+      let hit=0;
+      pair.forEach((m,i)=>{
+        if(struck[i][0]*m.vx<0)hit=Math.max(hit,Math.abs(struck[i][0]));
+        if(struck[i][1]*m.vz<0)hit=Math.max(hit,Math.abs(struck[i][1]));
+      });
+      if(hit>.14)stage._sound?.('marble',hit);
+    }
     for(const m of pair){
       const node=part(m.id);
       if(!node)continue;
@@ -812,6 +823,7 @@ export function deskLife(stage, getModel, redraw, reduced, isPerformance=()=>fal
       planeAngle+=(planeSpeed+13*planePreview)*dt+remaining;
       planeSpeed*=Math.exp(-dt*1.52);
     }
+    stage._sound?.('prop',motion?planeSpeed:0,planeGrab,aimOffset,dt,motion?0:planeAngle);
     part('propeller').rotation.z=planeAngle+(motion?0:planePreview*.52);
     if(!planeGrab){
       const blend=motion?1-Math.exp(-dt*12):1;
@@ -1116,7 +1128,8 @@ export function deskLife(stage, getModel, redraw, reduced, isPerformance=()=>fal
     }
     const pencilMoving=pencils.update(dt,!animate,model,speed=>{
       if(animate)ribbonVel=clamp(ribbonVel+clamp((speed||.4)*1.3,-1.6,1.6),-2.5,2.5);
-    });
+      stage._sound?.('pencil-bump',speed);
+    },stage._sound);
     for(const id of ['pencil','rose-pencil']){
       const lift=peek(id);
       if(!lift)continue;

@@ -99,7 +99,12 @@ async function enterDeskRoom(page) {
      assert.match(await page.locator('#studio-title').textContent(),/^Cinna Davis — software, mathematics and research$/);
      const paper=page.getByRole('dialog',{name:'Scratch paper',exact:true});
      const sheet=page.locator('[data-object="blotter"]');
-     assert.equal(await page.locator('.desk-corner-tools button').count(),1,'the sheet on the desk is the only way to the scratch paper');
+     assert.equal(await page.locator('.desk-corner-tools button').count(),2,'only desk sound and performance mode sit in the corner');
+     const voice=page.getByRole('button',{name:'Desk sound',exact:true});
+     assert.equal(await voice.getAttribute('aria-pressed'),'false','desk sound starts off');
+     assert.equal(await voice.locator('.desk-tool-label').isVisible(),false,'the sound switch shows no words at rest');
+     assert.equal(await voice.getAttribute('title'),null,'no native tooltip doubles the sound label');
+     assert.deepEqual(await voice.evaluate(el=>{const r=el.getBoundingClientRect();return [r.width,r.height];}),[44,44]);
      await sheet.press('Enter');
      await paper.getByRole('button',{name:'Stamp a doodle'}).click();
      await paper.getByRole('button',{name:'Put back'}).click();

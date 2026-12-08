@@ -58,19 +58,46 @@
     history.replaceState(history.state, "", modeAddress("shelf")+fragment);
   }
   const qualityButton=overview.querySelector('.desk-performance');
-  let performanceMode=false, software=false, setPerformanceMode, qualityNamed;
+  const voiceButton=overview.querySelector('.desk-voice');
+  let performanceMode=false, software=false, setPerformanceMode, soundMode='unset', deskSound=null, soundLoading=null, toolNamed=0;
   try{performanceMode=localStorage.getItem('desk-performance-mode')==='on';}catch{}
+  try{
+    const savedSound=localStorage.getItem('desk-sound-mode');
+    if(savedSound==='on'||savedSound==='off')soundMode=savedSound;
+  }catch{}
   qualityButton.setAttribute('aria-pressed',String(performanceMode));
+  voiceButton.setAttribute('aria-pressed',String(soundMode==='on'));
+  if(soundMode!=='unset')stage.dataset.soundMode=soundMode;
+  function nameCornerTool(button){
+    // The switches show no words at rest. Name the active one briefly, for a touch that cannot hover.
+    delete qualityButton.dataset.named;delete voiceButton.dataset.named;
+    button.dataset.named='';
+    clearTimeout(toolNamed);
+    toolNamed=setTimeout(()=>delete button.dataset.named,2200);
+  }
+  function loadDeskSound(unlock){
+    if(deskSound){deskSound.setEnabled(soundMode==='on',unlock);return;}
+    soundLoading??=import('./desk-sound.js?v=1').then(module=>{
+      deskSound=module.createDeskSound(stage);
+      deskSound.setEnabled(soundMode==='on',unlock && soundMode==='on');
+    },()=>{soundLoading=null;});
+  }
   qualityButton.addEventListener('click',()=>{
     performanceMode=!performanceMode;
     qualityButton.setAttribute('aria-pressed',String(performanceMode));
     try{localStorage.setItem('desk-performance-mode',performanceMode?'on':'off');}catch{}
     setPerformanceMode?.(performanceMode);
     syncTab();
-    // The switch shows no words at rest. Name it for a moment after use, for a touch that cannot hover.
-    qualityButton.dataset.named='';
-    clearTimeout(qualityNamed);
-    qualityNamed=setTimeout(()=>delete qualityButton.dataset.named,2200);
+    nameCornerTool(qualityButton);
+  });
+  voiceButton.addEventListener('click',()=>{
+    soundMode=soundMode==='on'?'off':'on';
+    stage.dataset.soundMode=soundMode;
+    voiceButton.setAttribute('aria-pressed',String(soundMode==='on'));
+    try{localStorage.setItem('desk-sound-mode',soundMode);}catch{}
+    if(soundMode==='on')loadDeskSound(true);
+    else deskSound?.setEnabled(false);
+    nameCornerTool(voiceButton);
   });
   const homeTitle=document.title;
   const lampButton=stage.querySelector('[data-object="lamp"]');
@@ -133,7 +160,7 @@
   document.addEventListener('visibilitychange',syncTab);
   document.addEventListener('portfolio-view',syncTab);
   function showGraphicsFallback(message) {
-    qualityButton.hidden=true;
+    qualityButton.hidden=true;voiceButton.hidden=true;
     stage.classList.remove("is-loading","is-rendered");
     const warning=stage.querySelector(".graphics-warning");
     if(message)warning.textContent=message;
@@ -164,7 +191,7 @@
     }catch{}
     if(!context){showGraphicsFallback();return;}
     if(software)syncTab();
-    qualityButton.hidden=false;
+    qualityButton.hidden=false;voiceButton.hidden=false;
     setLoadStep(2);
     // Start every module of the room on the same round trip as the renderer, the stage's first.
     for(const href of [
@@ -196,7 +223,7 @@
       try {
         setPerformanceMode=module.mountFurniture(stage,showGraphicsFallback,step=>{
           setLoadStep(step);
-          if(step===5)qualityButton.hidden=false;
+          if(step===5){qualityButton.hidden=false;voiceButton.hidden=false;if(soundMode==='on')loadDeskSound(false);}
         },{context,software,performanceMode,saveData});
       }
       catch { showGraphicsFallback(); }
