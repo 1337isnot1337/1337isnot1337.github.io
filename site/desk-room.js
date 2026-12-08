@@ -1,5 +1,5 @@
 import * as T from './vendor/three/three.module.min.js';
-import { furnishRoomObjects } from './room-objects.js?v=13';
+import { furnishRoomObjects } from './room-objects.js?v=14';
 import { buildRoomShell } from './room-shell.js?v=18';
 import { posterSets } from './room-posters.js?v=3';
 

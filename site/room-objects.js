@@ -633,18 +633,56 @@ export async function furnishRoomObjects({yieldToBrowser,walls, world, half, nar
     },
     starship(p,m){
       p.userData.inspectionHeadroom=.16;
-      const steel=finish(0x7f898e,.42,.48), tiles=finish(0x414750,.77,.11);
+      const steel=finish(0x7f898e,.42,.48), tiles=finish(0x414750,.77,.11), scorch=finish(0x2c3138,.86,.14);
       box(p,.247,.04,.207,trim,0,.024,0,.014);
       cylinder(p,.037,.047,.024,shadow,0,.055,0,20);
       cylinder(p,.038,.038,.258,m,0,.192,0,24);
       for(const y of [.078,.115,.157,.199,.239,.292])cylinder(p,.0386,.0386,.002,steel,0,y,0,24);
-      cylinder(p,.037,.038,.028,steel,0,.333,0,24);
-      cylinder(p,.022,.037,.014,tiles,0,.348,0,20);
+      // Vented hot-staging ring: dark blast deflector behind ten steel struts.
+      const ring=moving(p,'starship-ring',0,.335,0,true);
+      cylinder(ring,.0385,.0385,.005,steel,0,-.0125,0,24);
+      cylinder(ring,.0382,.0382,.0045,steel,0,.0135,0,24);
+      cylinder(ring,.021,.031,.024,scorch,0,.001,0,20);
+      cylinder(ring,.011,.021,.006,scorch,0,.015,0,16);
+      for(let i=0;i<10;i++){
+        const a=i*Math.PI/5;
+        const strut=box(ring,.0048,.022,.0042,steel,Math.sin(a)*.036,0,Math.cos(a)*.036);
+        strut.rotation.y=a;
+      }
+      // Glow meshes stay hidden on the desk so room batching strips them and only inspection keeps them.
+      const glowMap=(w,h,draw)=>{
+        const c=document.createElement('canvas');c.width=w;c.height=h;
+        draw(c.getContext('2d'),w,h);
+        const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;return tex;
+      };
+      const ringMap=glowMap(4,32,(c,w,h)=>{
+        const g=c.createLinearGradient(0,0,0,h);
+        g.addColorStop(0,'rgba(255,242,196,.95)');
+        g.addColorStop(.32,'rgba(255,176,68,.92)');
+        g.addColorStop(.72,'rgba(232,108,28,.68)');
+        g.addColorStop(1,'rgba(164,54,12,.14)');
+        c.fillStyle=g;c.fillRect(0,0,w,h);
+      });
+      const domeMap=glowMap(32,32,(c,w,h)=>{
+        const g=c.createRadialGradient(w/2,h/2,2,w/2,h/2,w/2);
+        g.addColorStop(0,'rgba(255,244,205,.96)');
+        g.addColorStop(.55,'rgba(255,174,72,.68)');
+        g.addColorStop(1,'rgba(255,120,30,0)');
+        c.fillStyle=g;c.fillRect(0,0,w,h);
+      });
+      const ringGlow=moving(ring,'starship-ring-glow',0,0,0);
+      const ringFire=new T.Mesh(new T.CylinderGeometry(.0326,.0326,.021,20,1,true),
+        new T.MeshBasicMaterial({map:ringMap,transparent:true,opacity:0,depthWrite:false,side:T.DoubleSide,blending:T.AdditiveBlending,toneMapped:false}));
+      const ringDome=new T.Mesh(new T.PlaneGeometry(.058,.058),
+        new T.MeshBasicMaterial({map:domeMap,transparent:true,opacity:0,depthWrite:false,blending:T.AdditiveBlending,toneMapped:false}));
+      ringDome.rotation.x=-Math.PI/2;ringDome.position.y=.0185;
+      ringGlow.add(ringFire,ringDome);ringGlow.visible=false;
       for(let i=0;i<4;i++){
-        const fin=group(p,0,.307,0);
-        fin.rotation.y=i*Math.PI/2+Math.PI/4;
-        box(fin,.034,.006,.025,steel,0,0,.047,.002);
-        for(const x of [-.010,0,.010])box(fin,.002,.007,.023,tiles,x,.001,.047);
+        const mount=group(p,0,.307,0);
+        mount.rotation.y=i*Math.PI/2+Math.PI/4;
+        const fin=moving(mount,'starship-fin-'+i,0,0,.037);
+        box(fin,.034,.006,.025,steel,0,0,.012,.002);
+        for(const x of [-.010,0,.010])box(fin,.002,.007,.023,tiles,x,.001,.012);
       }
       const ship=moving(p,'starship-upper',0,.353,0,true);
       const profile=[[.038,0],[.038,.120],[.037,.139],[.033,.159],[.023,.182],[.011,.199],[.001,.209]];
@@ -653,13 +691,65 @@ export async function furnishRoomObjects({yieldToBrowser,walls, world, half, nar
       const heatShield=new T.Mesh(new T.LatheGeometry(section(profile.map(([r,y])=>[r+.0008,y])),16,-Math.PI/2,Math.PI),tiles);
       heatShield.rotation.y=-Math.PI*.31;
       hull.castShadow=true;hull.receiveShadow=true;ship.add(hull,heatShield);
+      const flapGeometry=points=>{
+        const shape=new T.Shape();
+        points.forEach(([x,y],i)=>i?shape.lineTo(x,y):shape.moveTo(x,y));
+        shape.closePath();
+        const geometry=new T.ExtrudeGeometry(shape,{depth:.004,bevelEnabled:true,bevelThickness:.0018,bevelSize:.0018,bevelSegments:1});
+        geometry.translate(0,0,-.002);
+        return geometry;
+      };
+      const aftGeometry=flapGeometry([[0,.034],[.010,.026],[.031,-.031],[0,-.034]]);
+      const fwdGeometry=flapGeometry([[0,.016],[.006,.011],[.018,-.013],[0,-.016]]);
       for(const side of [-1,1]){
-        const aft=box(ship,.033,.069,.009,tiles,side*.048,.040,.008,.003);
-        aft.rotation.z=side*.28;
-        const forward=box(ship,.018,.031,.007,steel,side*.035,.143,.006,.002);
-        forward.rotation.z=side*.54;
+        const tag=side<0?'l':'r';
+        cylinder(ship,.0034,.0034,.064,steel,side*.037,.040,.004,8);
+        const aft=moving(ship,'starship-aft-'+tag,side*.036,.040,.004);
+        const aftMesh=new T.Mesh(aftGeometry,tiles);
+        if(side<0)aftMesh.rotation.y=Math.PI;
+        aftMesh.castShadow=true;aftMesh.receiveShadow=true;aft.add(aftMesh);
+        const fwdMount=group(ship,side*.032,.147,.004);
+        fwdMount.rotation.z=side*.32;
+        const fwd=moving(fwdMount,'starship-fwd-'+tag,0,0,0);
+        const fwdMesh=new T.Mesh(fwdGeometry,steel);
+        if(side<0)fwdMesh.rotation.y=Math.PI;
+        fwdMesh.castShadow=true;fwdMesh.receiveShadow=true;fwd.add(fwdMesh);
       }
-      for(const x of [-.010,.010])cylinder(ship,.007,.008,.016,tiles,x,-.004,0,12);
+      // Three center sea-level Raptors and three outer RVac bells under the skirt.
+      for(let i=0;i<3;i++){
+        const a=i*Math.PI*2/3, b=a+Math.PI/3;
+        cylinder(ship,.0038,.0052,.012,tiles,Math.sin(a)*.0085,-.002,Math.cos(a)*.0085,8);
+        cylinder(ship,.0052,.0086,.014,scorch,Math.sin(b)*.022,-.003,Math.cos(b)*.022,10);
+      }
+      const sheathMap=glowMap(4,64,(c,w,h)=>{
+        const g=c.createLinearGradient(0,0,0,h);
+        g.addColorStop(0,'rgba(255,244,218,0)');
+        g.addColorStop(.12,'rgba(255,234,188,.82)');
+        g.addColorStop(.38,'rgba(210,198,255,.52)');
+        g.addColorStop(.72,'rgba(255,180,96,.30)');
+        g.addColorStop(1,'rgba(255,146,58,0)');
+        c.fillStyle=g;c.fillRect(0,0,w,h);
+      });
+      const coreMap=glowMap(4,64,(c,w,h)=>{
+        const g=c.createLinearGradient(0,0,0,h);
+        g.addColorStop(0,'rgba(255,252,238,.96)');
+        g.addColorStop(.26,'rgba(232,226,255,.84)');
+        g.addColorStop(.44,'rgba(255,246,220,.92)');
+        g.addColorStop(.74,'rgba(255,214,154,.44)');
+        g.addColorStop(1,'rgba(255,186,112,0)');
+        c.fillStyle=g;c.fillRect(0,0,w,h);
+      });
+      const plume=moving(ship,'starship-plume',0,-.008,0);
+      const sheath=new T.Mesh(new T.CylinderGeometry(.015,.029,.060,16,1,true),
+        new T.MeshBasicMaterial({map:sheathMap,transparent:true,opacity:0,depthWrite:false,side:T.DoubleSide,blending:T.AdditiveBlending,toneMapped:false}));
+      sheath.position.y=-.030;
+      const core=new T.Mesh(new T.CylinderGeometry(.009,.0025,.046,12,1,true),
+        new T.MeshBasicMaterial({map:coreMap,transparent:true,opacity:0,depthWrite:false,side:T.DoubleSide,blending:T.AdditiveBlending,toneMapped:false}));
+      core.position.y=-.023;
+      const throat=new T.Mesh(new T.PlaneGeometry(.034,.034),
+        new T.MeshBasicMaterial({map:domeMap,transparent:true,opacity:0,depthWrite:false,side:T.DoubleSide,blending:T.AdditiveBlending,toneMapped:false}));
+      throat.rotation.x=Math.PI/2;throat.position.y=-.002;
+      plume.add(sheath,core,throat);plume.visible=false;
     },
     cat(p,m){
       const muzzle=finish(0xe1bb91,.62), nose=finish(0x9d645f,.49);

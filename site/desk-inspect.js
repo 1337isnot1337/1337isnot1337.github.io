@@ -1,6 +1,6 @@
 import * as T from './vendor/three/three.module.min.js';
 import { attachHeldArrows } from './desk-arrows.js?v=1';
-import { shelfInspection } from './shelf-inspection.js?v=3';
+import { shelfInspection } from './shelf-inspection.js?v=4';
 
 // One renderer serves the room and the object in hand. Capture the room once per pickup.
 export function inspectDeskObjects(stage,engine,room,deskCamera,getModel,redraw,life,motion){
