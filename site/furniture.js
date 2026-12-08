@@ -171,6 +171,7 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
         untouchable(group){group.traverse(mesh=>{const at=extraMeshes.indexOf(mesh);if(at>=0)extraMeshes.splice(at,1);});},
         reduced:()=>motion.matches,night:()=>nightTravel,lampOn:()=>lampOn,
         watching:()=>visible&&!document.hidden&&!opened&&!inspector.active()&&!paperDialogOpen(),
+        pulledVolume:()=>({held:inspector.active(),opened,pickedUp,pickupTravel}),
         summonMoth:()=>life.summonMoth(),
         spinProp:dx=>{life.gestures.propeller(dx,0);redraw();},
         lampPulse:level=>{lampSignal=level;},
@@ -975,7 +976,7 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
       if(['airframe','scope','proof-volume','archive-volume'].includes(name)){
         if(pickedUp!==name){pickedUp=name;pickupTravel=0;}
         pickupTravel+=dy;
-        if(name!=='airframe')return true;
+        if(name!=='airframe'){if(name.endsWith('-volume'))redraw();return true;}
       }
       if(name?.endsWith('-print') && !name.startsWith('pin-clip-')){
         life.movePrint(name,dx,dy);detailMoved=true;redraw();return true;
