@@ -34,6 +34,7 @@ const details=[
   ()=>import('./charm-rover-2022.js?v=1'),
   ()=>import('./charm-breeze.js?v=1'),
   ()=>import('./charm-flyover.js?v=1'),
+  ()=>import('./charm-muon-and-mains.js?v=1'),
 ];
 
 export function deskCharms(host){
@@ -61,6 +62,7 @@ export function deskCharms(host){
     redraw:host.redraw,shadows:host.shadows,reduced:host.reduced,night:host.night,lampOn:host.lampOn,watching:host.watching,
     summonMoth:host.summonMoth,spinProp:host.spinProp,lampPulse:host.lampPulse,swingPrint:host.swingPrint,slipPrint:host.slipPrint,brushVine:host.brushVine,setPosters:host.setPosters,pulledVolume:host.pulledVolume,
     summonMoth:host.summonMoth,spinProp:host.spinProp,lampPulse:host.lampPulse,swingPrint:host.swingPrint,slipPrint:host.slipPrint,brushVine:host.brushVine,setPosters:host.setPosters,
+    summonMoth:host.summonMoth,spinProp:host.spinProp,lampPulse:host.lampPulse,mainsDip:host.mainsDip,swingPrint:host.swingPrint,slipPrint:host.slipPrint,brushVine:host.brushVine,setPosters:host.setPosters,
     touchable(group){touched.push(group);host.touchable(group);},
     every(least,most,run){
       const wait={timer:0};
