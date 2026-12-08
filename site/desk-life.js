@@ -31,7 +31,10 @@ export function deskLife(stage, getModel, redraw, reduced, isPerformance=()=>fal
   let planeAngle=.62,planeSpeed=0,propTravel=0,noseDown=false,lift=0,aimOffset=0,planeGrab=false;
   let tuner=-1,previousTuner=-1,turningTuner=false,tunerAngle=-.75,afterglow=0,patchStarted=0,patched=false;
   let gain=0,sweep=0,settledGain=0,settledSweep=0,scopeModel=null;
-  let scopePhase=0,scopeTick=0,settledPhase=0;
+  let scopePhase=0,scopeTick=0,settledPhase=0,settledHunt=0,settledLocked=0;
+  let triggerHunt=0,scopeEngaged=false,touchFlash=0,scopeTouchPart='';
+  const knobNudge={tuner:{angle:0,vel:0,goal:0},gain:{angle:0,vel:0,goal:0},sweep:{angle:0,vel:0,goal:0}};
+  let probeHover=0,probeHoverVel=0;
   const probeRest=[.12,.032,1.13],probeJack=[.689,.252,.568];
   const probe=new Vector3(...probeRest);
   let cableGrip=false,cablePull=0,stickerLift=0;
@@ -90,6 +93,11 @@ export function deskLife(stage, getModel, redraw, reduced, isPerformance=()=>fal
     texture.needsUpdate=true;redraw();
   }
   drawing.addEventListener('desk-sketch',onSketch);
+  function touchScope(partName){
+    scopeTouchPart=partName||'';touchFlash=1;
+    if(!reduced.matches&&!software&&!isPerformance())triggerHunt=Math.max(triggerHunt,.55);
+    redraw();
+  }
   drawing.addEventListener('desk-fold',event=>{folded=event.detail;redraw();});
   drawing.addEventListener('desk-file-out',event=>{deskLeafFile=event.detail;redraw();});
   document.addEventListener('desk-wave',event=>{
@@ -743,16 +751,48 @@ export function deskLife(stage, getModel, redraw, reduced, isPerformance=()=>fal
     stickerLift=Math.abs(stickerLift-sticker)<.003||!motion?sticker:lerp(stickerLift,sticker,dt*12);
     part('service-flap').rotation.x=stickerLift*2.42;
     part('service-diagram').visible=stickerLift>.30;
-    if(tuner>=0)part('tuner').rotation.z=tunerAngle;
-    part('gain').rotation.z=gain*-1.38;part('sweep').rotation.z=sweep*-1.38;
+    const scopePeek=perf?0:peek('scope');
+    if(perf||inHand){touchFlash=0;scopeTouchPart='';}
+    else if(touchFlash>0)touchFlash=Math.max(0,touchFlash-dt/.22);
+    const canScan=tuner<0&&!Number.isFinite(stripTime);
+    const engagedNow=scopePeek>.004;
+    if(engagedNow&&!scopeEngaged&&animate&&canScan&&!patched)triggerHunt=1;
+    scopeEngaged=engagedNow;
+    if(!animate||!canScan||patched)triggerHunt=0;
+    else if(triggerHunt>0)triggerHunt=Math.max(0,triggerHunt-dt/(engagedNow||touchFlash>0?.44:.20));
+    const scopeGlow=perf?0:Math.max(scopePeek,touchFlash);
+    const lockBloom=animate&&triggerHunt>0?Math.sin(Math.PI*Math.pow(triggerHunt,.72)):0;
+    if(model.scopeScreen)model.scopeScreen.emissiveIntensity=.035+scopeGlow*(.46+.18*lockBloom);
+    const scopePart=perf?'':scopePeek>0?activePart:touchFlash>0?scopeTouchPart:'';
+    knobNudge.tuner.goal=!turningTuner&&scopePart==='tuner'?-.47:0;
+    knobNudge.gain.goal=scopePart==='gain'?-.50:0;
+    knobNudge.sweep.goal=scopePart==='sweep'?-.50:0;
+    let knobMoving=false;
+    for(const knob of Object.values(knobNudge)){
+      if(!animate){knob.angle=knob.goal;knob.vel=0;}
+      else if(knob.angle!==knob.goal||knob.vel!==0){
+        [knob.angle,knob.vel]=stepSpring(knob.angle,knob.vel,knob.goal,360,24,dt);
+        if(Math.abs(knob.angle-knob.goal)<.0015&&Math.abs(knob.vel)<.01){knob.angle=knob.goal;knob.vel=0;}
+        else knobMoving=true;
+      }
+    }
+    part('tuner').rotation.z=(tuner>=0?tunerAngle:0)+knobNudge.tuner.angle;
+    part('gain').rotation.z=gain*-1.38+knobNudge.gain.angle;
+    part('sweep').rotation.z=sweep*-1.38+knobNudge.sweep.angle;
     const nextGain=Math.round(gain*20),nextSweep=Math.round(sweep*20);
-    const scanning=motion&&peek('scope')>.004&&tuner<0&&!Number.isFinite(stripTime);
+    const scanning=motion&&scopePeek>.004&&canScan;
     if(scanning)scopePhase=(scopePhase+dt*3.7)%(Math.PI*2);
+    const hunting=animate&&triggerHunt>0&&canScan&&!patched;
+    const targetLocked=scopeGlow>.02&&!hunting&&canScan&&!patched?1:0;
+    const livePhase=scopePhase+(hunting?triggerHunt*triggerHunt*5.4*Math.sin(triggerHunt*16.5):0);
+    const liveWave=scanning||hunting;
     if(scopeModel!==model||settledGain!==nextGain||settledSweep!==nextSweep||
-       (scanning&&time-scopeTick>=1000/30)){
-      if(scanning)settledPhase=scopePhase;
-      model.tuneScope(.26+nextGain*.0062,4.5+nextSweep*.118,settledPhase);
-      scopeModel=model;settledGain=nextGain;settledSweep=nextSweep;scopeTick=time;
+       (liveWave&&time-scopeTick>=1000/30)||
+       (!liveWave&&(settledHunt!==0||settledLocked!==targetLocked))){
+      const nextPhase=liveWave?livePhase:scopePhase, nextHunt=hunting?triggerHunt:0, nextLocked=hunting?0:targetLocked;
+      model.tuneScope(.26+nextGain*.0062,4.5+nextSweep*.118,nextPhase,nextHunt,nextLocked);
+      scopeModel=model;settledGain=nextGain;settledSweep=nextSweep;
+      settledPhase=nextPhase;settledHunt=nextHunt;settledLocked=nextLocked;scopeTick=time;
     }
     part('scope-strip').visible=Number.isFinite(stripTime);
     if(Number.isFinite(stripTime))part('scope-cursor').position.x=-.357+.714*clamp(stripTime/85,0,1);
@@ -770,7 +810,17 @@ export function deskLife(stage, getModel, redraw, reduced, isPerformance=()=>fal
       const ease=motion?1-Math.exp(-dt*11):1;
       probe.x=lerp(probe.x,destination[0],ease);probe.y=lerp(probe.y,destination[1],ease);probe.z=lerp(probe.z,destination[2],ease);
     }
-    part('cable').position.copy(probe);model.flexCable();
+    const probeGoal=!cableGrip&&!patched&&(scopePart==='cable'?1:scopePart==='cable-wire'?.62:0)||0;
+    if(cableGrip||patched||!animate){probeHover=probeGoal;probeHoverVel=0;}
+    else if(probeHover!==probeGoal||probeHoverVel!==0){
+      [probeHover,probeHoverVel]=stepSpring(probeHover,probeHoverVel,probeGoal,240,24,dt);
+      if(Math.abs(probeHover-probeGoal)<.002&&Math.abs(probeHoverVel)<.01){probeHover=probeGoal;probeHoverVel=0;}
+    }
+    const cablePart=part('cable');
+    cablePart.position.set(probe.x,probe.y+probeHover*.038,probe.z-probeHover*.014);
+    cablePart.rotation.set(probeHover*.30,0,probeHover*.08);
+    model.flexCable();
+    const probeHoverMoving=probeHover!==probeGoal||probeHoverVel!==0;
     const cableMoving=!cableGrip&&Math.hypot(probe.x-destination[0],probe.y-destination[1],probe.z-destination[2])>.003;
     if(inHand==='plant'){
       nibble=clamp((time-plantOpen)/14500,0,1);
@@ -1132,8 +1182,8 @@ export function deskLife(stage, getModel, redraw, reduced, isPerformance=()=>fal
     const sproutWake=leaning ? time+250 : 0;
     const wakeAt=mothWake&&sproutWake ? Math.min(mothWake,sproutWake) : mothWake||sproutWake;
     return { drift, warm, settled: Boolean(letterSettled||coverSettled||ribbonSettled||clipSettled||sheetsSettled), active: Boolean(
-      (motion&&planePreview)||(spinTape&&tapePreview)||scanning||Math.abs(planeSpeed)>.025||propTravel>0||(!planeGrab&&lift>.005)||(!planeGrab&&Math.abs(aimOffset)>.01)||Math.hypot(marbleSpeed,marbleDepthSpeed)>.022||(motion&&swing<1)||linerLift!==linerGoal||
+      (motion&&planePreview)||(spinTape&&tapePreview)||scanning||hunting||knobMoving||probeHoverMoving||touchFlash>0||Math.abs(planeSpeed)>.025||propTravel>0||(!planeGrab&&lift>.005)||(!planeGrab&&Math.abs(aimOffset)>.01)||Math.hypot(marbleSpeed,marbleDepthSpeed)>.022||(motion&&swing<1)||linerLift!==linerGoal||
       afterglow>0||pencilMoving||cupClinking||bookMoving||letterMoving||clipMoving||sheetsMoving||guideLift!==foldGoal||(!folderHeld&&peekFolder>0)||(inHand==='plant'&&time-plantOpen<15600)||(inHand==='plant'&&dewTilt>0&&dew<1)||freeDrop.visible||ripple.visible||hop>0||leafBends.size||dewQuiver>.005||sproutMoving||vineMoving||falling<1||cableMoving||resolution<1||stickerLift!==sticker||flying||(lampOn&&warm<1)), wakeAt};
   }
-  return {tap,gestures,movePrint,stow,drawerChange,drawerMomentum,pullComplaint,lampChange,brushLeaf,hoverBrush,brushVine,focusPlant,calm,cupAction,aimPart,touchPart,pointerMoved,startleMoth,summonMoth,inspect,folderPose,pullSlip,windTape,tapeStanding,releaseProps,updateInspection,update};
+  return {tap,gestures,movePrint,stow,drawerChange,drawerMomentum,pullComplaint,lampChange,brushLeaf,hoverBrush,brushVine,focusPlant,calm,cupAction,aimPart,touchPart,touchScope,pointerMoved,startleMoth,summonMoth,inspect,folderPose,pullSlip,windTape,tapeStanding,releaseProps,updateInspection,update};
 }

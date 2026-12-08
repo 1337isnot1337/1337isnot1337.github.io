@@ -186,7 +186,7 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
       clockTimer=0;redraw();
     },1003-Date.now()%1000);
   }
-  let lastPart='',pickedUp='',pickupTravel=0,centered='',centerUntil=0;
+  let lastPart='',lastPick='',pickedUp='',pickupTravel=0,centered='',centerUntil=0;
   let stirred=0;
   function redraw() {
     dirty=true;stirred=performance.now();
@@ -457,7 +457,7 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
     if(id==='plant'&&!performanceMode&&!software){
       life.focusPlant(type==='focusin',!('pointerInput' in stage.dataset));redraw();
     }
-    const next=type==='focusin'&&!performanceMode&&!('pointerInput' in stage.dataset)&&['file','letters','book'].includes(id)?id:'';
+    const next=type==='focusin'&&!performanceMode&&!('pointerInput' in stage.dataset)&&['file','letters','book','scope'].includes(id)?id:'';
     if(focused!==next){
       focused=next;
       if(focused&&!previews.has(focused))previews.set(focused,0);
@@ -843,7 +843,7 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
       refreshBounds();
       mouse.set(x*2-1,1-y*2);
       ray.setFromCamera(mouse,camera);
-      candidates.length=0;hits.length=0;lastPart='';
+      candidates.length=0;hits.length=0;lastPart='';lastPick='';
       for(const [id,{meshes,box}] of hitGroups){
         if(links.get(id).hidden || !ray.ray.intersectsBox(box))continue;
         for(const mesh of meshes)if(shown(mesh))candidates.push(mesh);
@@ -871,7 +871,7 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
             const {w,h}=model.targets.get(id);
             if(Math.abs(local.x)>.33*w&&local.y<-.29*h)lastPart='print-corner-'+id;
           }
-          return id;
+          return lastPick=id;
         }
         owner=owner.parent;
       }
@@ -969,8 +969,11 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
     }
   });
   stage.addEventListener('pointerdown',e=>{
-    if(e.pointerType==='mouse'||performanceMode||software||!e.isPrimary||e.button!==0)return;
-    if(lastPart&&life.touchPart(lastPart))redraw();
+    const picked=lastPick;lastPick='';
+    if(e.pointerType==='mouse'||performanceMode||software||!e.isPrimary||e.button!==0||opened||inspector.active()||!stage.classList.contains('is-rendered')||e.target.closest('.loose-file-slip'))return;
+    let touched=Boolean(lastPart&&life.touchPart(lastPart));
+    if(picked==='scope'){life.touchScope(lastPart);touched=true;}
+    if(touched)redraw();
   });
   const lamp=links.get('lamp');
   lamp.addEventListener('click',()=>{
