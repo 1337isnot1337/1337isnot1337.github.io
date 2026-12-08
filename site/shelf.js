@@ -79,7 +79,9 @@ function startShelf() {
   // A wide shelf shows five prints at once. A second run gives Swiper room to
   // move paper around the back without exposing an empty end of the ledge.
   const track = carousel.querySelector(".swiper-wrapper");
-  new Image().src = '/assets/prints/paper-shadow.png';
+  const shadow = new Image();
+  shadow.src = '/assets/prints/paper-shadow.png';
+  shadow.decode?.().then(() => carousel.classList.add('shadow-ready'), () => {});
   for (const slide of [...track.children]) track.append(slide.cloneNode(true));
   for(const project of clipped)syncClip(project,true);
   let blurTimer;

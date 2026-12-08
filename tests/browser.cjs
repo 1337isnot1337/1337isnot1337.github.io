@@ -735,6 +735,8 @@ async function enterDeskRoom(page) {
   await saver.locator('.desk-start-3d').waitFor();
   assert.equal(await saver.locator('.desk-load-status').isVisible(),false);
   assert.equal(await saver.locator('.desk-corner-tools button:visible').count(),0,'the data-saving desk has no corner controls');
+  await saver.locator('[data-object="blotter"]').tap();
+  await saver.getByRole('dialog',{name:'Scratch paper'}).getByRole('button',{name:'Put back'}).tap();
   await saver.locator('.object-file').tap();
   await saver.locator('#catalogue:visible').waitFor();
   await saver.locator('.back-to-desk').tap();

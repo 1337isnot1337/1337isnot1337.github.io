@@ -70,9 +70,10 @@
   const connection=navigator.connection;
   const saveData=connection?.saveData || ['slow-2g','2g'].includes(connection?.effectiveType) || matchMedia('(prefers-reduced-data: reduce)').matches;
   let request3D=!saveData;
+  if(sceneCanvas?.isConnected && !request3D){start3D.hidden=false;stage.classList.remove("is-loading");}
   function showFurniture() {
     if (sceneStarted || !deskIsReadyToMount()) return;
-    if(!request3D){start3D.hidden=false;return;}
+    if(!request3D){start3D.hidden=false;stage.classList.remove("is-loading");return;}
     sceneStarted=true;
     let context=null, software=false;
     try{
@@ -123,7 +124,7 @@
   if (sceneCanvas?.isConnected) {
     start3D.addEventListener('click',()=>{
       const keyboard=start3D.matches(':focus-visible');
-      request3D=true;start3D.hidden=true;
+      request3D=true;start3D.hidden=true;stage.classList.add("is-loading");
       if(keyboard)stage.querySelector('.desk-objects a').focus({preventScroll:true});
       showFurniture();
     });

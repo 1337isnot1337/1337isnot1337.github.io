@@ -284,11 +284,11 @@ h1 {
 }
 /* Reuse the folded sheet's soft shadow as the track moves. Held and clipped
    prints cast their own shadows because their silhouettes change. */
-.swiper:is(.moving,.handling) .print:not(:hover,:focus-visible,.paper-held,.paper-pressed,[data-clipped]) {
+.swiper.shadow-ready:is(.moving,.handling) .print:not(:hover,:focus-visible,.paper-held,.paper-pressed,[data-clipped]) {
   filter: none;
   isolation: isolate;
 }
-.swiper:is(.moving,.handling) .print:not(:hover,:focus-visible,.paper-held,.paper-pressed,[data-clipped])::after {
+.swiper.shadow-ready:is(.moving,.handling) .print:not(:hover,:focus-visible,.paper-held,.paper-pressed,[data-clipped])::after {
   content: "";
   position: absolute;
   inset: -18px;
@@ -760,7 +760,9 @@ h1 {
   *::before {
     scroll-behavior: auto !important;
     transition-duration: 0s !important;
+    transition-delay: 0s !important;
     animation-duration: 0s !important;
+    animation-delay: 0s !important;
   }
 }
 body.modal-open {
