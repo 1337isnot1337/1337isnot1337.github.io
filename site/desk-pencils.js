@@ -45,6 +45,27 @@ export function deskPencils(){
     }
   }
 
+  function jolt(dvx,quiet,model){
+    for(const [index,id] of ids.entries()){
+      const pencil=states.get(id);
+      if(pencil.held)continue;
+      if(quiet){
+        const mesh=model?.targets.get(id)?.root;
+        if(mesh){
+          const origin=originOf(mesh);
+          const min=model.pencilBounds.book+index*minGap-origin.x;
+          const max=model.pencilBounds.mat-origin.x;
+          const next=dvx<0?min:clamp(pencil.x+.10,min,max);
+          pencil.roll=Math.round((pencil.roll-(next-pencil.x)/radius)/face)*face;
+          pencil.x=next;
+        }
+        pencil.vx=pencil.vy=pencil.y=pencil.rock=pencil.rockV=pencil.vYaw=pencil.tapDelay=0;
+      }else{
+        pencil.vx=clamp(pencil.vx+dvx*(id==='rose-pencil'?1:.88),-3.3,3.3);
+      }
+    }
+  }
+
   function nudge(id,dir,time,model,strength=1){
     const pencil=states.get(id);
     if(!pencil||pencil.held||time-pencil.nudgeAt<220)return false;
@@ -99,7 +120,7 @@ export function deskPencils(){
     }
   }
 
-  function update(dt,quiet,model,notify,sound){
+  function update(dt,quiet,model,notify,sound,slope=0){
     let moving=false;
     const bookSide=model.pencilBounds.book;
     const sewnEdge=model.pencilBounds.mat;
@@ -109,8 +130,15 @@ export function deskPencils(){
       const origin=originOf(mesh);
       return {id,pencil,mesh,origin,min:bookSide-origin.x,max:sewnEdge-origin.x};
     });
+    const atLeftStop=entry=>{
+      if(entry.pencil.x<=entry.min+1e-4)return true;
+      const other=entries[0]===entry?entries[1]:entries[0];
+      return other.pencil.x<=other.min+1e-4&&Math.abs(entry.pencil.y-other.pencil.y)<radius*2&&
+        (entry.origin.x+entry.pencil.x)-(other.origin.x+other.pencil.x)<=minGap+1e-3;
+    };
 
-    for(const {pencil,max} of entries){
+    for(const entry of entries){
+      const {pencil,max}=entry;
       if(quiet){
         pencil.y=0;pencil.vx=0;pencil.vy=0;pencil.rock=0;pencil.rockV=0;pencil.vYaw=0;pencil.tapDelay=0;
         continue;
@@ -123,6 +151,7 @@ export function deskPencils(){
             pencil.rockV=clamp(pencil.rockV-pencil.tapDir*11.8*pencil.tapStrength,-12.5,12.5);
           }
         }
+        if(slope>0&&!atLeftStop(entry))pencil.vx-=slope*28*dt;
         // Subtle stitched-hem ridge near the blotter's right border slows gentle rolls and hops brisk ones.
         if(pencil.y===0&&Math.abs(pencil.vx)>=.028){
           const u=(pencil.x-(max-.14))/.10;
@@ -213,8 +242,11 @@ export function deskPencils(){
       else a.pencil.x=clamp(a.pencil.x-sign*need,a.min,a.max);
     }
 
-    for(const {pencil,mesh,origin} of entries){
-      if(Math.abs(pencil.vx)<.028&&!pencil.held){
+    for(const entry of entries){
+      const {pencil,mesh,origin}=entry;
+      const rollingDown=!quiet&&slope>0&&!atLeftStop(entry);
+      if(!rollingDown&&slope>0&&pencil.vx<0&&pencil.vx>-.18)pencil.vx=0;
+      if(!rollingDown&&Math.abs(pencil.vx)<.028&&!pencil.held){
         pencil.vx=0;
         const flat=Math.round(pencil.roll/face)*face;
         pencil.roll=quiet||Math.abs(pencil.roll-flat)<.002?flat:pencil.roll+(flat-pencil.roll)*Math.min(1,dt*13);
@@ -230,10 +262,10 @@ export function deskPencils(){
       mesh.position.set(origin.x+pencil.x+xEdge*Math.cos(ry),origin.y+pencil.y+hexLift,origin.z-xEdge*Math.sin(ry));
       mesh.rotation.y=ry;
       mesh.rotation.z=totalRoll;
-      moving ||= !pencil.held&&(Math.abs(pencil.vx)>.028||pencil.vy!==0||pencil.y>0||pencil.rock!==0||pencil.rockV!==0||pencil.vYaw!==0||pencil.tapDelay>0);
+      moving ||= !pencil.held&&(Math.abs(pencil.vx)>.028||pencil.vy!==0||pencil.y>0||pencil.rock!==0||pencil.rockV!==0||pencil.vYaw!==0||pencil.tapDelay>0||rollingDown);
     }
     return moving;
   }
 
-  return {drag,release,nudge,land,flick,clearTilt,update};
+  return {drag,release,jolt,nudge,land,flick,clearTilt,update};
 }

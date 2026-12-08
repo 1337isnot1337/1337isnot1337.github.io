@@ -1,6 +1,7 @@
 import * as T from './vendor/three/three.module.min.js';
 import { furnish } from './desk-model.js?v=61';
 import { claimDeskStage, compactDesk, deskPixelRatio, driverIdle, pixelGridQuery, restingWork } from './desk-stage.js?v=2';
+import { deskOrigin } from './desk-surfaces.js?v=2';
 import { posterPickLayer } from './desk-poster-batch.js?v=3';
 import { inspectDeskObjects } from './desk-inspect.js?v=23';
 
@@ -135,8 +136,10 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
   let narrow=false,viewWidth=0,viewHeight=0,needsLayout=true;
   const links=new Map([...stage.querySelectorAll('[data-object]')].map(el=>[el.dataset.object,el]));
   const vector=new T.Vector3(), point=new T.Vector3(), aim=new T.Vector3();
+  const deskBase=new T.Vector3(0,deskOrigin.y,deskOrigin.z),deskRay=new T.Ray(),deskInverse=new T.Matrix4();
   const ray=new T.Raycaster(),mouse=new T.Vector2();
   let model,frame=0,visible=true,dirty=true,drawerAmount=0,opened='',fileAngle=0,bookAngle=0;
+  let appliedModel=null,appliedTilt=0;
   const drawer=links.get('drawer'), posterSwitch=links.get('poster-switch');
   let posterMode='professional';
   const roomActions=bindRoomActions(links,redraw);
@@ -373,6 +376,13 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
       if(el.hasAttribute('data-room-prop') && !model.roomProps.has(id)){el.remove();links.delete(id);}
     }
     addRoomPropButtons(model.roomProps);
+    if(!links.has('shim')){
+      const button=document.createElement('button');
+      button.type='button';button.dataset.object='shim';button.dataset.roomFixture='';
+      button.hidden=true;button.setAttribute('aria-label','Folded paper');button.setAttribute('aria-haspopup','dialog');
+      button.addEventListener('click',()=>inspector.open('shim','Shims and other published equations',life.shimAction()));
+      navigation.append(button);links.set('shim',button);
+    }
     stage.closest('#studio').dispatchEvent(new Event('desk-sketch-request'));
     try{
       const destination=sessionStorage.getItem('desk-return');
@@ -477,7 +487,7 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
     const focused=document.activeElement,eye=camera.matrixWorldInverse.elements;
     for(const [id,{root,point:local,w,h}] of model.targets) {
       const el=links.get(id);
-      if((root.userData.roomPoster&&!root.visible)||(el===posterSwitch&&drawerAmount<.54)){
+      if((root.userData.roomPoster&&!root.visible)||(el===posterSwitch&&drawerAmount<.54)||(id==='shim'&&lastBelow<.25)){
         if(!el.hidden)el.hidden=true;
         targetStyles.delete(id);
         continue;
@@ -662,6 +672,16 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
     if(!cameraMoved)orbitDriven=false;
     if(!zoomMoved)zoomDriven=false;
     const events=life.update(time,dt,drawerAmount,lampOn,held,posture,fileAngle,previews,bookAngle,activePart,software||performanceMode);
+    if(events.tilt!==appliedTilt||appliedModel!==model){
+      const tilt=events.tilt,pivot=model.endPost*.45,s=Math.sin(tilt),c=Math.cos(tilt);
+      model.desk.rotation.z=tilt;
+      model.desk.position.x=model.deskScale*(pivot*(1-c)-3.07*s);
+      model.desk.position.y=deskOrigin.y+model.deskScale*(-pivot*s-3.07*(1-c));
+      model.desk.updateMatrixWorld();
+      model.deskTilt.value.set(tilt,pivot);
+      if(appliedModel===model||tilt!==0)detailMoved=true;
+      appliedModel=model;appliedTilt=tilt;
+    }
     if(!software&&events.settled)engine.shadowMap.needsUpdate=true;
     const charmsMoving=charms?charms.frame(time,dt):false;
     detailMoved ||= charmsMoving;
@@ -726,8 +746,8 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
     camera.position.z=aim.z+offsetZ*walkCos-offsetX*walkSin;
     aim.x=camera.position.x-offsetX*cos-offsetZ*sin;
     aim.z=camera.position.z-offsetZ*cos+offsetX*sin;
-    camera.position.applyMatrix4(model.desk.matrixWorld);
-    aim.applyMatrix4(model.desk.matrixWorld);
+    camera.position.multiplyScalar(model.deskScale).add(deskBase);
+    aim.multiplyScalar(model.deskScale).add(deskBase);
     const skyNow=model.updateSky(new Date(),night);
     const sunPatch=skyNow.sunPatch+events.drift;
     const sunChanged=Math.abs(sun.position.x+4.7-sunPatch)>.045||Math.abs(sun.position.y-skyNow.sunY)>.045;
@@ -884,6 +904,12 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
       for(const box of model.occluders){
         if(ray.ray.intersectBox(box,intersection) && ray.ray.origin.distanceTo(intersection)<nearest-.012)return '';
       }
+      if(model.deskOccluders.length){
+        deskRay.copy(ray.ray).applyMatrix4(deskInverse.copy(model.desk.matrixWorld).invert());
+        for(const box of model.deskOccluders){
+          if(deskRay.intersectBox(box,intersection) && deskRay.origin.distanceTo(intersection)*model.deskScale<nearest-.012)return '';
+        }
+      }
       if(prop)return prop;
       let owner=first.object;
       while(owner){
@@ -920,7 +946,7 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
       if(labels[name]){
         if(name==='drawer-note')life.pullComplaint(.08);
         if(name==='screw'){life.tap('screw');detailMoved=true;}
-        inspector.open(name,labels[name]);
+        inspector.open(name,labels[name],name==='shim'?life.shimAction():undefined);
         return true;
       }
       return life.tap(name)||Boolean(charms?.tap(name));

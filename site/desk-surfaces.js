@@ -29,14 +29,14 @@ export function lightRoomSurface(mat,room,worktop=false){
   mat.customProgramCacheKey=()=>key;
   mat.onBeforeCompile=shader=>{
     prepareDeskLighting(shader,room.shadowDepth);
-    if(relief)shader.uniforms.deskContact={value:worktop?room.contactMap:neutral()};
+    if(relief){shader.uniforms.deskContact={value:worktop?room.contactMap:neutral()};shader.uniforms.deskTilt=room.deskTilt;}
     shader.uniforms.deskDaylight=room.daylight;
     shader.uniforms.deskNight=room.night;
     shader.uniforms.deskCoveLevel=room.coveLevel;
     shader.uniforms.deskCoveMode=room.coveMode;
     shader.vertexShader='varying vec3 vFurniturePosition;\n'+shader.vertexShader.replace('#include <project_vertex>',
       '#include <project_vertex>\n vFurniturePosition=(modelMatrix*vec4(transformed,1.0)).xyz;');
-    shader.fragmentShader=(relief?'uniform sampler2D deskContact;\n':'')+'uniform float deskDaylight, deskNight, deskCoveLevel, deskCoveMode;\nvarying vec3 vFurniturePosition;\n'+shader.fragmentShader.replace('#include <lights_fragment_end>',`#include <lights_fragment_end>
+    shader.fragmentShader=(relief?'uniform sampler2D deskContact;\nuniform vec2 deskTilt;\n':'')+'uniform float deskDaylight, deskNight, deskCoveLevel, deskCoveMode;\nvarying vec3 vFurniturePosition;\n'+shader.fragmentShader.replace('#include <lights_fragment_end>',`#include <lights_fragment_end>
         vec3 onDesk=(vFurniturePosition-vec3(0.0,${deskOrigin.y.toFixed(3)},${deskOrigin.z.toFixed(3)}))/${deskScale.toFixed(2)};
         float u=dot(onDesk,vec3(.92,-.32,.40))-deskDaylight;
         float v=dot(onDesk,vec3(-.21,.61,1.0))-.37*deskDaylight;
@@ -62,8 +62,10 @@ export function lightRoomSurface(mat,room,worktop=false){
           +coveWash.z*vec3(1.0,.86,.52)+coveWash.w*vec3(.24,.76,.98);
         vec3 cove=mix(baseCove,elementCove,deskCoveMode);
         reflectedLight.indirectDiffuse+=diffuseColor.rgb*cove*mix(.13+.20*deskCoveMode,1.28,deskNight)*deskCoveLevel*bounce;
-        ${relief?`if(onDesk.y>-.02 && onDesk.y<.046){
-          vec2 deskUV=vec2(onDesk.x/${room.width.toFixed(1)}+.5,onDesk.z/4.55+.5);
+        ${relief?`float deskX=onDesk.x+3.07*deskTilt.x;
+        float deskY=onDesk.y-(deskX-deskTilt.y)*deskTilt.x;
+        if(deskY>-.02 && deskY<.046){
+          vec2 deskUV=vec2(deskX/${room.width.toFixed(1)}+.5,onDesk.z/4.55+.5);
           float contact=texture2D(deskContact,deskUV).r;
           reflectedLight.indirectDiffuse*=contact;reflectedLight.directDiffuse*=mix(.48,1.,contact);
         }`:''}`);
@@ -143,7 +145,7 @@ function sample(morph){
 // Build one unseen surface of each kind with the room's own finishing steps and hand them to
 // the renderer. Returns a function that lets them go once real furniture uses their programs.
 export function warmDeskSurfaces(engine,scene,camera,{shadowDepth,narrow}){
-  const room={shadowDepth,daylight:{value:0},night:{value:0},coveLevel:{value:1},coveMode:{value:0},contactMap:null,width:deskWidth(narrow)};
+  const room={shadowDepth,daylight:{value:0},night:{value:0},coveLevel:{value:1},coveMode:{value:0},deskTilt:{value:new T.Vector2()},contactMap:null,width:deskWidth(narrow)};
   const texel=neutral(),plain=sample(false),morphing=sample(true),samples=new T.Group();
   for(const [kind,{relief,morph,inked,...look}] of opening){
     const mat=kind==='lit'?new T.MeshStandardMaterial(look):new T.MeshBasicMaterial(look);
