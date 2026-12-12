@@ -48,6 +48,19 @@ button, a, input, select { -webkit-tap-highlight-color: #e4cbd8; }
 .catalogue-tools input:focus, .catalogue-tools select:focus { border-color: var(--reader-link); }
 .catalogue-tools input::placeholder { color: var(--muted); }
 .result-title a:hover { color: var(--reader-link); text-decoration-color: var(--rule-strong); }
+/* Skip layout of distant results. Reserve roughly one average row until the
+   browser has its exact height. Let focus outlines paint beyond the edges. */
+@media screen {
+  .result-row { overflow-wrap: anywhere; }
+  .result-row:not(:focus-within) {
+    content-visibility: auto;
+    contain-intrinsic-block-size: auto max(9rem, 26rem - 26vw);
+    overflow-clip-margin: 10px;
+  }
+}
+@media screen and (max-width: 720px) {
+  .result-row:not(:focus-within) { contain-intrinsic-block-size: auto max(42rem - 86vw, 26rem - 30vw); }
+}
 .prose { color: var(--ink); font-size: 1.25rem; }
 @media (max-width: 365px) {
   .site-nav { column-gap: 6px; font-size: .8125rem; }
