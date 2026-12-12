@@ -2,11 +2,37 @@
 // Opening them first lets the graphics driver compile while the room is still being built.
 import * as T from './vendor/three/three.module.min.js';
 import { makeDeskShadow } from './desk-lighting.js?v=2';
-import { warmDeskSurfaces } from './desk-surfaces.js?v=4';
+import { windowBounds } from './room-window-view.js?v=11';
+import { deskOrigin, deskScale, warmDeskSurfaces } from './desk-surfaces.js?v=5';
 
 // The same breakpoints choose the narrow desk and the programs compiled for it.
 export function compactDesk(width,height,coarsePointer){
   return width<=660 || width/height<=1.2 || (coarsePointer && height<=900);
+}
+
+export function setDeskLens(camera,w,h,narrow){
+  camera.aspect=w/h;
+  camera.fov=narrow?Math.min(73,Math.max(49,2*Math.atan(.355/camera.aspect)*180/Math.PI)):
+    Math.max(43,2*Math.atan(Math.tan(T.MathUtils.degToRad(21.5))*1.60/camera.aspect)*180/Math.PI);
+  camera.updateProjectionMatrix();
+}
+export function seatAtDesk(eye,aim,phone,drawerAmount){
+  eye.set(phone?.22:.70, (phone?4.19:4.06)+drawerAmount*.12, (phone?6.13:6.72)+drawerAmount*1.52);
+  aim.set(phone?0:.025,(phone?.40:.96)-drawerAmount*.53,.21+drawerAmount*.77);
+}
+
+// The window can peek above the hutch on tall phones and some tablets.
+// Check the opening view without moving the live camera during a resize.
+export function openingShowsSky(width,height,narrow){
+  const camera=new T.PerspectiveCamera(43,1,.10,62),aim=new T.Vector3();
+  setDeskLens(camera,width,height,narrow);
+  seatAtDesk(camera.position,aim,narrow,0);
+  camera.position.multiplyScalar(deskScale).add(deskOrigin);
+  aim.multiplyScalar(deskScale).add(deskOrigin);
+  camera.lookAt(aim);
+  camera.updateMatrixWorld();
+  const view=new T.Matrix4().multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);
+  return new T.Frustum().setFromProjectionMatrix(view).intersectsBox(windowBounds);
 }
 
 // Sample the canvas once, in WebGL. DOM text and hit targets stay at native resolution.
@@ -161,17 +187,20 @@ function openDeskStage(canvas,{context,software,performanceMode}){
     },
     // Compile the programs of the opening view for this layout. Reflections are part of
     // every lit program, so this waits for them unless performance mode leaves them out.
-    warm(narrow){
+    warm(width,height){
       if(context.isContextLost())return;
-      layout=narrow;
-      if(!software && !stage.performanceMode && !stage.atlasReady)return;
+      if(!software && !stage.performanceMode && !stage.atlasReady){
+        layout=[width,height];return;
+      }
       layout=null;
-      const lighting=narrow+'/'+stage.performanceMode;
+      const narrow=compactDesk(width,height,coarsePointer);
+      const skyVisible=openingShowsSky(width,height,narrow);
+      const lighting=narrow+'/'+stage.performanceMode+'/'+skyVisible;
       if(release && warmed===lighting)return;
       warmed=lighting;
       // Hold the new set before letting go of the last, so shared programs survive a change of layout.
       const previous=release;
-      release=warmDeskSurfaces(engine,scene,camera,{shadowDepth,narrow,software});
+      release=warmDeskSurfaces(engine,scene,camera,{shadowDepth,narrow,software,skyVisible});
       previous?.();
     },
     // The furniture now holds the programs it uses.
@@ -179,7 +208,7 @@ function openDeskStage(canvas,{context,software,performanceMode}){
   };
   function arrived(){
     stage.atlasReady=true;
-    if(layout!==null)stage.warm(layout);
+    if(layout!==null)stage.warm(...layout);
     stage.lit();
   }
   stage.light();
@@ -198,7 +227,7 @@ export function prepareDeskStage(canvas,options){
   const width=picture.clientWidth,height=picture.clientHeight;
   if(stage.claimed || width<2 || height<2)return;
   stage.frame(width,height,matchMedia(pixelGridQuery).matches);
-  stage.warm(compactDesk(width,height,stage.coarsePointer));
+  stage.warm(width,height);
 }
 export function claimDeskStage(canvas,options){
   const stage=stageOf(canvas,options);

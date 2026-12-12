@@ -2,11 +2,12 @@
 // what decides which: the room lighting written into each program, the neutral texels that let
 // different finishes share one, and the list of programs the opening view needs.
 import * as T from './vendor/three/three.module.min.js';
+import { windowSurface } from './room-window-view.js?v=11';
 import { prepareDeskLighting } from './desk-lighting.js?v=2';
 
 // The desk keeps its own units inside the room. These constants are compiled into its shaders.
 export const deskScale=.70;
-export const deskOrigin={y:-3.07*(1-deskScale),z:-1.02};
+export const deskOrigin=new T.Vector3(0,-3.07*(1-deskScale),-1.02);
 export const deskWidth=narrow=>narrow?5.6:9.6;
 
 // A white texel and a white vertex tint are neutral. Use them to share programs
@@ -168,7 +169,7 @@ function sample(morph){
 }
 // Build one unseen surface of each kind with the room's own finishing steps and hand them to
 // the renderer. Returns a function that lets them go once real furniture uses their programs.
-export function warmDeskSurfaces(engine,scene,camera,{shadowDepth,narrow,software}){
+export function warmDeskSurfaces(engine,scene,camera,{shadowDepth,narrow,software,skyVisible}){
   const room={shadowDepth,daylight:{value:0},night:{value:0},coveLevel:{value:1},coveMode:{value:0},deskTilt:{value:new T.Vector2()},contactMap:null,width:deskWidth(narrow)};
   const texel=neutral(),plain=sample(false),morphing=sample(true),samples=new T.Group();
   for(const [kind,{relief,morph,inked,...look}] of software?softwareOpening:opening){
@@ -182,6 +183,7 @@ export function warmDeskSurfaces(engine,scene,camera,{shadowDepth,narrow,softwar
     }
     samples.add(new T.Mesh(morph?morphing:plain,mat));
   }
+  if(skyVisible)samples.add(new T.Mesh(plain,windowSurface(room.night,texel).landscape));
   engine.compile(samples,camera,scene);
   return ()=>{
     for(const {material} of samples.children)material.dispose();

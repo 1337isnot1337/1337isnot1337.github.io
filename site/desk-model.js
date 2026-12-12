@@ -6,13 +6,13 @@ import { paintScope, followProbe, drawGraticule } from './desk-scope.js?v=2';
 import { airframeGeometry, wingUnderside } from './model-plane.js?v=2';
 import { batchDeskMeshes } from './desk-batch.js?v=2';
 import { boundRigid } from './desk-bounds.js?v=1';
-import { decorateRoom, finePosterSheet } from './desk-room.js?v=38';
+import { decorateRoom, finePosterSheet } from './desk-room.js?v=39';
 import { clockHands, setClock } from './shelf-clock.js?v=2';
 import { corkMaterial, curledPrint, scopeScale } from './desk-finishes.js?v=2';
 import { batchWallPosters } from './desk-poster-batch.js?v=3';
 import { deskBox } from './desk-box.js?v=2';
 
-import { deskScale, deskOrigin, deskWidth, lightRoomSurface, shadeLambert, shareDeskSurfacePrograms } from './desk-surfaces.js?v=4';
+import { deskScale, deskOrigin, deskWidth, lightRoomSurface, shadeLambert, shareDeskSurfacePrograms } from './desk-surfaces.js?v=5';
 
 let weaveSource;
 const nextSeed=seed=>(Math.imul(seed,1664525)+1013904223)>>>0;
@@ -69,7 +69,7 @@ export async function furnish(scene, narrow, repaint, software=false, posterMode
   // Keep the desk built in its original local units. Seat its feet on the
   // room floor and give the hutch a small clearance against the back wall.
   world.scale.setScalar(deskScale);
-  world.position.set(0,deskOrigin.y,deskOrigin.z);
+  world.position.copy(deskOrigin);
   const night={value:0};
   room.add(world);
   const targets = new Map();

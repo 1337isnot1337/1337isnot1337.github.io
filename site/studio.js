@@ -202,11 +202,11 @@
     setLoadStep(2);
     // Start every module of the room on the same round trip as the renderer, the stage's first.
     for(const href of [
-      '/vendor/three/three.core.min.js','/vendor/three/three.module.min.js','/desk-stage.js?v=6',
-      '/desk-lighting.js?v=2','/desk-surfaces.js?v=4','/furniture.js?v=97','/desk-model.js?v=71',
+      '/vendor/three/three.core.min.js','/vendor/three/three.module.min.js','/desk-stage.js?v=7',
+      '/desk-lighting.js?v=2','/room-window-view.js?v=11','/desk-surfaces.js?v=5','/furniture.js?v=98','/desk-model.js?v=72',
       '/desk-botany.js?v=1','/desk-lamp.js?v=1','/desk-scope.js?v=2','/model-plane.js?v=2','/desk-batch.js?v=2','/desk-bounds.js?v=1',
-      '/desk-room.js?v=38','/room-objects.js?v=17','/room-print.js?v=2','/room-furnishings.js?v=5',
-      '/room-shell.js?v=21','/room-window-view.js?v=10','/room-posters.js?v=3','/shelf-clock.js?v=2',
+      '/desk-room.js?v=39','/room-objects.js?v=17','/room-print.js?v=2','/room-furnishings.js?v=5',
+      '/room-shell.js?v=22','/room-posters.js?v=3','/shelf-clock.js?v=2',
       '/desk-finishes.js?v=2','/desk-poster-batch.js?v=3','/desk-box.js?v=2','/vendor/three/RoundedBoxGeometry.js',
       '/desk-inspect.js?v=25','/desk-arrows.js?v=1','/shelf-inspection.js?v=5','/shelf-gems.js?v=4',
       '/desk-pointer.js?v=29','/desk-life.js?v=23','/desk-fidget-physics.js?v=1','/desk-pencils.js?v=2','/desk-prints.js?v=2','/desk-view.js?v=14','/desk-drawer.js?v=1',
@@ -223,8 +223,8 @@
       document.head.append(reflections);
     }
     // The stage needs only the renderer, so its shaders start compiling before the furniture arrives.
-    import("./desk-stage.js?v=6").then(module=>module.prepareDeskStage(sceneCanvas,{context,software,performanceMode}),()=>{});
-    import("./furniture.js?v=97").then(module => {
+    import("./desk-stage.js?v=7").then(module=>module.prepareDeskStage(sceneCanvas,{context,software,performanceMode}),()=>{});
+    import("./furniture.js?v=98").then(module => {
       if (!deskIsReadyToMount()) { sceneStarted=false; return; }
       setLoadStep(3);
       try {

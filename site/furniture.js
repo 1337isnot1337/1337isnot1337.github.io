@@ -1,7 +1,7 @@
 import * as T from './vendor/three/three.module.min.js';
-import { furnish } from './desk-model.js?v=71';
-import { claimDeskStage, compactDesk, deskPixelRatio, driverIdle, pixelGridQuery, restingWork } from './desk-stage.js?v=6';
-import { deskOrigin } from './desk-surfaces.js?v=4';
+import { furnish } from './desk-model.js?v=72';
+import { claimDeskStage, compactDesk, deskPixelRatio, driverIdle, pixelGridQuery, restingWork, seatAtDesk, setDeskLens } from './desk-stage.js?v=7';
+import { deskOrigin } from './desk-surfaces.js?v=5';
 import { includeBounds } from './desk-bounds.js?v=1';
 import { posterPickLayer } from './desk-poster-batch.js?v=3';
 import { inspectDeskObjects, inspectionMeshes } from './desk-inspect.js?v=25';
@@ -138,7 +138,7 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
   let narrow=false,viewWidth=0,viewHeight=0,needsLayout=true;
   const links=new Map([...stage.querySelectorAll('[data-object]')].map(el=>[el.dataset.object,el]));
   const vector=new T.Vector3(), point=new T.Vector3(), aim=new T.Vector3();
-  const deskBase=new T.Vector3(0,deskOrigin.y,deskOrigin.z),deskRay=new T.Ray(),deskInverse=new T.Matrix4();
+  const deskRay=new T.Ray(),deskInverse=new T.Matrix4();
   const ray=new T.Raycaster(),mouse=new T.Vector2();
   let model,frame=0,visible=true,dirty=true,drawerAmount=0,opened='',fileAngle=0,bookAngle=0;
   let appliedModel=null,appliedTilt=0;
@@ -166,7 +166,7 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
     if(charms){charms.wake();return;}
     if(charmsAsked)return;
     charmsAsked=true;
-    import('./desk-charms.js?v=5').then(module=>{
+    import('./desk-charms.js?v=6').then(module=>{
       charms=module.deskCharms({
         scene,camera,stage,redraw,
         model:()=>model,
@@ -438,7 +438,7 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
       building=true;
       // The driver can compile this layout's programs while its furniture is built.
       if(!model)desk.frame(w,h,pixelGrid.matches);
-      desk.warm(compact);
+      desk.warm(w,h);
       rebuild(compact).catch(error=>{
         suspendDesk();console.error('Desk construction failed',error);
       }).finally(()=>{building=false;needsLayout=true;redraw();});
@@ -447,10 +447,7 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
     needsLayout=false;
     if(w===viewWidth && h===viewHeight)return true;
     viewWidth=w;viewHeight=h;targetStyles.clear();
-    setResolution();camera.aspect=w/h;
-    camera.fov=narrow?Math.min(73,Math.max(49,2*Math.atan(.355/camera.aspect)*180/Math.PI)):
-      Math.max(43,2*Math.atan(Math.tan(T.MathUtils.degToRad(21.5))*1.60/camera.aspect)*180/Math.PI);
-    camera.updateProjectionMatrix();return true;
+    setResolution();setDeskLens(camera,w,h,narrow);return true;
   }
   // The assembled room keeps its joints for interactions. A camera turn alone
   // changes none of their local transforms. Three also calls updateMatrix for
@@ -737,9 +734,7 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
         }
       }
     }
-    const phone=narrow;
-    camera.position.set(phone?.22:.70, (phone?4.19:4.06)+drawerAmount*.12, (phone?6.13:6.72)+drawerAmount*1.52);
-    aim.set(phone?0:.025,(phone?.40:.96)-drawerAmount*.53,.21+drawerAmount*.77);
+    seatAtDesk(camera.position,aim,narrow,drawerAmount);
     const gazeEase=(motion.matches||flatPan())?1:1-Math.exp(-dt*18);
     gazeX=Math.abs(gazeX-targetX)<.009?targetX:T.MathUtils.lerp(gazeX,targetX,gazeEase);
     gazeY=Math.abs(gazeY-targetY)<.009?targetY:T.MathUtils.lerp(gazeY,targetY,gazeEase);
@@ -765,8 +760,8 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
     camera.position.z=aim.z+offsetZ*walkCos-offsetX*walkSin;
     aim.x=camera.position.x-offsetX*cos-offsetZ*sin;
     aim.z=camera.position.z-offsetZ*cos+offsetX*sin;
-    camera.position.multiplyScalar(model.deskScale).add(deskBase);
-    aim.multiplyScalar(model.deskScale).add(deskBase);
+    camera.position.multiplyScalar(model.deskScale).add(deskOrigin);
+    aim.multiplyScalar(model.deskScale).add(deskOrigin);
     const skyNow=model.updateSky(new Date(),night);
     const sunPatch=skyNow.sunPatch+events.drift;
     const sunChanged=Math.abs(sun.position.x+4.7-sunPatch)>.045||Math.abs(sun.position.y-skyNow.sunY)>.045;

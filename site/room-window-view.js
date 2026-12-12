@@ -62,20 +62,19 @@ export function skyState(now=new Date()){
   };
 }
 
-export function buildWindowView(outdoors, {photo,cylinder,finish,night,smallGraphics}) {
-  // Every ray through the window meets this rear arc, even from the side of the desk.
-  const landscape=new T.MeshBasicMaterial({color:0xb8c4c5,side:T.BackSide,toneMapped:false});
-  const valley=photo('/assets/furniture/window-valley.webp?v=2',()=>{
-    // The panorama gets its own GPU storage when the full image is ready.
-    landscape.map=valley;
-    landscape.color.set(0xffffff);
-    landscape.needsUpdate=true;
-  });
-  valley.magFilter=T.NearestFilter;
-  valley.minFilter=T.NearestMipmapLinearFilter;
-  valley.anisotropy=1;
+export const backZ=-2.68, windowDrop=1.23;
+export const opening={left:-2.97,right:2.75,bottom:3.39-windowDrop,top:6.19-windowDrop};
+export const windowBounds=new T.Box3(
+  new T.Vector3(opening.left,opening.bottom,backZ-.16),
+  new T.Vector3(opening.right,opening.top,backZ+.16),
+);
+
+// Compile the same sky while the valley is in flight. If it never arrives,
+// leave the pane in its original blue-grey.
+export function windowSurface(night,map){
+  const landscape=new T.MeshBasicMaterial({map,color:0xb8c4c5,side:T.BackSide,toneMapped:false});
   const uniforms={
-    windowNight:night,
+    windowReady:{value:false},windowNight:night,
     windowSky:{value:new T.Vector4()},
     windowSun:{value:new T.Vector4()},
     windowMoonPos:{value:new T.Vector2()},
@@ -85,13 +84,14 @@ export function buildWindowView(outdoors, {photo,cylinder,finish,night,smallGrap
   };
   landscape.onBeforeCompile=shader=>{
     Object.assign(shader.uniforms,uniforms);
-    shader.fragmentShader=`uniform float windowNight;
+    shader.fragmentShader=`uniform bool windowReady;
+uniform float windowNight;
 uniform vec4 windowSky, windowSun;
 uniform vec2 windowMoonPos;
 uniform vec3 windowMoonSun, windowMoonOpt;
 uniform vec3 windowStars[7];\n`+shader.fragmentShader.replace('#include <map_fragment>',`
-      #include <map_fragment>
-      #ifdef USE_MAP
+      if(windowReady){
+        #include <map_fragment>
         vec2 sky=vMapUv;
         float skyNight=windowSky.x;
         float twilight=windowSky.y*(1.0-windowNight);
@@ -185,9 +185,23 @@ uniform vec3 windowStars[7];\n`+shader.fragmentShader.replace('#include <map_fra
           }
           diffuseColor.rgb+=stars*upperSky*starVis*(1.0-moonOcc);
         }
-      #endif
+      }
     `);
   };
+  return {landscape,uniforms};
+}
+
+export function buildWindowView(outdoors, {photo,cylinder,finish,night,smallGraphics}) {
+  const valley=photo('/assets/furniture/window-valley.webp?v=2',()=>{
+    uniforms.windowReady.value=true;
+    landscape.color.set(0xffffff);
+  });
+  valley.magFilter=T.NearestFilter;
+  valley.minFilter=T.NearestMipmapLinearFilter;
+  valley.anisotropy=1;
+  const {landscape,uniforms}=windowSurface(night,valley);
+
+  // Every ray through the window meets this rear arc, even from the side of the desk.
   const curve=new T.CylinderGeometry(28,28,68,80,1,true,Math.PI/2,Math.PI);
   const uv=curve.attributes.uv, points=curve.attributes.position;
   // The extra height keeps steep sightlines covered. The edges clamp to sky and forest.

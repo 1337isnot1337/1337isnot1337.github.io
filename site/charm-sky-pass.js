@@ -1,7 +1,7 @@
 // Two rare ambient sky events loaded lazily through desk-charms.js:
 // a sunlit low-orbit satellite fading into Earth's shadow across the night window,
 // and an afternoon cumulus cloud softening and warming back the desk's sun patch.
-import { skyState } from './room-window-view.js?v=10';
+import { skyState } from './room-window-view.js?v=11';
 
 const clamp=(v,lo,hi)=>Math.max(lo,Math.min(hi,v));
 const smoothstep=(e0,e1,v)=>{

@@ -29,9 +29,21 @@ test('the page preloads each desk module once, at the version every importer use
   // Two versions of one file would be two modules, each with its own state.
   const files = listed.map(address => address.split('?')[0]);
   assert.equal(new Set(files).size, files.length);
-  // The stage comes first: shaders start compiling as soon as its three imports arrive.
+  // The stage comes first so its shaders can compile while the furniture arrives.
   const stage = graph(entries.filter(address => address.includes('desk-stage')));
   assert.deepEqual(new Set(listed.slice(0, stage.size)), stage);
+});
+
+test('sky preparation follows the view through the window across phone and desktop proportions', async () => {
+  const { compactDesk, openingShowsSky } = await import('../site/desk-stage.js');
+  function showsSky(width, height, touch) {
+    return openingShowsSky(width, height, compactDesk(width, height, touch));
+  }
+  assert.equal(showsSky(390, 844, true), true);
+  assert.equal(showsSky(375, 667, true), false);
+  assert.equal(showsSky(960, 680, false), false);
+  assert.equal(showsSky(970, 800, false), true);
+  assert.equal(showsSky(970, 800, true), false);
 });
 
 test('the reflections are preloaded the way the stage loads them', () => {

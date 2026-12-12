@@ -1,5 +1,5 @@
 import * as T from './vendor/three/three.module.min.js';
-import { buildWindowView } from './room-window-view.js?v=10';
+import { backZ, buildWindowView, opening, windowBounds, windowDrop } from './room-window-view.js?v=11';
 import { addRug, furnishReadingCorner, furnishSharedStudy } from './room-furnishings.js?v=5';
 
 let plasterCanvas;
@@ -22,7 +22,7 @@ function makePlaster(){
 
 // The hutch sits against the window wall.
 export async function buildRoomShell(world, {yieldToBrowser,smallGraphics,group,box,bead,cylinder,wire,finish,photo,drawn,weave,wood,trim,floorMat,night,tag,detail}) {
-  const width=9.55, backZ=-2.68, frontZ=10.65, floor=-3.07, ceiling=6.65;
+  const width=9.55, frontZ=10.65, floor=-3.07, ceiling=6.65;
   const length=frontZ-backZ, middle=(frontZ+backZ)/2;
   const molding=finish(0xd3c5b2,.83);
   const coves=[];
@@ -39,8 +39,6 @@ export async function buildRoomShell(world, {yieldToBrowser,smallGraphics,group,
   walls.front.rotation.y=Math.PI;
   walls.music.rotation.y=Math.PI/2;
   walls.science.rotation.y=-Math.PI/2;
-  const windowDrop=1.23;
-  const opening={left:-2.97,right:2.75,bottom:3.39-windowDrop,top:6.19-windowDrop};
   const doorway={left:1.04,right:3.88,bottom:floor,top:2.84};
   function wall(parent,span,paint,wainscot,glow,elementGlow,window){
     const plaster=new T.MeshStandardMaterial({color:paint,map:plasterGrain,bumpMap:plasterGrain,bumpScale:.008,roughness:.97});
@@ -222,10 +220,6 @@ export async function buildRoomShell(world, {yieldToBrowser,smallGraphics,group,
   outdoors.renderOrder=1;
   const {updateSky}=buildWindowView(outdoors,{photo,cylinder,finish,night,smallGraphics});
   await yieldToBrowser();
-  const windowBounds=new T.Box3(
-    new T.Vector3(opening.left,opening.bottom,backZ-.16),
-    new T.Vector3(opening.right,opening.top,backZ+.16),
-  );
 
   const entry=walls.front, door=finish(0x5b756b,.78);
   const hinge=tag(group(entry,1.05,-.071,-.083),'study-door',[2.49,-.17,.23],.68,.88);
