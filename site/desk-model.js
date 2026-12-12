@@ -5,6 +5,7 @@ import { lampProjection } from './desk-lamp.js?v=1';
 import { paintScope, followProbe, drawGraticule } from './desk-scope.js?v=2';
 import { airframeGeometry, wingUnderside } from './model-plane.js?v=2';
 import { batchDeskMeshes } from './desk-batch.js?v=2';
+import { boundRigid } from './desk-bounds.js?v=1';
 import { decorateRoom, finePosterSheet, posterSheet } from './desk-room.js?v=35';
 import { clockHands, setClock } from './shelf-clock.js?v=2';
 import { corkMaterial, curledPrint, scopeScale } from './desk-finishes.js?v=2';
@@ -1378,14 +1379,13 @@ export async function furnish(scene, narrow, repaint, software=false, posterMode
       // A single, already-local mesh needs no transform bake or index expansion.
       first.material=surface;
       source.delete(first.geometry);
-      if(!first.geometry.boundingBox)first.geometry.computeBoundingBox();
-      if(!first.geometry.boundingSphere)first.geometry.computeBoundingSphere();
+      boundRigid(first.geometry);
       continue;
     }
     const combined=batchDeskMeshes(meshes,parent,mat);
     meshes.forEach(m=>m.removeFromParent());
     const done=mesh(parent,combined,surface);done.castShadow=cast;done.matrixAutoUpdate=false;
-    combined.computeBoundingBox();combined.computeBoundingSphere();
+    boundRigid(combined);
   }
   source.forEach(g=>{if(!previewGeometry.has(g))g.dispose();});
   const flexCable=followProbe(cableWire.children[0],cableTip,probeRest);
@@ -1459,8 +1459,7 @@ export async function furnish(scene, narrow, repaint, software=false, posterMode
       const [first]=meshes;
       if(meshes.length===1 && first.parent===parent && first.material===mat){
         wallSource.delete(first.geometry);
-        if(!first.geometry.boundingBox)first.geometry.computeBoundingBox();
-        if(!first.geometry.boundingSphere)first.geometry.computeBoundingSphere();
+        boundRigid(first.geometry);
         created.push(first);
         continue;
       }
@@ -1469,7 +1468,7 @@ export async function furnish(scene, narrow, repaint, software=false, posterMode
       const done=mesh(parent,combined,mat);done.castShadow=cast;done.matrixAutoUpdate=false;
       if(parent!==wall)parent.updateMatrixWorld(true);
       done.updateMatrixWorld(true);
-      combined.computeBoundingBox();combined.computeBoundingSphere();
+      boundRigid(combined);
       created.push(done);
     }
     wallSource.forEach(g=>{if(!previewGeometry.has(g))g.dispose();});

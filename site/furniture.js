@@ -1,7 +1,8 @@
 import * as T from './vendor/three/three.module.min.js';
-import { furnish } from './desk-model.js?v=65';
+import { furnish } from './desk-model.js?v=66';
 import { claimDeskStage, compactDesk, deskPixelRatio, driverIdle, pixelGridQuery, restingWork } from './desk-stage.js?v=4';
 import { deskOrigin } from './desk-surfaces.js?v=3';
+import { includeBounds } from './desk-bounds.js?v=1';
 import { posterPickLayer } from './desk-poster-batch.js?v=3';
 import { inspectDeskObjects } from './desk-inspect.js?v=24';
 
@@ -146,7 +147,7 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
   const roomActions=bindRoomActions(links,redraw);
   const travel=drawerTravel(drawer.getAttribute('aria-expanded')==='true');
   ray.layers.enable(posterPickLayer);
-  const hitGroups=new Map(),bounds=new T.Box3(),intersection=new T.Vector3();
+  const hitGroups=new Map(),intersection=new T.Vector3();
   let lastTime=0,lampOn=false,lampSignal=null,mainsDip=0,lastClockSecond=-1;
   let contextLost=false;
   const view=deskView();
@@ -897,7 +898,7 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
         // A hidden wall can wait until it comes into view, even if a prop is moving.
         if(group.version!==boundsVersion){
           group.box.makeEmpty();
-          for(const mesh of group.meshes)group.box.union(bounds.copy(mesh.geometry.boundingBox).applyMatrix4(mesh.matrixWorld));
+          for(const mesh of group.meshes)includeBounds(group.box,mesh.geometry.boundingBox,mesh.matrixWorld);
           group.version=boundsVersion;
         }
         if(!ray.ray.intersectsBox(group.box))continue;

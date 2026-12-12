@@ -1,6 +1,28 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
+test('rigid bounds and moving pick groups match the renderer through rotations and reflections', async () => {
+  const T = await import('../site/vendor/three/three.module.min.js');
+  const { boundRigid, includeBounds } = await import('../site/desk-bounds.js');
+  const actual = new T.Box3(), expected = new T.Box3();
+  for (const g of [new T.ConeGeometry(.22,1,7),new T.TorusGeometry(.8,.18),new T.PlaneGeometry(1,2)]) {
+    g.translate(.12,.3,-.26);
+    const reference = g.clone();
+    reference.computeBoundingBox();
+    reference.computeBoundingSphere();
+    boundRigid(g);
+    assert.ok(g.boundingBox.equals(reference.boundingBox));
+    assert.ok(g.boundingSphere.equals(reference.boundingSphere));
+    for (const sign of [-1,1]) {
+      const matrix = new T.Matrix4().makeRotationFromEuler(new T.Euler(.35,-1.46,sign*.85));
+      matrix.scale(new T.Vector3(.87,1.7*sign,.24)).setPosition(-.13,sign,.74);
+      includeBounds(actual,g.boundingBox,matrix);
+      expected.union(reference.boundingBox.clone().applyMatrix4(matrix));
+      assert.ok(actual.equals(expected));
+    }
+  }
+});
+
 test('rigid batches preserve indexed and unindexed triangle corners, normals, UVs and surface finishes', async () => {
   const T = await import('../site/vendor/three/three.module.min.js');
   const { batchDeskMeshes } = await import('../site/desk-batch.js');
