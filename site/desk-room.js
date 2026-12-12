@@ -6,7 +6,7 @@ import { posterSets } from './room-posters.js?v=3';
 const leafColors = [0x72925d, 0x4a7147, 0x538254, 0x688254, 0x8a9b66];
 
 // Each set of wall prints is one sheet, the largest picture in the room.
-export const posterSheet = (name, smallGraphics) =>
+const posterSheet = (name, smallGraphics) =>
   '/assets/furniture/room-atlas-' + name + (smallGraphics ? '-small.webp' : '.webp?v=3');
 export const finePosterSheet = name => '/assets/furniture/room-atlas-' + name + '-fine.webp';
 

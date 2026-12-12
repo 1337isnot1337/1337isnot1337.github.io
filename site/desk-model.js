@@ -6,7 +6,7 @@ import { paintScope, followProbe, drawGraticule } from './desk-scope.js?v=2';
 import { airframeGeometry, wingUnderside } from './model-plane.js?v=2';
 import { batchDeskMeshes } from './desk-batch.js?v=2';
 import { boundRigid } from './desk-bounds.js?v=1';
-import { decorateRoom, finePosterSheet, posterSheet } from './desk-room.js?v=36';
+import { decorateRoom, finePosterSheet } from './desk-room.js?v=37';
 import { clockHands, setClock } from './shelf-clock.js?v=2';
 import { corkMaterial, curledPrint, scopeScale } from './desk-finishes.js?v=2';
 import { batchWallPosters } from './desk-poster-batch.js?v=3';
@@ -38,10 +38,6 @@ export async function furnish(scene, narrow, repaint, software=false, posterMode
     await (globalThis.scheduler?.yield?.() ?? new Promise(done=>setTimeout(done,0)));
     sliceStart=performance.now();
   }
-  // Start the wall prints early, but let pictures at the desk go first.
-  const sheet=new Image();
-  sheet.fetchPriority='low';
-  sheet.src=posterSheet(posterMode,smallGraphics);
   const width = deskWidth(narrow);
   const half = width / 2;
   const room = new T.Group();
@@ -1262,6 +1258,7 @@ export async function furnish(scene, narrow, repaint, software=false, posterMode
   stageLights.visible=false;
   await yieldToBrowser();
   const {coves,ceilingPlaster,walls,shelfGardens,showPosters:displayPosters,posterAtlases,readingBulb,outdoors,windowBounds,updateSky,deferredWalls}=await decorateRoom(room,{yieldToBrowser,desk:world,narrow,smallGraphics,performanceMode,thinShelves,deferFarWalls,half,group,box,bead,cylinder,wire,finish,photo,tag,detail,drawn,weave,wood,trim,floorMat,night});
+  // Request the wall sheet once the pictures in the opening view are in flight.
   displayPosters(posterMode);
   // Small displayed pieces come forward at their existing mounting points.
   const displayPoses=new Map();
