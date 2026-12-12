@@ -1,10 +1,26 @@
 /* Personal-site reading skin. Research content, math fonts and status semantics
-   remain owned by the generated catalogue. Load after its stylesheet. */
+   remain owned by the generated catalogue. Load after its stylesheet.
+   Each full face handles letters and symbols beyond the common file.
+   Keep these ranges in sync with the reader font rebuild instructions. */
+@font-face {
+  font-family: "Newsreader Latin";
+  font-weight: 400 800;
+  font-display: swap;
+  src: url("reader-fonts/newsreader-common.woff2") format("woff2");
+}
 @font-face {
   font-family: "Newsreader Latin";
   font-weight: 400 800;
   font-display: swap;
   src: url("reader-fonts/newsreader.woff2") format("woff2");
+  unicode-range: U+00A1-00A6, U+00A8-00AB, U+00AD-00AE, U+00B0, U+00B4-00B6, U+00B8, U+00BA-00BC, U+00BE-00C0, U+00C2-00D2, U+00D4-00D5, U+00D8-00DB, U+00DD-00DF, U+00E2, U+00E5-00E7, U+00EC, U+00EE, U+00F0, U+00F2, U+00F5, U+00F8, U+00FB, U+00FE-0104, U+0108-010C, U+010E-010F, U+0111, U+0113-011A, U+011C-0130, U+0132-013D, U+013F-0140, U+0143, U+0145-0147, U+014A-0150, U+0152-0158, U+015C-015F, U+0162-0164, U+0166-0179, U+017B, U+017D, U+018F, U+0192, U+01A0-01A1, U+01AF-01B0, U+01C4-01CE, U+01E4-01EB, U+01FA-021B, U+022A-022D, U+0230-0233, U+0237, U+1E21, U+1E80-1E85, U+1E9E, U+1EA0-1EC6, U+1EC8-1EF9, U+2086-2089, U+20A1, U+20A3-20A4, U+20A6-20A7, U+20A9-20AD, U+20B1-20B2, U+20B4-20B5, U+20B9-20BA, U+20BC-20BD, U+2116-2117, U+2122, U+2153, U+2155, U+215B-215E, U+2195-2199, U+219D, U+21A9, U+21B0-21B1, U+21B3-21B5, U+21E4-21E5, U+21E7, U+2219, U+2236;
+}
+@font-face {
+  font-family: "Newsreader Latin";
+  font-style: italic;
+  font-weight: 400 800;
+  font-display: swap;
+  src: url("reader-fonts/newsreader-italic-common.woff2") format("woff2");
 }
 @font-face {
   font-family: "Newsreader Latin";
@@ -12,12 +28,20 @@
   font-weight: 400 800;
   font-display: swap;
   src: url("reader-fonts/newsreader-italic.woff2") format("woff2");
+  unicode-range: U+00A1-00A6, U+00A8-00AB, U+00AD-00AE, U+00B0, U+00B4-00B6, U+00B8, U+00BA-00BC, U+00BE-00C0, U+00C2-00D2, U+00D4-00D5, U+00D8-00DB, U+00DD-00DF, U+00E2, U+00E5-00E7, U+00EC, U+00EE, U+00F0, U+00F2, U+00F5, U+00F8, U+00FB, U+00FE-0104, U+0108-010C, U+010E-010F, U+0111, U+0113-011A, U+011C-0130, U+0132-013D, U+013F-0140, U+0143, U+0145-0147, U+014A-0150, U+0152-0158, U+015C-015F, U+0162-0164, U+0166-0179, U+017B, U+017D, U+018F, U+0192, U+01A0-01A1, U+01AF-01B0, U+01C4-01CE, U+01E4-01EB, U+01FA-021B, U+022A-022D, U+0230-0233, U+0237, U+1E21, U+1E80-1E85, U+1E9E, U+1EA0-1EC6, U+1EC8-1EF9, U+2086-2089, U+20A1, U+20A3-20A4, U+20A6-20A7, U+20A9-20AD, U+20B1-20B2, U+20B4-20B5, U+20B9-20BA, U+20BC-20BD, U+2116-2117, U+2122, U+2153, U+2155, U+215B-215E, U+2195-2199, U+219D, U+21A9, U+21B0-21B1, U+21B3-21B5, U+21E4-21E5, U+21E7, U+2219, U+2236;
+}
+@font-face {
+  font-family: "Geist Latin";
+  font-weight: 400 900;
+  font-display: swap;
+  src: url("reader-fonts/geist-common.woff2") format("woff2");
 }
 @font-face {
   font-family: "Geist Latin";
   font-weight: 400 900;
   font-display: swap;
   src: url("reader-fonts/geist.woff2") format("woff2");
+  unicode-range: U+00A1-00A6, U+00A8-00AB, U+00AD-00AE, U+00B0, U+00B4-00B6, U+00B8, U+00BA-00BC, U+00BE-00C0, U+00C2-00D2, U+00D4-00D5, U+00D8-00DB, U+00DD-00DF, U+00E2, U+00E5-00E7, U+00EC, U+00EE, U+00F0, U+00F2, U+00F5, U+00F8, U+00FB, U+00FE-0104, U+0108-010C, U+010E-010F, U+0111, U+0113-011A, U+011C-0130, U+0132-013D, U+013F-0140, U+0143, U+0145-0147, U+014A-0150, U+0152-0158, U+015C-015F, U+0162-0164, U+0166-0179, U+017B, U+017D, U+018F, U+0192, U+01A0-01A1, U+01AF-01B0, U+01C4-01CE, U+01E4-01EB, U+01FA-021B, U+022A-022D, U+0230-0233, U+0237, U+1E21, U+1E80-1E85, U+1E9E, U+1EA0-1EC6, U+1EC8-1EF9, U+2086-2089, U+20A1, U+20A3-20A4, U+20A6-20A7, U+20A9-20AD, U+20B1-20B2, U+20B4-20B5, U+20B9-20BA, U+20BC-20BD, U+2116-2117, U+2122, U+2153, U+2155, U+215B-215E, U+2195-2199, U+219D, U+21A9, U+21B0-21B1, U+21B3-21B5, U+21E4-21E5, U+21E7, U+2219, U+2236;
 }
 :root {
   --serif: "Newsreader Latin", Georgia, "Times New Roman", serif;

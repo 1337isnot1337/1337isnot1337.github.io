@@ -88,9 +88,13 @@ class CatalogueRelease(unittest.TestCase):
             self.assertEqual(text.count('id="website-reader-style"'), 1)
             self.assertIn('/' + info['asset'], text)
             fonts = re.findall(r'<link rel="preload" as="font" [^>]*crossorigin href="/([^"]+)">', text)
-            self.assertEqual(fonts, ['assets/reader-fonts/newsreader.woff2', 'assets/reader-fonts/geist.woff2'])
-            for font in fonts + ['assets/reader-fonts/newsreader-italic.woff2']:
-                self.assertTrue((staged / font).read_bytes().startswith(b'wOF2'))
+            self.assertEqual(fonts, ['assets/reader-fonts/newsreader-common.woff2', 'assets/reader-fonts/geist-common.woff2'])
+        css = (staged / info['asset']).read_text()
+        for family in ('newsreader', 'newsreader-italic', 'geist'):
+            for suffix in ('', '-common'):
+                font = f'reader-fonts/{family}{suffix}.woff2'
+                self.assertIn(f'url("{font}")', css)
+                self.assertTrue((staged / 'assets' / font).read_bytes().startswith(b'wOF2'))
         with self.assertRaisesRegex(ValueError, 'Unrecognized reader stylesheet shell'):
             release.apply_reader_skin(staged)
 

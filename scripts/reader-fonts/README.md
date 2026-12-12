@@ -11,3 +11,20 @@ fonttools varLib.instancer newsreader-latin.woff2 wght=400:800 --no-recalc-times
 fonttools varLib.instancer newsreader-italic-latin.woff2 wght=400:800 --no-recalc-timestamp -o newsreader-italic.woff2
 fonttools varLib.instancer geist-latin.woff2 wght=400:900 --no-recalc-timestamp -o geist.woff2
 ```
+
+## Common characters
+
+The catalogue preloads smaller copies of the two regular faces. Proofs that use italics also request the smaller italic face. These files cover the characters used across the catalogue, including names and mathematical punctuation. The full faces remain available for other characters.
+
+Run the following in the same directory, then copy all six WOFF2 files here.
+
+```sh
+characters="§¬¯±²³·¹½ÁÓÖ×Üàáãäèéêëíïñóôö÷ùúüýąĆćčĐĒěıľŁłńňőřŚśŠšťźżžḠệ⅔←↑→↓↔↪∂∆∏∑−√∞∫≈≠≤≥"
+for face in newsreader newsreader-italic geist; do
+  fonttools subset "$face.woff2" --unicodes=0-7F,A0,2010-2085,2215 --text="$characters" \
+    --layout-features='*' --name-IDs='*' --no-recalc-bounds --no-recalc-timestamp \
+    --flavor=woff2 --output-file="$face-common.woff2"
+done
+```
+
+If the common set changes, update the three full faces’ `unicode-range` declarations in [the reader stylesheet](../../site/research-reader.css). Their shared range is the union of the original fonts’ code points minus the common set.

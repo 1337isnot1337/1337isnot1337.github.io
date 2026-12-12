@@ -227,9 +227,9 @@ def apply_reader_skin(output):
             raise ValueError(f"Unrecognized reader stylesheet shell: {page}")
         base = escape(originals[0].removesuffix("site.css"), quote=True)
         link = f'<link id="website-reader-style" rel="stylesheet" href="{base}{name}">'
-        # Every page uses both regular faces. Leave italics to the stylesheet.
+        # Preload the common letters. Let the stylesheet request italics and rare characters.
         preload = ''.join(f'<link rel="preload" as="font" type="font/woff2" crossorigin '
-                          f'href="{base}reader-fonts/{face}.woff2">\n' for face in ("newsreader", "geist"))
+                          f'href="{base}reader-fonts/{face}-common.woff2">\n' for face in ("newsreader", "geist"))
         page.write_text(text.replace('</head>', link + '\n' + preload + '</head>', 1))
         links.append(link)
     asset = output / "assets" / name
