@@ -159,8 +159,9 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
     enlarger.ready=true;
     return true;
   }
-  // One copy per moving size: the sampler steps through only a few.
+  // Reuse one texture per size. The sampler steps through only a few.
   function frameCopy(width,height){
+    if(copies.size>8){for(const texture of copies.values())texture.dispose();copies.clear();}
     const key=width+'x'+height;
     let texture=copies.get(key);
     if(!texture){
@@ -171,21 +172,26 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
       texture.minFilter=texture.magFilter=filter;
       copies.set(key,texture);
     }
+    engine.copyFramebufferToTexture(texture);
     return texture;
+  }
+  function pixelViewport(width,height){
+    const ratio=engine.getPixelRatio();
+    // The renderer rounds this viewport but floors it after a shadow pass; a quarter pixel over agrees with both.
+    engine.setViewport(0,0,(width+.25)/ratio,(height+.25)/ratio);
   }
   function renderRoom(){
     if(motionScale>=1 && !drawGrid){engine.render(scene,camera);return;}
     engine.getDrawingBufferSize(fullFrame);
-    const ratio=engine.getPixelRatio();
     const width=Math.max(1,Math.round(fullFrame.x*motionScale)),height=Math.max(1,Math.round(fullFrame.y*motionScale));
-    if(copies.size>8){for(const texture of copies.values())texture.dispose();copies.clear();}
-    // The renderer rounds this viewport but floors it after a shadow pass; a quarter pixel over agrees with both.
-    engine.setViewport(0,0,(width+.25)/ratio,(height+.25)/ratio);
+    pixelViewport(width,height);
     engine.render(scene,camera);
     const texture=frameCopy(width,height);
-    engine.copyFramebufferToTexture(texture);
-    enlarger.material.uniforms.frame.value=texture;
     engine.setViewport(0,0,viewWidth,viewHeight);
+    displayCopy(texture);
+  }
+  function displayCopy(texture){
+    enlarger.material.uniforms.frame.value=texture;
     // The enlarged picture covers every pixel, so nothing needs clearing first.
     const clear=engine.autoClear;engine.autoClear=false;
     try{engine.render(enlarger.view,enlarger.camera);enlarger.ready=true;}
@@ -264,10 +270,42 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
     return false;
   }
   let ambientTimer=0,ambientAt=0,centerTimer=0;
-  const scheduleClock=roomClockTimer(redraw);
+  const scheduleClock=roomClockTimer(requestPaint);
+  let clockPicture=null,clockSince=0;
+  function setHands(){
+    const second=Math.floor(Date.now()/1000);
+    if(second===lastClockSecond)return;
+    const currentTime=new Date(second*1000);
+    for(const hands of model.roomClocks.values())setClock(hands,currentTime);
+    lastClockSecond=second;
+  }
+  // A software redraw can block the next turn for hundreds of milliseconds.
+  // Reuse the still picture between gestures. Redraw the scene inside each
+  // clock's rectangle so the shelf and anything in front still cover the hands.
+  const clockBox=new T.Box3();
+  function drawClocks(){
+    pixelViewport(clockPicture.image.width,clockPicture.image.height);
+    displayCopy(clockPicture);
+    engine.setViewport(0,0,viewWidth,viewHeight);
+    engine.setScissorTest(true);
+    try{
+      for(const id of model.roomClocks.keys()){
+        const bounds=model.roomProps.get(id).bounds;
+        if(!viewFrustum.intersectsBox(bounds))continue;
+        const {min,max}=clockBox.copy(bounds).applyMatrix4(projectionView);
+        const w=viewWidth*.5,h=viewHeight*.5;
+        engine.setScissor((1+min.x)*w-2,(1+min.y)*h-2,(max.x-min.x)*w+4,(max.y-min.y)*h+4);
+        engine.render(scene,camera);
+      }
+    }finally{engine.setScissorTest(false);}
+  }
   let lastPart='',lastPick='',pickedUp='',pickupTravel=0,centered='',centerUntil=0;
   let stirred=0;
   function redraw() {
+    clockPicture=null;
+    requestPaint();
+  }
+  function requestPaint() {
     dirty=true;stirred=performance.now();
     if(!paperDialogOpen())paperFrame=true;
     if (visible && !contextLost && !document.hidden && !frame) frame=requestAnimationFrame(renderFrame);
@@ -702,6 +740,14 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
     if((performanceMode||software)&&opened&&!stage.classList.contains('is-rendered'))return;
     if(!layout() || (!performanceMode && !software && !desk.atlasReady))return;
     dirty=false;
+    // Refresh the sky on the room's usual nine-second idle cadence.
+    if(clockPicture && time-clockSince<9000){
+      setHands();
+      model.renderVisible(viewFrustum,engine.shadowMap,drawClocks);
+      scheduleClock(true);
+      return;
+    }
+    clockPicture=null;
 
     const elapsed=Math.max(.001,(time-lastTime)/1000);lastTime=time;
     const waking=!animating;animating=false;
@@ -744,12 +790,7 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
     detailMoved ||= roomMotion.geometryMoved;
     const prevDrawer=drawerAmount,prevFile=fileAngle,prevBook=bookAngle;
     const held=inspector.active();
-    const second=Math.floor(Date.now()/1000);
-    if(second!==lastClockSecond){
-      const currentTime=new Date(second*1000);
-      for(const hands of model.roomClocks.values())setClock(hands,currentTime);
-      lastClockSecond=second;
-    }
+    setHands();
     const reading=held||opened||paperOpen;
     const preview=reading?'':hovered||focused;
     if(reading)view.look(0,0);
@@ -942,6 +983,11 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
     else if(wasCameraMoving)refreshHover(time,true);
     wasCameraMoving=cameraMoving;
     if(!freezePaper && ((events.active && !document.hidden) || (centeredObject && !motion.matches) || posture.move || gazeMoving || drawerMotion.moving||fileAngle!==folderGoal||bookAngle!==notebookGoal||previewMoving||roomMotion.moving||nightTravel!==nightGoal||charmsMoving)){animating=true;redraw();}
+    if(software && clockInView && !dirty && !movingPixels){
+      engine.getDrawingBufferSize(fullFrame);
+      clockPicture=frameCopy(fullFrame.x,fullFrame.y);
+      clockSince=time;
+    }
   }
   function faceObject(id){
     if(!model?.targets.has(id))return;
