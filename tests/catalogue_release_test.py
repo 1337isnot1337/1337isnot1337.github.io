@@ -107,7 +107,7 @@ class CatalogueRelease(unittest.TestCase):
         page = self.output / 'index.html'
         page.write_text(script + body)
         source = assets / 'site.js'
-        code = ('    const normalize = text => text.toLocaleLowerCase("en");\n'
+        code = ('    const normalize = text => text.replace(/\\p{Diacritic}/gu, "").toLocaleLowerCase("en");\n'
                 '    const indexed = rows.map(row => normalize(row.dataset.search || row.textContent));\n'
                 '    const applyFilters = () => {\n      const tokens = [];\n'
                 '      indexed.forEach(item => tokens.every(token => item.text.includes(token)));\n'
@@ -127,14 +127,20 @@ class CatalogueRelease(unittest.TestCase):
         source.write_text(code.replace('item.text.includes(token)', 'matchesPhrase(item, token)'))
         self.assertIsNone(release.defer_full_text(self.output))
         self.assertEqual(page.read_text(), script + body)
+        source.write_text(code.replace('Diacritic', 'Mark'))
+        self.assertIsNone(release.defer_full_text(self.output))
+        self.assertEqual(page.read_text(), script + body)
         source.write_text(code)
         meta = release.defer_full_text(self.output)
         self.assertEqual(meta['rows'], 1)
         self.assertTrue((self.output / meta['asset']).is_file())
         self.assertIn(f'data-index-url="{meta["index"]}"', page.read_text())
         self.assertIn(f'data-words-url="/solved-conjectures/{meta["words"]}"', page.read_text())
+        self.assertIn(f'data-terms-url="/solved-conjectures/{meta["terms"]}"', page.read_text())
         self.assertEqual(json.loads((self.output / meta['words']).read_text()),
                          {"words": ["& a b"], "rows": [{"slug": "math", "gaps": [0], "search": ""}]})
+        self.assertEqual(json.loads((self.output / meta['terms']).read_text()),
+                         {"words": ["a b"], "rows": [{"slug": "math", "gaps": [0], "search": ""}]})
         self.assertEqual(page.read_text().split('</script>')[1], body.replace(' data-search="B A &amp; B"', ''))
         self.assertEqual(index.read_text(), original)
         self.assertEqual(source.read_text(), code)
@@ -151,6 +157,12 @@ class CatalogueRelease(unittest.TestCase):
                 index += gap
                 found.add(data['words'][index])
             self.assertEqual(found, expected)
+
+    def test_simple_search_folds_diacritics_and_preserves_terms_on_either_side_of_symbols(self):
+        text = "aph graph rap GR x^2/(a`b):3-SAT #17 Erdős D'Arcy ²"
+        data = release.word_index([('math', text)], simple=True)
+        self.assertEqual(set(data['words'][0].split()), {'graph', 'x2', 'ab', '3-sat', '#17', "d'arcy"})
+        self.assertEqual(data['rows'][0], {'slug': 'math', 'gaps': [0], 'search': 'Erdős ²'})
 
     def test_unknown_reader_shell_does_not_replace_existing_release(self):
         self.run_release()

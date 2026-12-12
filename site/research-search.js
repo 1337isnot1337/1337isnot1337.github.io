@@ -1,11 +1,14 @@
 // The website build inserts this beside the catalogue's own filter. Its
 // visible titles and summaries can be searched while the full text arrives.
-const { indexUrl, wordsUrl } = document.currentScript.dataset;
+const { indexUrl, wordsUrl, termsUrl } = document.currentScript.dataset;
+// Keep this alphabet in sync with search_terms in the catalogue builder.
+const simple = /^[a-z0-9'# -]+$/;
 let loading = false, loaded = null;
 
 function matchToken(item, token) {
   // A phrase must never match just because two words sort next to each other.
-  const text = item.words && !token.includes(' ') ? item.words : item.text;
+  const useWords = item.words && !token.includes(' ') && (loaded !== termsUrl || simple.test(token));
+  const text = useWords ? item.words : item.text;
   return text.includes(token);
 }
 
@@ -13,14 +16,15 @@ async function loadIndex(url) {
   const response = await fetch(url);
   if (!response.ok) throw new Error('Search index unavailable');
   const data = await response.json();
-  const entries = url === wordsUrl ? data.rows : data;
+  const compact = url !== indexUrl;
+  const entries = compact ? data.rows : data;
   if (entries.length !== indexed.length) throw new Error('Catalogue changed');
   let start = performance.now();
   for (const [i, entry] of entries.entries()) {
     if (entry.slug !== indexed[i].row.dataset.result || typeof entry.search !== 'string')
       throw new Error('Catalogue changed');
     entry.search = normalize(entry.search);
-    if (url === wordsUrl) {
+    if (compact) {
       let id = 0;
       const words = entry.gaps.map(gap => {
         id += gap;
@@ -39,7 +43,7 @@ async function loadIndex(url) {
   // Only expose a complete, matching index, even if a newer edition was
   // published between opening the page and entering a search.
   entries.forEach((entry, i) => {
-    if (url === wordsUrl) indexed[i].words = entry.search;
+    if (compact) indexed[i].words = entry.search;
     else {
       indexed[i].text = entry.search;
       indexed[i].words = null;
@@ -49,17 +53,26 @@ async function loadIndex(url) {
 }
 
 // Start the ordered index on the opening quote, including a half-typed phrase.
-const requestedIndex = () => wordsUrl && !normalize(search.value).includes('"') ? wordsUrl : indexUrl;
+function requestedIndex() {
+  const query = normalize(search.value);
+  if (!wordsUrl || query.includes('"')) return indexUrl;
+  return termsUrl && simple.test(query) ? termsUrl : wordsUrl;
+}
+
+function covers(url) {
+  return loaded === indexUrl || loaded === url || (loaded === wordsUrl && url === termsUrl);
+}
+
 function ensureFullText() {
   const url = requestedIndex();
-  if (loaded === indexUrl || loaded === url) return;
+  if (covers(url)) return;
   if (count) count.textContent = 'Searching full text…';
   if (empty) empty.hidden = true;
   if (loading) return;
   loading = true;
   // A cached page can outlive its versioned word list.
   let request = loadIndex(url);
-  if (url === wordsUrl) request = request.catch(error => {
+  if (url !== indexUrl) request = request.catch(error => {
     if (!search.value.trim()) throw error;
     return loadIndex(indexUrl);
   });
@@ -68,7 +81,7 @@ function ensureFullText() {
     applyFilters(false);
   }, () => {
     loading = false;
-    if (search.value.trim() && count && loaded !== requestedIndex()) {
+    if (search.value.trim() && count && !covers(requestedIndex())) {
       const visible = indexed.filter(item => !item.row.hidden).length;
       count.textContent = 'Full text unavailable. ' + visible +
         (visible === 1 ? ' match' : ' matches') + ' in the listed entries.';

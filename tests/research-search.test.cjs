@@ -3,12 +3,13 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
 
-function catalogue(fetch, wordsUrl) {
+function catalogue(fetch, wordsUrl, termsUrl) {
   const indexed = ['one', 'two'].map(slug => ({ row: { dataset: { result: slug } }, text: slug }));
   const refreshes = [];
   const page = {
-    document: { currentScript: { dataset: { indexUrl: '/search.json?v=123', wordsUrl } } },
-    performance, window: {}, setTimeout, fetch, indexed, normalize: text => text.normalize('NFKD').toLowerCase(),
+    document: { currentScript: { dataset: { indexUrl: '/search.json?v=123', wordsUrl, termsUrl } } },
+    performance, window: {}, setTimeout, fetch, indexed,
+    normalize: text => text.normalize('NFKD').replace(/\p{Diacritic}/gu, '').toLowerCase(),
     search: { value: 'first' }, count: {}, empty: {},
     applyFilters(updateUrl) { refreshes.push([page.search.value, updateUrl]); },
     refreshes,
@@ -57,6 +58,36 @@ test('terms keep substring matches but quoted phrases need the original order', 
   page.search.value = 'perfect';
   await page.ensureFullText();
   assert.deepEqual(calls, ['/words.json', '/search.json?v=123']);
+});
+
+test('names and numbers use the smallest index and a symbol upgrades it only once', async () => {
+  const calls = [];
+  const page = catalogue(async url => {
+    calls.push(url);
+    if (url.startsWith('/search.json')) return { ok: false };
+    const words = url === '/terms.json' ? ["#17 3-sat d'arcy x2"] : ["#17 3-sat d'arcy (x2)"];
+    return { ok: true, json: async () => ({ words, rows: [
+      { slug: 'one', gaps: [0], search: 'Erdős' }, { slug: 'two', gaps: [], search: 'other' },
+    ] }) };
+  }, '/words.json', '/terms.json');
+  for (const value of ["Erdős D'Arcy", '#17', '3-SAT', 'x^2']) {
+    page.search.value = value;
+    await page.ensureFullText();
+    for (const token of page.normalize(value).split(' '))
+      assert.deepEqual(page.indexed.map(item => page.matchToken(item, token)), [true, false]);
+  }
+  assert.deepEqual(calls, ['/terms.json']);
+  page.search.value = '(x2)';
+  await page.ensureFullText();
+  assert.ok(page.matchToken(page.indexed[0], '(x2)'));
+  page.search.value = '"missing phrase"';
+  const request = page.ensureFullText();
+  page.search.value = 'erdos';
+  page.count.textContent = '1 of 2 results';
+  await page.ensureFullText();
+  await request;
+  assert.deepEqual(calls, ['/terms.json', '/words.json', '/search.json?v=123']);
+  assert.equal(page.count.textContent, '1 of 2 results');
 });
 
 test('a quoted query skips the word list and a missing list falls back to the checked index', async () => {

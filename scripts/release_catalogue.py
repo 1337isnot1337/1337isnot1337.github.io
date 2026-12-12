@@ -6,6 +6,7 @@ supply any files to the release. Research checkouts are read-only inputs.
 """
 from datetime import datetime, timezone
 from html import escape, unescape
+from itertools import pairwise
 import argparse
 import hashlib
 import json
@@ -246,18 +247,35 @@ def apply_reader_skin(output):
     return {"asset": f"assets/{name}", "sha256": digest, "pages": len(pages)}
 
 
-def word_index(entries):
-    """Preserve every single-word substring, sharing words across results."""
+def search_terms(text, simple):
+    for word in text.split(" "):
+        if not word:
+            continue
+        if not word.isascii() or not word.isprintable():
+            # Keep Unicode together for the catalogue's browser-side normalization.
+            yield word
+        elif simple:
+            # The filter strips diacritics before matching, including ASCII ^ and `.
+            yield from re.findall("[a-z0-9'#-]+", word.lower().replace("^", "").replace("`", ""))
+        else:
+            yield word.lower()
+
+
+def word_index(entries, *, simple=False):
+    """Keep all substrings of each term, sharing vocabulary across results."""
     documents, rows = {}, []
     for i, (slug, text) in enumerate(entries):
-        words = sorted({w.lower() if w.isascii() else w for w in text.split(" ") if w})
-        joined = " ".join(words)
+        words = sorted(set(search_terms(text, simple)))
+        # A word occurs inside another if the next sorted suffix starts with it.
+        # Keep very long tokens intact to bound the cost of copying suffixes.
+        suffixes = sorted(word[j:] for word in words if len(word) <= 256 for j in range(len(word)))
+        embedded = {word for word, following in pairwise(suffixes) if following.startswith(word)}
         other = []
         for word in words:
             # The catalogue folds accents (including ^ and `) and Unicode in JS.
             if not word.isascii() or not word.isprintable() or "^" in word or "`" in word:
                 other.append(word)
-            elif joined.find(word) == joined.rfind(word):
+            elif word not in embedded:
                 # A longer word already covers any extra occurrence, e.g. graph in graphs.
                 documents.setdefault(word, []).append(i)
         rows.append({"slug": slug, "search": " ".join(other), "gaps": []})
@@ -290,6 +308,7 @@ def defer_full_text(output):
     hook = "      if (updateUrl) writeUrl();\n    };"
     match = "item.text.includes(token)"
     if (source.count(hook) != 1 or source.count(match) != 1 or '.toLocaleLowerCase("en")' not in source
+            or r'.replace(/\p{Diacritic}/gu, "")' not in source
             or "normalize(row.dataset.search || row.textContent)" not in source
             or "const indexed = rows.map(" not in source or "const tokens =" not in source):
         return
@@ -301,8 +320,14 @@ def defer_full_text(output):
         return
 
     # Only quoted phrases require the original order and repetitions.
-    data = json.dumps(word_index(entries), ensure_ascii=False, separators=(",", ":")).encode()
-    word_file = "words-" + hashlib.sha256(data).hexdigest()[:16] + ".json"
+    def save_index(name, data):
+        body = json.dumps(data, ensure_ascii=False, separators=(",", ":")).encode()
+        file = name + "-" + hashlib.sha256(body).hexdigest()[:16] + ".json"
+        (output / "assets" / file).write_bytes(body)
+        return "assets/" + file
+
+    words = save_index("words", word_index(entries))
+    terms = save_index("terms", word_index(entries, simple=True))
 
     # Extend the generated filter on the catalogue home only. Other pages
     # retain the original script, including their table of contents.
@@ -312,13 +337,13 @@ def defer_full_text(output):
     code = code.replace(hook, extension + "\n\n" + indent(helper, "    "))
     name = "search-" + hashlib.sha256(code.encode()).hexdigest()[:16] + ".js"
     version = hashlib.sha256(index).hexdigest()[:16]
-    url = script[1].removesuffix("assets/") + "search.json?v=" + version
+    base = script[1].removesuffix("assets/")
+    url = base + "search.json?v=" + version
     tag = (f'<script src="{script[1]}{name}" data-index-url="{url}" '
-           f'data-words-url="{script[1]}{word_file}" defer></script>')
+           f'data-words-url="{base}{words}" data-terms-url="{base}{terms}" defer></script>')
     (output / "assets" / name).write_text(code)
-    (output / "assets" / word_file).write_bytes(data)
     page.write_text(row.sub(r'\1', html.replace(script[0], tag, 1)))
-    return {"asset": f"assets/{name}", "index": url, "words": f"assets/{word_file}", "rows": len(inline)}
+    return {"asset": f"assets/{name}", "index": url, "words": words, "terms": terms, "rows": len(inline)}
 
 
 def add_portfolio_home(output):
