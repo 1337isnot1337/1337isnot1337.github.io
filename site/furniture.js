@@ -364,13 +364,24 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
     return surface;
   }
   // Linking alone leaves shader checks and the driver's first draw on the
-  // first turn. Use the canvas settings on a one-pixel target.
+  // first turn. Some software renderers repeat that work for the canvas
+  // even after drawing offscreen. Use one pixel while it is still hidden.
   function preview(surface){
     const world=model.world,visible=world.visible,shadow=engine.shadowMap.needsUpdate;
+    const onCanvas=software&&!stage.classList.contains('is-rendered');
     scene.add(surface);
     world.visible=false;engine.shadowMap.needsUpdate=false;
-    try{offscreen(desk.sample,()=>engine.render(scene,camera));}
+    try{
+      if(onCanvas){
+        const pixel=1/engine.getPixelRatio();
+        engine.getScissor(area);
+        engine.setScissor(0,0,pixel,pixel);
+        engine.setScissorTest(true);
+      }
+      offscreen(onCanvas?null:desk.sample,()=>engine.render(scene,camera));
+    }
     finally{
+      if(onCanvas){engine.setScissorTest(false);engine.setScissor(area);}
       scene.remove(surface);
       world.visible=visible;engine.shadowMap.needsUpdate=shadow;
     }
@@ -685,13 +696,17 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
   const peek=id=>previews.get(id)||0;
   async function prepareOpeningFrame(version){
     const textures=new Set([scene.environment,model.contactMap]),materials=new Set(),opening=new T.Group();
+    const turn=new T.Group();
     scene.traverseVisible(node=>{
       if(!node.isMesh || !camera.layers.test(node.layers))return;
-      // A narrow view can miss both curtains. Keep their morph program
-      // when the temporary samples are released, before the first turn.
-      if(node.frustumCulled && !node.morphTargetInfluences && !viewFrustum.intersectsObject(node))return;
       const kind=surfaceKind(node);
       if(materials.has(kind))return;
+      // A narrow view can miss both curtains. Retain their morph program
+      // when releasing the samples and prepare their first software draw.
+      if(node.frustumCulled && !viewFrustum.intersectsObject(node)){
+        if(!node.morphTargetInfluences)return;
+        if(software)turn.add(sampleSurface(node));
+      }
       materials.add(kind);
       opening.add(new T.Mesh(node.geometry,node.material));
       textures.add(node.material.map);textures.add(node.material.bumpMap);textures.add(node.material.roughnessMap);
@@ -701,7 +716,6 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
     // details like the rover light. Even a tiny light can stall an entire
     // frame if its program has to link during a drag. Keep these out of
     // the opening picture list so a slow download never holds up the desk.
-    const turn=new T.Group();
     function addTurnSurface(mesh){
       if(!mesh.isMesh || !mesh.material.visible)return;
       const print=mesh.parent.userData.roomPoster && mesh.material.map;
