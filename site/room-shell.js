@@ -1,4 +1,5 @@
 import * as T from './vendor/three/three.module.min.js';
+import { neutral } from './desk-surfaces.js?v=7';
 import { backZ, buildWindowView, opening, windowBounds, windowDrop } from './room-window-view.js?v=11';
 import { addRug, furnishReadingCorner, furnishSharedStudy } from './room-furnishings.js?v=5';
 
@@ -137,7 +138,11 @@ export async function buildRoomShell(world, {yieldToBrowser,smallGraphics,group,
   });
   await yieldToBrowser();
   const rings=finish(0xa48a69,.53,.21);
-  const braid=finish(0xbc936e,.79);
+  // The ties bend with the curtains. A white texel and zero relief keep
+  // their smooth finish while sharing the cloth's program on the first turn.
+  const braid=new T.MeshStandardMaterial({
+    color:0xbc936e,map:neutral(),bumpMap:weave,bumpScale:0,roughness:.79,side:T.DoubleSide
+  });
   const rod=cylinder(rear,.035,.035,span+1.10,finish(0x917454,.54,.24),center,top+.24,.317,19);
   rod.rotation.z=Math.PI/2;
   const drapes=tag(group(rear,center,mid,.317),'window-drapes',[0,.19,0],span,height);

@@ -13,7 +13,7 @@ export const deskWidth=narrow=>narrow?5.6:9.6;
 // A white texel and a white vertex tint are neutral. Use them to share programs
 // without adding texture branches to the lighting calculations for each pixel.
 let neutralTexel=null;
-function neutral(){
+export function neutral(){
   if(!neutralTexel){
     neutralTexel=new T.DataTexture(new Uint8Array([255,255,255,255]),1,1);
     neutralTexel.needsUpdate=true;
