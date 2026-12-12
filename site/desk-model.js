@@ -6,7 +6,7 @@ import { paintScope, followProbe, drawGraticule } from './desk-scope.js?v=2';
 import { airframeGeometry, wingUnderside } from './model-plane.js?v=2';
 import { batchDeskMeshes } from './desk-batch.js?v=2';
 import { boundRigid } from './desk-bounds.js?v=1';
-import { decorateRoom, finePosterSheet, posterSheet } from './desk-room.js?v=35';
+import { decorateRoom, finePosterSheet, posterSheet } from './desk-room.js?v=36';
 import { clockHands, setClock } from './shelf-clock.js?v=2';
 import { corkMaterial, curledPrint, scopeScale } from './desk-finishes.js?v=2';
 import { batchWallPosters } from './desk-poster-batch.js?v=3';
@@ -14,10 +14,30 @@ import { deskBox } from './desk-box.js?v=2';
 
 import { deskScale, deskOrigin, deskWidth, lightRoomSurface, shadeLambert, shareDeskSurfacePrograms } from './desk-surfaces.js?v=4';
 
-// Let navigation and input run between the expensive stages of room construction.
-const yieldToBrowser=()=>globalThis.scheduler?.yield?.() ?? new Promise(done=>setTimeout(done,0));
+let weaveSource;
+const nextSeed=seed=>(Math.imul(seed,1664525)+1013904223)>>>0;
+function makeWeave(){
+  const canvas=document.createElement('canvas');canvas.width=canvas.height=256;
+  const fiber=canvas.getContext('2d'),pixels=fiber.createImageData(256,256);
+  let seed=96114;
+  for(let y=0,k=0;y<256;y++)for(let x=0;x<256;x++,k+=4){
+    seed=nextSeed(seed);
+    const n=211+seed*(19/4294967296)+(x%3===0?7:0)+(y%4===0?8:0);
+    pixels.data[k]=pixels.data[k+1]=pixels.data[k+2]=n;pixels.data[k+3]=255;
+  }
+  fiber.putImageData(pixels,0,0);
+  return {canvas,seed};
+}
 
 export async function furnish(scene, narrow, repaint, software=false, posterMode='professional', smallGraphics=software, shadowDepth=null, performanceMode=false, thinShelves=software||performanceMode, deferFarWalls=false) {
+  // Give input a turn at natural boundaries, but keep short sections together.
+  let sliceStart=performance.now();
+  const inputDue=()=>performance.now()-sliceStart>=12;
+  async function yieldToBrowser(){
+    if(!inputDue())return;
+    await (globalThis.scheduler?.yield?.() ?? new Promise(done=>setTimeout(done,0)));
+    sliceStart=performance.now();
+  }
   // Start the wall prints early, but let pictures at the desk go first.
   const sheet=new Image();
   sheet.fetchPriority='low';
@@ -86,16 +106,11 @@ export async function furnish(scene, narrow, repaint, software=false, posterMode
     const t=loader.load(uri,()=>{onLoad?.();repaint();});t.colorSpace=T.SRGBColorSpace;t.anisotropy=software?1:4;return t;
   }
   // Detail maps add paper fibres and the crossing threads of book cloth.
-  let seed=96114;
-  const random=()=>((seed=(seed*1664525+1013904223)>>>0)/4294967296);
-  const canvas=document.createElement('canvas');canvas.width=canvas.height=256;
-  const fiber=canvas.getContext('2d'),pixels=fiber.createImageData(256,256);
-  for(let y=0;y<256;y++)for(let x=0;x<256;x++){
-    const n=211+random()*19+(x%3===0?7:0)+(y%4===0?8:0);
-    const k=(y*256+x)*4;pixels.data[k]=pixels.data[k+1]=pixels.data[k+2]=n;pixels.data[k+3]=255;
-  }
-  fiber.putImageData(pixels,0,0);
-  const weave=new T.CanvasTexture(canvas);weave.colorSpace=T.SRGBColorSpace;
+  // The paper and the leaves continue the cloth's deterministic grain sequence.
+  weaveSource??=makeWeave();
+  let {seed}=weaveSource;
+  const random=()=>((seed=nextSeed(seed))/4294967296);
+  const weave=new T.CanvasTexture(weaveSource.canvas);weave.colorSpace=T.SRGBColorSpace;
   weave.wrapS=weave.wrapT=T.RepeatWrapping;weave.repeat.set(2,2);weave.anisotropy=4;
   function cloth(color) {
     const mat=finish(color);mat.map=weave;mat.bumpMap=weave;mat.bumpScale=.012;
@@ -190,6 +205,7 @@ export async function furnish(scene, narrow, repaint, software=false, posterMode
       }
     }
   }
+  await yieldToBrowser();
   const dw=narrow ? 2.45 : 3.35, drawerX=narrow ? .23 : .65;
   const frontZ=2.17;
   for(const [left,right] of [[-half,drawerX-dw/2-.04],[drawerX+dw/2+.04,half]]){
@@ -371,6 +387,7 @@ export async function furnish(scene, narrow, repaint, software=false, posterMode
     },0,height*.50,.285,false,380);
     return g;
   }
+  await yieldToBrowser();
   // The two working collections face the visitor. Their companion volumes sit spine-out.
   function collection(id,x,w,h,color,coverArt){
     const shelf=tag(group(world,0,0,0),id,[x,1.52+h*.53,-1.38],w,h);
@@ -476,6 +493,7 @@ export async function furnish(scene, narrow, repaint, software=false, posterMode
     bead(hole,0,0,0,pin*.32,pin*.32,.001,finish(0x57402f));
     hole.visible=false;
   });
+  await yieldToBrowser();
   // Stitched green leather blotter with a fine inset line.
   const matWidth=width*(narrow ? .75 : .69);
   const pad=tag(group(world,0,0,0),'blotter',[-.22,.062,1.50],.90,.60);
@@ -598,6 +616,7 @@ export async function furnish(scene, narrow, repaint, software=false, posterMode
   letter(scope,'EXPERIMENTS',1.16,.16,-.17,.178,.499,{bold:true,ink:'#252c24',font:'sans-serif'});
   const cableWire=detail('cable-wire',scope);
   wire(cableWire,[[.57,.23,.52],[.76,.065,.75],[.62,.03,1.03],[.34,.026,.98],probeRest],.019,finish(0x9b493c));
+  await yieldToBrowser();
   // A banked propeller plane above a hardwood base. The complete display is one pick target.
   const stand=tag(group(world,narrow?-.39:-.79,.052,narrow?.64:.61),'plane',[0,.55,-.10],2.48,1.30);
   stand.rotation.y=.075;
@@ -666,6 +685,7 @@ export async function furnish(scene, narrow, repaint, software=false, posterMode
     tip.rotation.z=-.095;
   }
   bead(prop,0,0,.022,.099,.099,.135,propMetal);
+  await yieldToBrowser();
   // A real three-sided manila folder. Its front cover pivots around the paper fold.
   const file=tag(group(world,narrow?-1.49:-2.38,.061,narrow?.42:.47),'file',[0,.09,0],1.91,1.30);
   file.rotation.y=-.14;file.scale.setScalar(narrow?.52:.70);
@@ -742,6 +762,7 @@ export async function furnish(scene, narrow, repaint, software=false, posterMode
     c.fillText(day,0,r*.33,r*1.28);
     c.restore();
   },.33,.118,-.252,true,512);
+  await yieldToBrowser();
   // Plum cassette on the front-left of the blotter with two geared reels behind its window.
   const tape=tag(group(world,narrow?-1.16:-1.48,.045,narrow?1.49:1.59),'tape',[0,.07,0],1.04,.64);
   tape.rotation.y=.19;tape.scale.setScalar(narrow?.56:.68);tape.userData.quiet=software;
@@ -855,6 +876,7 @@ export async function furnish(scene, narrow, repaint, software=false, posterMode
   }
   const clayMap=new T.CanvasTexture(clayCanvas);clayMap.colorSpace=T.SRGBColorSpace;
   const terracotta=new T.MeshStandardMaterial({color:0xd08e74,map:clayMap,roughness:.89});
+  await yieldToBrowser();
   const profile=[[0,.006],[.17,.006],[.19,.023],[.20,.06],[.268,.355],[.292,.361],[.293,.411],[.281,.422],[.251,.419],[.245,.394],[.23,.354],[.204,.20]];
   mesh(pot,new T.LatheGeometry(profile.map(([r,h])=>new T.Vector2(r,h)),54),terracotta);
   cylinder(pot,.039,.039,.004,finish(0x684737),0,.004,0);
@@ -1027,6 +1049,7 @@ export async function furnish(scene, narrow, repaint, software=false, posterMode
     const tick=box(scope,.008,.022,.004,finish(0x6d6857),.49+.136*Math.cos(a),.66+.136*Math.sin(a),.499);
     tick.rotation.z=a-Math.PI/2;
   }
+  await yieldToBrowser();
   // A small ceramic pencil cup lives beside the lamp.
   const mug=tag(group(world,half-(narrow?.71:.56),.06,-.30),'cup',[0,.26,0],.34,.52);
   const glaze=finish(0x76a29b,.28,.035);
@@ -1168,6 +1191,7 @@ export async function furnish(scene, narrow, repaint, software=false, posterMode
   const pupil=detail('pupil',drawerEye,0,0,.027);
   bead(pupil,0,0,0,.034,.036,.015,finish(0x2e2825));
   drawerEye.visible=false;
+  await yieldToBrowser();
   // The hutch backs onto the study wall, so its rear notes sit on the under-desk beam instead.
   const hutchBack=detail('hutch-back',world,0,-1.18,1.988);
   const writing=detail('rear-pencil',hutchBack,.90,0,.003);
@@ -1323,6 +1347,7 @@ export async function furnish(scene, narrow, repaint, software=false, posterMode
     tucked.forEach(part=>part.removeFromParent());
     roomProps.set(id,item);
   }
+  await yieldToBrowser();
   const batches=new Map(),source=new Set(),solidVariants=new Map(),fastMaterials=new Map();
   const occluders=Array.from(roomProps.values(),item=>item.bounds),deskOccluders=[];
   const deskInverse=new T.Matrix4().copy(world.matrixWorld).invert(),localMatrix=new T.Matrix4();
@@ -1361,11 +1386,8 @@ export async function furnish(scene, narrow, repaint, software=false, posterMode
     if(!batches.has(key))batches.set(key,{parent,mat,cast:m.castShadow,meshes:[]});
     batches.get(key).meshes.push(m);source.add(m.geometry);
   });
-  let sliceStart=performance.now();
   for(const {parent,mat,cast,meshes} of batches.values()){
-    if(performance.now()-sliceStart>12){
-      await yieldToBrowser();sliceStart=performance.now();
-    }
+    if(inputDue())await yieldToBrowser();
     let surface=mat;
     if(software && parent!==mug && !mat.isMeshBasicMaterial){
       if(!fastMaterials.has(mat))fastMaterials.set(mat,shadeLambert(new T.MeshLambertMaterial({
@@ -1391,6 +1413,7 @@ export async function furnish(scene, narrow, repaint, software=false, posterMode
   }
   source.forEach(g=>{if(!previewGeometry.has(g))g.dispose();});
   const flexCable=followProbe(cableWire.children[0],cableTip,probeRest);
+  await yieldToBrowser();
   scene.add(room);
   function keepPropPart(id,root){
     if(software)return;

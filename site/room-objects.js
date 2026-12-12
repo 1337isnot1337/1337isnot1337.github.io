@@ -891,27 +891,29 @@ export async function furnishRoomObjects({yieldToBrowser,walls, world, half, nar
   const window=collections.window;
   ledge(back,-7.15,1.21,4.24,window.slice(0,5),1.12);
   ledge(back,7.19,1.21,4.35,window.slice(5,10),1.18);
+  await yieldToBrowser();
   ledge(back,-6.07,3.78,4.32,window.slice(10,15),1.30);
   ledge(back,6.11,3.43,4.22,window.slice(15),1.16);
 
-  if(!deferFarWalls)await yieldToBrowser();
+  await yieldToBrowser();
   const records=collections.records;
   ledge(music,-.18,-2.25,8.35,records.slice(0,10),1.20,'records',deferFarWalls);
   ledge(music,-1.66,4.27,6.40,records.slice(10,16),1.16,undefined,deferFarWalls);
   ledge(music,5.18,1.32,1.78,records.slice(16),1.07,undefined,deferFarWalls);
 
-  if(!deferFarWalls)await yieldToBrowser();
+  await yieldToBrowser();
   const instruments=collections.instruments;
   ledge(science,.13,-2.04,8.8,instruments.slice(0,10),1.16,'instruments',deferFarWalls);
   ledge(science,.68,4.35,7.35,instruments.slice(10,16),1.16,undefined,deferFarWalls);
   ledge(science,-4.97,1.91,2.15,instruments.slice(16),1.10,undefined,deferFarWalls);
 
-  if(!deferFarWalls)await yieldToBrowser();
+  await yieldToBrowser();
   const entry=collections.entry;
   ledge(front,-4.12,-1.31,6.33,entry.slice(0,7),1.28,'library',deferFarWalls);
   ledge(front,-3.90,1.70,6.0,entry.slice(7,13),1.22,undefined,deferFarWalls);
   ledge(front,6.72,-.61,4.40,entry.slice(13),1.09,undefined,deferFarWalls);
 
+  await yieldToBrowser();
   const desk=collections.desk;
   piece(world,desk[4],.18+(random()-.5)*.13,1.52,-1.42,narrow?.49:.80,(random()-.5)*.14,true);
   piece(world,desk[3],narrow?1.71:2.66,.020,-1.61,.86,.045);

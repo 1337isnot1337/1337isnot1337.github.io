@@ -2,25 +2,31 @@ import * as T from './vendor/three/three.module.min.js';
 import { buildWindowView } from './room-window-view.js?v=10';
 import { addRug, furnishReadingCorner, furnishSharedStudy } from './room-furnishings.js?v=5';
 
+let plasterCanvas;
+function makePlaster(){
+  const texture=document.createElement('canvas');
+  texture.width=texture.height=192;
+  const ctx=texture.getContext('2d'), surface=ctx.createImageData(192,192);
+  const grain=Array.from({length:192},(_,x)=>3*Math.sin(x*.063));
+  let grit=3029;
+  for(let y=0;y<192;y++)for(let x=0;x<192;x++){
+    grit=(Math.imul(grit,1664525)+1013904223)>>>0;
+    const trowel=grain[x]+2*Math.sin(x*.037+y*.112);
+    const tone=233+trowel+(grit>>>28);
+    const i=(y*192+x)*4;
+    surface.data[i]=surface.data[i+1]=surface.data[i+2]=tone;surface.data[i+3]=255;
+  }
+  ctx.putImageData(surface,0,0);
+  return texture;
+}
+
 // The hutch sits against the window wall.
 export async function buildRoomShell(world, {yieldToBrowser,smallGraphics,group,box,bead,cylinder,wire,finish,photo,drawn,weave,wood,trim,floorMat,night,tag,detail}) {
   const width=9.55, backZ=-2.68, frontZ=10.65, floor=-3.07, ceiling=6.65;
   const length=frontZ-backZ, middle=(frontZ+backZ)/2;
   const molding=finish(0xd3c5b2,.83);
   const coves=[];
-  const texture=document.createElement('canvas');
-  texture.width=texture.height=192;
-  const ctx=texture.getContext('2d'), surface=ctx.createImageData(192,192);
-  let grit=3029;
-  for(let y=0;y<192;y++)for(let x=0;x<192;x++){
-    grit=(Math.imul(grit,1664525)+1013904223)>>>0;
-    const trowel=3*Math.sin(x*.063)+2*Math.sin(x*.037+y*.112);
-    const tone=233+trowel+(grit>>>28);
-    const i=(y*192+x)*4;
-    surface.data[i]=surface.data[i+1]=surface.data[i+2]=tone;surface.data[i+3]=255;
-  }
-  ctx.putImageData(surface,0,0);
-  const plasterGrain=new T.CanvasTexture(texture);
+  const plasterGrain=new T.CanvasTexture(plasterCanvas??=makePlaster());
   plasterGrain.colorSpace=T.SRGBColorSpace;
   plasterGrain.wrapS=plasterGrain.wrapT=T.RepeatWrapping;
   plasterGrain.repeat.set(3,3);
@@ -131,6 +137,7 @@ export async function buildRoomShell(world, {yieldToBrowser,smallGraphics,group,
   const curtain=new T.MeshStandardMaterial({
     color:0xa17c7e,map:weave,bumpMap:weave,bumpScale:.009,roughness:.91,side:T.DoubleSide
   });
+  await yieldToBrowser();
   const rings=finish(0xa48a69,.53,.21);
   const braid=finish(0xbc936e,.79);
   const rod=cylinder(rear,.035,.035,span+1.10,finish(0x917454,.54,.24),center,top+.24,.317,19);
@@ -210,6 +217,7 @@ export async function buildRoomShell(world, {yieldToBrowser,smallGraphics,group,
     }
     bead(rear,center+sign*(span/2+.56),top+.24,.317,.074,.050,.047,molding);
   }
+  await yieldToBrowser();
   const outdoors=group(rear,0,-windowDrop,-.30);
   outdoors.renderOrder=1;
   const {updateSky}=buildWindowView(outdoors,{photo,cylinder,finish,night,smallGraphics});
@@ -268,6 +276,7 @@ export async function buildRoomShell(world, {yieldToBrowser,smallGraphics,group,
     for(const dx of [-.025,.025])box(entry,.014,.044,.008,slot,x+dx,-2.252,.079,.003);
     box(entry,.025,.016,.008,slot,x,-2.304,.079,.003);
   }
+  await yieldToBrowser();
   box(entry,5.85,2.12,.112,trim,-4.18,2.18,.055,.029);
   drawn(entry,5.61,1.87,paintValleyCloth,-4.18,2.18,.117,false,180);
 
@@ -275,7 +284,9 @@ export async function buildRoomShell(world, {yieldToBrowser,smallGraphics,group,
   addRug(world,0,floor,-.22,8.24,4.82,[0x61746c,0x4c655c,0xb2aa86],{box,drawn,finish});
   addRug(world,-5.91,floor,6.72,6.33,6.24,[0x916958,0x674d4d,0xc9b18b,0xbb9272],{box,drawn,finish});
   addRug(world,-1.81,floor,8.02,1.50,4.62,[0x647477,0x4e6063,0xb3a892],{box,drawn,finish});
+  await yieldToBrowser();
   const readingBulb=furnishReadingCorner(world,floor,{group,box,bead,cylinder,wire,finish,drawn,weave,wood,trim,tag,detail});
+  await yieldToBrowser();
   furnishSharedStudy(world,floor,{group,box,bead,cylinder,wire,finish,drawn,weave,wood,trim,tag,detail});
   return {walls,coves,ceilingPlaster,hinge,sash,readingBulb,outdoors,windowBounds,updateSky};
 }
@@ -294,35 +305,40 @@ function paintValleyCloth(c,w,h){
   const peaks=[[.76,.17,1.34,.65,.89],[1.78,1.52,.89,.56,1.12],
     [3.90,1.73,1.39,.76,1.05],[5.03,.39,.86,.55,.94]];
   const columns=100,rows=36,dx=w/columns,dy=h/rows;
+  const columnRiver=Array.from({length:columns+1},(_,col)=>river(col*dx));
   const samples=Array.from({length:rows+1},(_,row)=>Array.from({length:columns+1},(_,col)=>{
     const x=col*dx,y=row*dy;
-    const valley=.33*Math.exp(-(((y-river(x))/.18)**2));
+    const valley=.33*Math.exp(-(((y-columnRiver[col])/.18)**2));
     return peaks.reduce((z,[cx,cy,rx,ry,rise])=>
       z+rise*Math.exp(-(((x-cx)/rx)**2+((y-cy)/ry)**2)),.12+.071*Math.sin(x*2.6+y*5))-valley;
   }));
-  // Draw isolines by interpolating at the edges of each terrain cell.
-  const corners=[[0,0],[1,0],[1,1],[0,1]];
+  // A cell contributes only to the contours between its lowest and highest corner.
+  const lines=Array.from({length:17},()=>[]),step=.068;
+  const cuts=[];
+  for(let y=0;y<rows;y++)for(let x=0;x<columns;x++){
+    const nw=samples[y][x],ne=samples[y][x+1],sw=samples[y+1][x],se=samples[y+1][x+1];
+    const first=Math.max(1,Math.floor(Math.min(nw,ne,sw,se)/step)+1),high=Math.max(nw,ne,sw,se);
+    for(let i=first;i<lines.length && i*step<=high;i++){
+      const level=i*step;
+      cuts.length=0;
+      const lowNW=nw<level,lowNE=ne<level,lowSE=se<level,lowSW=sw<level;
+      if(lowNW!==lowNE)cuts.push((x+(level-nw)/(ne-nw))*dx,y*dy);
+      if(lowNE!==lowSE)cuts.push((x+1)*dx,(y+(level-ne)/(se-ne))*dy);
+      if(lowSE!==lowSW)cuts.push((x+(1-(level-se)/(sw-se)))*dx,(y+1)*dy);
+      if(lowSW!==lowNW)cuts.push(x*dx,(y+(1-(level-sw)/(nw-sw)))*dy);
+      // A saddle has four crossings. Pair them around the lower corners
+      // when the middle is high, or around the higher corners when it is low.
+      if(cuts.length===8 && lowNW!==((nw+ne+se+sw)/4<level))cuts.push(...cuts.splice(0,2));
+      lines[i].push(...cuts);
+    }
+  }
   c.lineCap='round';
-  for(let i=1;i<=16;i++){
-    const level=i*.068,major=i%4===0;
+  for(let i=1;i<lines.length;i++){
+    const line=lines[i],major=i%4===0;
     c.beginPath();
-    for(let y=0;y<rows;y++)for(let x=0;x<columns;x++){
-      // Only allocate edge intersections for cells the contour crosses.
-      const a=samples[y][x],b=samples[y][x+1],d=samples[y+1][x],e=samples[y+1][x+1];
-      if(level<=Math.min(a,b,d,e)||level>Math.max(a,b,d,e))continue;
-      const heights=[a,b,e,d];
-      const cuts=[];
-      for(let edge=0;edge<4;edge++){
-        const next=(edge+1)%4;
-        if((heights[edge]<level)===(heights[next]<level))continue;
-        const t=(level-heights[edge])/(heights[next]-heights[edge]);
-        cuts.push(corners[edge].map((offset,axis)=>offset+(corners[next][axis]-offset)*t));
-      }
-      if(cuts.length===4 && (heights[0]<level)!==(heights.reduce((a,b)=>a+b)/4<level))cuts.push(cuts.shift());
-      for(let j=0;j<cuts.length;j+=2){
-        c.moveTo((x+cuts[j][0])*dx,(y+cuts[j][1])*dy);
-        c.lineTo((x+cuts[j+1][0])*dx,(y+cuts[j+1][1])*dy);
-      }
+    for(let j=0;j<line.length;j+=4){
+      c.moveTo(line[j],line[j+1]);
+      c.lineTo(line[j+2],line[j+3]);
     }
     c.strokeStyle=major?'#ded3a69c':'#d0c7986e';c.lineWidth=major?.012:.007;c.stroke();
   }

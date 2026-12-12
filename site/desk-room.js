@@ -1,6 +1,6 @@
 import * as T from './vendor/three/three.module.min.js';
-import { furnishRoomObjects } from './room-objects.js?v=16';
-import { buildRoomShell } from './room-shell.js?v=20';
+import { furnishRoomObjects } from './room-objects.js?v=17';
+import { buildRoomShell } from './room-shell.js?v=21';
 import { posterSets } from './room-posters.js?v=3';
 
 const leafColors = [0x72925d, 0x4a7147, 0x538254, 0x688254, 0x8a9b66];
@@ -182,6 +182,7 @@ export async function decorateRoom(world, { yieldToBrowser, desk, narrow, smallG
   await yieldToBrowser();
   const deferredWalls=await furnishRoomObjects({yieldToBrowser,walls,world:desk,half,narrow,thinShelves,deferFarWalls,group,box,bead,cylinder,wire,finish,drawn,tag,detail,weave,wood,trim});
 
+  await yieldToBrowser();
   // Share the ivy tint family on hanging hutch stems so each swinging vine stays one draw call.
   const vineStem = new T.MeshStandardMaterial({ color: 0x6f8250, map: leafGrain, roughness: .57, side: T.DoubleSide });
   vineStem.userData.tintFamily = 'ivy';

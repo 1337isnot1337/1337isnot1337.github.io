@@ -1,5 +1,5 @@
 import * as T from './vendor/three/three.module.min.js';
-import { furnish } from './desk-model.js?v=68';
+import { furnish } from './desk-model.js?v=69';
 import { claimDeskStage, compactDesk, deskPixelRatio, driverIdle, pixelGridQuery, restingWork } from './desk-stage.js?v=6';
 import { deskOrigin } from './desk-surfaces.js?v=4';
 import { includeBounds } from './desk-bounds.js?v=1';
