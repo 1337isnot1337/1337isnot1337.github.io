@@ -145,6 +145,10 @@ jobs:
           PYTHONDONTWRITEBYTECODE=1 python3 scripts/build_research_notes_index.py \
             --catalogue "$GITHUB_WORKSPACE/site/solved-conjectures" \
             --output "$GITHUB_WORKSPACE/site/research-notes/index.html"
+      - name: Pack the portfolio before the browser checks
+        run: |
+          node scripts/build_assets.cjs "$RUNNER_TEMP/portfolio"
+          cp -R "$RUNNER_TEMP/portfolio/." site/
       - name: Install Chromium
         run: npx playwright install chromium
       - name: Check browser system dependencies

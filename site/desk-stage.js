@@ -116,6 +116,7 @@ function openDeskStage(canvas,{context,software,performanceMode}){
   // The workshop panorama is already convolved for each roughness level.
   // The atlas stores linear radiance / 16 encoded as sRGB, with row zero at the bottom.
   let atlasRequested=false, reflectionAtlas=null, layout=null, release=null, warmed='';
+  const size=new T.Vector2();
   const stage={
     canvas,engine,scene,camera,daySky,sky,sun,fill,bulb,beam,readingLight,shadowDepth,fallbackWash,
     coarsePointer,smallGraphics,canvasGrid,performanceMode,atlasReady:false,claimed:false,
@@ -140,8 +141,13 @@ function openDeskStage(canvas,{context,software,performanceMode}){
     // Changing the canvas size also waits for the driver, so the opening size is set
     // before the driver is given anything to compile.
     frame(width,height,grid){
-      engine.setPixelRatio(deskPixelRatio({width,height,software,performanceMode:stage.performanceMode,coarsePointer,grid,canvasGrid}));
-      engine.setSize(width,height,false);
+      const ratio=deskPixelRatio({width,height,software,performanceMode:stage.performanceMode,coarsePointer,grid,canvasGrid});
+      // The stage and the furniture can both ask for the opening size. Even an
+      // identical canvas width assignment clears the buffer and resets its state.
+      engine.getSize(size);
+      if(size.x!==width || size.y!==height || engine.getPixelRatio()!==ratio)
+        engine.setDrawingBufferSize(width,height,ratio);
+      return ratio;
     },
     // Compile the programs of the opening view for this layout. Reflections are part of
     // every lit program, so this waits for them unless performance mode leaves them out.

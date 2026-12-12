@@ -1,7 +1,7 @@
 // A faceted glass prism hung on a fine thread in the upper window pane, throwing a narrow
 // additive sliver of spectrum across the desk that tracks the visitor's real solar hour.
 import { batchDeskMeshes } from './desk-batch.js?v=2';
-import { skyState } from './room-window-view.js?v=9';
+import { skyState } from './room-window-view.js?v=10';
 
 const clamp=(value,low,high)=>Math.min(high,Math.max(low,value));
 const smoothstep=(edge0,edge1,value)=>{

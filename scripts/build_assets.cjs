@@ -1,0 +1,107 @@
+// Build an overlay for the Pages artifact. Keep the editable site directly servable.
+const assert = require('node:assert/strict');
+const { createHash } = require('node:crypto');
+const fs = require('node:fs');
+const path = require('node:path');
+const esbuild = require('esbuild');
+
+const site = path.resolve(__dirname, '../site');
+const read = name => fs.readFileSync(path.join(site, name), 'utf8');
+const version = text => createHash('sha256').update(text).digest('hex').slice(0, 12);
+
+async function buildDesk(outdir) {
+  // In the source tree the preload list names individual modules. In the published
+  // loader use the bundle's graph, still behind the same WebGL and data saver checks.
+  const contents = read('studio.js').replace(/for\(const href of \[[^\]]+\]\)/,
+    'for(const href of __DESK_PRELOADS__)');
+  const { metafile } = await esbuild.build({
+    stdin: { contents, sourcefile: 'studio.js', resolveDir: site },
+    outdir, entryNames: 'studio', chunkNames: '[hash]/[name]',
+    bundle: true, format: 'esm', splitting: true, metafile: true, minify: true, target: 'es2022',
+  });
+  const files = metafile.outputs;
+  const entries = Object.keys(files);
+  const loader = entries.find(file => path.basename(file) === 'studio.js');
+  // The loader is a deferred classic script. Only its dynamic imports are modules.
+  assert(files[loader].imports.every(edge => edge.kind === 'dynamic-import'));
+  const opening = new Set();
+  function visit(file) {
+    if (opening.has(file)) return;
+    for (const edge of files[file].imports) if (edge.kind === 'import-statement') visit(edge.path);
+    opening.add(file);
+  }
+  for (const name of ['desk-stage.js', 'furniture.js']) visit(entries.find(file => path.basename(file) === name));
+  const urls = [...opening].map(file => '/packed/' + path.relative(outdir, file));
+  const source = fs.readFileSync(loader, 'utf8');
+  assert(source.includes('__DESK_PRELOADS__'));
+  const code = source.replace('__DESK_PRELOADS__', JSON.stringify(urls));
+  fs.writeFileSync(loader, code);
+  return '/packed/studio.js?v=' + version(code);
+}
+
+async function stylesheet(output, name, files) {
+  const { code } = await esbuild.transform(files.map(read).join('\n'), { loader: 'css', minifyWhitespace: true });
+  fs.writeFileSync(path.join(output, name), code);
+  return '<link rel="stylesheet" href="/' + name + '?v=' + version(code) + '">';
+}
+
+async function buildAssets(output) {
+  const packed = path.join(output, 'packed');
+  fs.mkdirSync(packed, { recursive: true });
+  const studio = await buildDesk(packed);
+  let html = read('index.html');
+
+  // All styles share the root URL for fonts and pictures. Keep their cascade order
+  // and leave pixelation separate so the shelf build can omit it.
+  const styles = [];
+  html = html.replace(/<link rel="stylesheet" href="\/([^"?]+\.css)(?:\?[^"]+)?"\s*\/?>/g, (tag, file) => {
+    if (file === 'pixelation.css') return tag;
+    styles.push(file);
+    return styles.length === 1 ? '__STYLES__' : '';
+  });
+  html = html.replace('__STYLES__', await stylesheet(output, 'portfolio.css', styles));
+
+  // Preserve independent error handling for the shelf, reader, workbench and graph.
+  // The six paper scripts run together after studio.js in their original order.
+  const paperScripts = ['paper-turn.js', 'desk-keepsakes.js', 'internship-card.js',
+    'paper-dismiss.js', 'desk-paper-extras.js', 'project-paper.js'];
+  const paper = [];
+  html = html.replace(/<script defer src="\/([\w-]+\.js)\?[^"]+"><\/script>/g, (tag, name) => {
+    if (!paperScripts.includes(name)) return tag;
+    paper.push(read(name));
+    return paper.length === 1 ? '<script defer src="/paper.js?v=build"></script>' : '';
+  });
+  assert.equal(paper.length, paperScripts.length);
+  for (const [, src, name] of html.matchAll(/<script defer src="(\/([\w-]+\.js)\?v=[\w-]+)"/g)) {
+    if (name === 'studio.js') {
+      html = html.replace(src, studio);
+      continue;
+    }
+    const source = name === 'paper.js' ? paper.join('\n;\n') : read(name);
+    const { code } = await esbuild.transform(source, { minify: true, target: 'es2022' });
+    fs.writeFileSync(path.join(packed, name), code);
+    html = html.replace(src, '/packed/' + name + '?v=' + version(code));
+  }
+  fs.writeFileSync(path.join(output, 'index.html'), html);
+
+  // The profile, directory and project articles use the same two stylesheets.
+  // Let the heading font start alongside their shared stylesheet.
+  const reading = await stylesheet(output, 'reading.css', ['shelf.css', 'projects/project-pages.css']);
+  const font = html.match(/<link rel="preload" as="font"[^>]+>/)[0];
+  const pages = ['projects/**/index.html', 'about/index.html', 'privacy/index.html', 'research-notes/index.html'];
+  for (const file of fs.globSync(pages, { cwd: site })) {
+    const page = read(file);
+    const packedPage = page.replace(/<link rel="stylesheet" href="\/shelf\.css\?[^"]+">\s*<link rel="stylesheet" href="\/projects\/project-pages\.css\?[^"]+">/,
+      font + '\n  ' + reading);
+    if (packedPage === page) continue;
+    fs.mkdirSync(path.dirname(path.join(output, file)), { recursive: true });
+    fs.writeFileSync(path.join(output, file), packedPage);
+  }
+}
+
+module.exports = { buildAssets };
+if (require.main === module) {
+  const output = path.resolve(process.argv[2]);
+  assert.notEqual(output, site, 'Build into a separate directory before staging the Pages artifact');
+  buildAssets(output).catch(error => { console.error(error); process.exitCode = 1; });
+}

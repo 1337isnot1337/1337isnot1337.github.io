@@ -1,6 +1,8 @@
 import * as T from './vendor/three/three.module.min.js';
 
-export function corkMaterial() {
+// The board's grain stays the same when the room changes layout.
+let corkCanvas;
+function paintCork() {
   const canvas=document.createElement('canvas');
   canvas.width=512;canvas.height=256;
   const c=canvas.getContext('2d');
@@ -8,17 +10,24 @@ export function corkMaterial() {
   const random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/2**32);
   c.fillStyle='#b68d62';c.fillRect(0,0,512,256);
   const chips=['#725241','#8b674c','#a67853','#cfaa7c','#d8b98c','#e5c093'];
+  const chip=new Path2D();
+  chip.moveTo(-1,0);
+  chip.quadraticCurveTo(-.84,-.73,0,-.58);
+  chip.lineTo(.84,-.28);chip.quadraticCurveTo(.75,.52,.21,.59);
+  chip.lineTo(-.68,.37);
   for(let i=0;i<4200;i++){
     const x=random()*512,y=random()*256,r=.22+random()**2*3.5;
     const shade=Math.floor(random()*chips.length);
-    c.save();c.translate(x,y);c.rotate(random()*Math.PI);
+    const angle=random()*Math.PI,cos=Math.cos(angle)*r,sin=Math.sin(angle)*r;
+    c.setTransform(cos,sin,-sin,cos,x,y);
     c.fillStyle=chips[shade];c.globalAlpha=.28+random()*.38;
-    c.beginPath();c.moveTo(-r,0);
-    c.quadraticCurveTo(-r*.84,-r*.73,0,-r*.58);
-    c.lineTo(r*.84,-r*.28);c.quadraticCurveTo(r*.75,r*.52,r*.21,r*.59);
-    c.lineTo(-r*.68,r*.37);c.fill();c.restore();
+    c.fill(chip);
   }
-  const grain=new T.CanvasTexture(canvas);
+  return canvas;
+}
+
+export function corkMaterial() {
+  const grain=new T.CanvasTexture(corkCanvas??=paintCork());
   grain.colorSpace=T.SRGBColorSpace;
   grain.anisotropy=4;
   return new T.MeshStandardMaterial({map:grain,bumpMap:grain,bumpScale:.011,roughness:.96});

@@ -681,7 +681,7 @@ async function enterDeskRoom(page) {
   const gate=new Promise(resolve=>releaseStudio=resolve);
   const renderer=new Promise(resolve=>releaseRenderer=resolve);
   await cold.route('**/studio.js?*',async route=>{await gate;await route.continue();});
-  await cold.route('**/furniture.js?*',async route=>{await renderer;await route.abort();});
+  await cold.route('**/furniture.js*',async route=>{await renderer;await route.abort();});
   await cold.addInitScript(()=>{
     localStorage.setItem('desk-render-mode','illustrated');
     const original=HTMLCanvasElement.prototype.getContext;
@@ -692,7 +692,7 @@ async function enterDeskRoom(page) {
   });
   const previews=[];
   cold.on('request',r=>{if(r.url().includes('/assets/furniture/opening-'))previews.push(r.url());});
-  const rendererRequested=cold.waitForRequest('**/furniture.js?*');
+  const rendererRequested=cold.waitForRequest('**/furniture.js*');
   await cold.goto(base,{waitUntil:'commit'});
   await cold.locator('.desk-load-status').waitFor();
   assert.ok(await cold.locator('#studio-title .desk-cover-name').isVisible(),'the desk opens on its title');
@@ -736,7 +736,7 @@ async function enterDeskRoom(page) {
   await saver.addInitScript(()=>Object.defineProperty(navigator,'connection',{value:{saveData:true,effectiveType:'4g'}}));
   const sceneRequests=[];
   saver.on('request',req=>{if(/\/(?:furniture\.js|vendor\/three\/)/.test(req.url()))sceneRequests.push(req.url());});
-  await saver.route('**/furniture.js?*',route=>route.abort());
+  await saver.route('**/furniture.js*',route=>route.abort());
   await saver.goto(base);
   await saver.locator('.desk-start-3d').waitFor();
   assert.equal(await saver.locator('.desk-load-status').isVisible(),false);

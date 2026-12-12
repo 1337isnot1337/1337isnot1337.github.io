@@ -1,0 +1,102 @@
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const os = require('node:os');
+const { JSDOM } = require('jsdom');
+const { buildAssets } = require('../scripts/build_assets.cjs');
+
+test('every desk detail gets the Three.js tools it uses', async () => {
+  const T = await import('../site/desk-detail-tools.js');
+  for (const file of fs.readdirSync('site').filter(name => /^charm-.*\.js$/.test(name))) {
+    const source = fs.readFileSync(path.join('site', file), 'utf8');
+    for (const [, name] of source.matchAll(/\bT\.(\w+)/g)) {
+      assert.ok(name in T, file + ' needs T.' + name);
+    }
+  }
+});
+
+test('the Pages build preserves content and preloads exactly the opening graph after WebGL succeeds', async t => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'desk-build-'));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  await buildAssets(dir);
+  const read = name => fs.readFileSync(path.join(dir, name), 'utf8');
+  const html = read('index.html');
+  for (const page of ['index.html', 'projects/index.html', 'projects/all/index.html', 'about/index.html', 'research-notes/index.html']) {
+    const original = fs.readFileSync(path.join('site', page), 'utf8');
+    const packed = read(page);
+    assert.equal(packed.split('</head>')[1], original.split('</head>')[1], page);
+    if (page !== 'index.html') assert.match(packed, /href="\/reading\.css\?v=/);
+  }
+  assert.ok(read('reading.css').includes('.project-page .hero'));
+  const dom = new JSDOM(html, { url: 'https://itsdavis.com/', runScripts: 'outside-only' });
+  const { window } = dom;
+  t.after(() => window.close());
+  const doc = window.document;
+  assert.equal(doc.querySelectorAll('link[rel="stylesheet"]').length, 2);
+  for (const script of doc.querySelectorAll('script[src]')) {
+    assert.ok(script.defer);
+    assert.ok(read(new URL(script.src).pathname));
+  }
+  for (const file of ['studio', 'shelf']) assert.ok(doc.querySelector('script[src*="/' + file + '.js"][onerror]'));
+  assert.ok(read('portfolio.css').includes('assets/fonts/bricolage.woff2'));
+
+  doc.documentElement.dataset.view = 'desk';
+  window.matchMedia = () => ({ matches: false, addEventListener() {} });
+  let enter;
+  window.IntersectionObserver = class {
+    constructor(callback) { enter = () => callback([{ isIntersecting: true }]); }
+    observe() {}
+  };
+  const canvas = doc.querySelector('.furniture-canvas');
+  canvas.getContext = () => ({ getExtension: () => null, getParameter: () => 'GPU' });
+  window.eval(read('packed/studio.js'));
+  const preloads = () => [...doc.querySelectorAll('link[rel="modulepreload"]')].map(link => new URL(link.href).pathname);
+  assert.deepEqual(preloads(), []);
+  enter();
+  const listed = preloads();
+  const graph = new Set();
+  function visit(file) {
+    if (graph.has(file)) return;
+    graph.add(file);
+    for (const [, child] of read(file).matchAll(/\b(?:from|import)\s*["']([^"']+)["']/g)) {
+      visit(path.posix.join(path.dirname(file), child));
+    }
+  }
+  for (const name of ['desk-stage.js', 'furniture.js']) {
+    const entry = listed.find(file => file.endsWith('/' + name));
+    assert.ok(entry, name);
+    visit(entry);
+  }
+  assert.deepEqual(listed.sort(), [...graph].sort());
+  assert.ok(listed.length < 15, 'keep the individual room modules out of the opening request queue');
+  assert.equal(listed.some(file => file.includes('charm')), false);
+});
+
+test('project illustrations retain the original alongside the smaller print', () => {
+  for (const page of ['', 'hack-cpu/', 'integer-factoring/', 'conway-99/']) {
+    const dom = new JSDOM(fs.readFileSync('site/projects/' + page + 'index.html', 'utf8'));
+    const images = dom.window.document.querySelectorAll('.project-card img, .hero-figure img');
+    assert.equal(images.length, page ? 1 : 6);
+    for (const image of images) {
+      assert.ok(image.sizes);
+      assert.ok(image.srcset.includes(image.src + ' 840w'));
+      for (const candidate of image.srcset.split(',')) {
+        const [file] = candidate.trim().split(' ');
+        assert.ok(fs.existsSync(path.join('site', file)), file);
+      }
+    }
+    dom.window.close();
+  }
+});
+
+test('only the separate shelf prioritizes its opening print and carousel', () => {
+  for (const [name, shelf] of [['site/index.html', false], ['site/boring/index.html', true]]) {
+    const dom = new JSDOM(fs.readFileSync(name, 'utf8'));
+    const doc = dom.window.document;
+    assert.equal(!!doc.querySelector('link[rel="preload"][href="/vendor/swiper-bundle.min.js"]'), shelf);
+    assert.equal(!!doc.querySelector('.print-flyover img[fetchpriority="high"]:not([loading])'), shelf);
+    assert.equal(doc.querySelectorAll('.print img[loading="lazy"]').length, shelf ? 5 : 6);
+    dom.window.close();
+  }
+});

@@ -5,9 +5,9 @@ import { lampProjection } from './desk-lamp.js?v=1';
 import { paintScope, followProbe, drawGraticule } from './desk-scope.js?v=2';
 import { airframeGeometry, wingUnderside } from './model-plane.js?v=2';
 import { batchDeskMeshes } from './desk-batch.js?v=2';
-import { decorateRoom, finePosterSheet, posterSheet } from './desk-room.js?v=34';
+import { decorateRoom, finePosterSheet, posterSheet } from './desk-room.js?v=35';
 import { clockHands, setClock } from './shelf-clock.js?v=2';
-import { corkMaterial, curledPrint, scopeScale } from './desk-finishes.js?v=1';
+import { corkMaterial, curledPrint, scopeScale } from './desk-finishes.js?v=2';
 import { batchWallPosters } from './desk-poster-batch.js?v=3';
 import { deskBox } from './desk-box.js?v=2';
 
@@ -442,6 +442,7 @@ export async function furnish(scene, narrow, repaint, software=false, posterMode
   const boardWidth=narrow?1.93:4.02,boardHeight=narrow?1.27:1.10;
   const pinboard=tag(group(world,narrow?.24:.08,.75,-1.58),'pinboard',[0,0,.08],boardWidth,boardHeight);
   box(pinboard,boardWidth,boardHeight,.075,trim,0,0,0,.021);
+  await yieldToBrowser();
   box(pinboard,boardWidth-.095,boardHeight-.095,.030,corkMaterial(),0,0,.038);
   for(const y of [-1,1]){
     box(pinboard,boardWidth-.035,.045,.040,wood,0,y*(boardHeight-.052)/2,.045,.006);

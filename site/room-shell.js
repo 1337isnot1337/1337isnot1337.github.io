@@ -1,9 +1,9 @@
 import * as T from './vendor/three/three.module.min.js';
-import { buildWindowView } from './room-window-view.js?v=9';
+import { buildWindowView } from './room-window-view.js?v=10';
 import { addRug, furnishReadingCorner, furnishSharedStudy } from './room-furnishings.js?v=5';
 
 // The hutch sits against the window wall.
-export function buildRoomShell(world, {smallGraphics,group,box,bead,cylinder,wire,finish,photo,drawn,weave,wood,trim,floorMat,night,tag,detail}) {
+export async function buildRoomShell(world, {yieldToBrowser,smallGraphics,group,box,bead,cylinder,wire,finish,photo,drawn,weave,wood,trim,floorMat,night,tag,detail}) {
   const width=9.55, backZ=-2.68, frontZ=10.65, floor=-3.07, ceiling=6.65;
   const length=frontZ-backZ, middle=(frontZ+backZ)/2;
   const molding=finish(0xd3c5b2,.83);
@@ -213,6 +213,7 @@ export function buildRoomShell(world, {smallGraphics,group,box,bead,cylinder,wir
   const outdoors=group(rear,0,-windowDrop,-.30);
   outdoors.renderOrder=1;
   const {updateSky}=buildWindowView(outdoors,{photo,cylinder,finish,night,smallGraphics});
+  await yieldToBrowser();
   const windowBounds=new T.Box3(
     new T.Vector3(opening.left,opening.bottom,backZ-.16),
     new T.Vector3(opening.right,opening.top,backZ+.16),
@@ -270,6 +271,7 @@ export function buildRoomShell(world, {smallGraphics,group,box,bead,cylinder,wir
   box(entry,5.85,2.12,.112,trim,-4.18,2.18,.055,.029);
   drawn(entry,5.61,1.87,paintValleyCloth,-4.18,2.18,.117,false,180);
 
+  await yieldToBrowser();
   addRug(world,0,floor,-.22,8.24,4.82,[0x61746c,0x4c655c,0xb2aa86],{box,drawn,finish});
   addRug(world,-5.91,floor,6.72,6.33,6.24,[0x916958,0x674d4d,0xc9b18b,0xbb9272],{box,drawn,finish});
   addRug(world,-1.81,floor,8.02,1.50,4.62,[0x647477,0x4e6063,0xb3a892],{box,drawn,finish});
@@ -305,7 +307,10 @@ function paintValleyCloth(c,w,h){
     const level=i*.068,major=i%4===0;
     c.beginPath();
     for(let y=0;y<rows;y++)for(let x=0;x<columns;x++){
-      const heights=corners.map(([ix,iy])=>samples[y+iy][x+ix]);
+      // Only allocate edge intersections for cells the contour crosses.
+      const a=samples[y][x],b=samples[y][x+1],d=samples[y+1][x],e=samples[y+1][x+1];
+      if(level<=Math.min(a,b,d,e)||level>Math.max(a,b,d,e))continue;
+      const heights=[a,b,e,d];
       const cuts=[];
       for(let edge=0;edge<4;edge++){
         const next=(edge+1)%4;
@@ -313,7 +318,6 @@ function paintValleyCloth(c,w,h){
         const t=(level-heights[edge])/(heights[next]-heights[edge]);
         cuts.push(corners[edge].map((offset,axis)=>offset+(corners[next][axis]-offset)*t));
       }
-      if(cuts.length===0)continue;
       if(cuts.length===4 && (heights[0]<level)!==(heights.reduce((a,b)=>a+b)/4<level))cuts.push(cuts.shift());
       for(let j=0;j<cuts.length;j+=2){
         c.moveTo((x+cuts[j][0])*dx,(y+cuts[j][1])*dy);

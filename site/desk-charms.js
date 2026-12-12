@@ -16,6 +16,8 @@
 // (let the pointer find a new group), every(least,most,run) (run after a random pause, again and again,
 // only while someone is looking at a resting desk: the way to start a rare idle event), reduced(), night()
 // (0 day to 1 night), lampOn(), watching().
+import * as T from './desk-detail-tools.js?v=1';
+
 const details=[
   ()=>import('./charm-rattleback.js?v=3'),
   ()=>import('./charm-calendar.js?v=2'),
@@ -27,9 +29,9 @@ const details=[
   ()=>import('./charm-study-rook.js?v=1'),
   ()=>import('./charm-higgs-slide.js?v=2'),
   ()=>import('./charm-pinned-prints.js?v=1'),
-  ()=>import('./charm-sky-pass.js?v=2'),
+  ()=>import('./charm-sky-pass.js?v=3'),
   ()=>import('./charm-drawer-marbles.js?v=1'),
-  ()=>import('./charm-prism.js?v=2'),
+  ()=>import('./charm-prism.js?v=3'),
   ()=>import('./charm-moth.js?v=1'),
   ()=>import('./charm-hutch-dew.js?v=1'),
   ()=>import('./charm-striking-clocks.js?v=1'),
@@ -56,7 +58,7 @@ export function deskCharms(host){
     return any;
   };
   const desk={
-    T:host.T,scene:host.scene,camera:host.camera,stage:host.stage,
+    T,scene:host.scene,camera:host.camera,stage:host.stage,
     get model(){return host.model();},
     redraw(){if(!mounting)host.redraw();},
     shadows(){if(mounting)pendingShadows=true;else host.shadows();},

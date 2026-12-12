@@ -202,28 +202,35 @@ uniform vec3 windowStars[7];\n`+shader.fragmentShader.replace('#include <map_fra
   outdoors.add(vista);
 
   // The nearest trees have real silhouettes and move against the distant valley.
-  const positions=[],colors=[];
+  const layers=smallGraphics?10:15, twigs=smallGraphics?3:5;
+  const trees=[
+    [-4.8,-4.7,4.1,.88],[-3.5,-6.9,3.0,.68],[-6.1,-8.4,4.6,1.12],
+    [4.6,-5.7,3.7,.83],[6.2,-7.8,4.2,1.08],[3.2,-9.6,2.8,.64],
+    [-7.2,-11.7,3.9,1.02],[7.8,-11.2,4.3,1.00],
+  ];
+  const branches=Array.from({length:layers},(_,i)=>i/(layers-1)<.75?7:5);
+  // Each branch has one base triangle and two per side of every twig, plus two tips per tree.
+  const triangles=trees.length*(2+(1+4*twigs)*branches.reduce((a,b)=>a+b));
+  const positions=new Float32Array(9*triangles),colors=new Float32Array(9*triangles);
+  let at=0;
   const shade=new T.Color(), deep=new T.Color(0x27483d), light=new T.Color(0x90914b);
   let seed=19027;
   const random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/2**32);
   const bark=finish(0x574934,.94);
   function triangle(a,b,c,brightness) {
-    positions.push(...a,...b,...c);
+    positions.set(a,at);positions.set(b,at+3);positions.set(c,at+6);
     shade.copy(deep).lerp(light,brightness);
-    for(const factor of [.70,.91,1.16])colors.push(shade.r*factor,shade.g*factor,shade.b*factor);
+    for(const factor of [.70,.91,1.16]){
+      colors[at++]=shade.r*factor;colors[at++]=shade.g*factor;colors[at++]=shade.b*factor;
+    }
   }
 
-  const layers=smallGraphics?10:15, twigs=smallGraphics?3:5;
-  for(const [x,z,height,width] of [
-    [-4.8,-4.7,4.1,.88],[-3.5,-6.9,3.0,.68],[-6.1,-8.4,4.6,1.12],
-    [4.6,-5.7,3.7,.83],[6.2,-7.8,4.2,1.08],[3.2,-9.6,2.8,.64],
-    [-7.2,-11.7,3.9,1.02],[7.8,-11.2,4.3,1.00],
-  ]){
+  for(const [x,z,height,width] of trees){
     cylinder(outdoors,.019,.083,height,bark,x,height*.5,z,9).castShadow=false;
     for(let layer=0;layer<layers;layer++){
       const age=layer/(layers-1), radius=width*(1-age*.94);
       const y=height*(.25+age*.73);
-      const count=age<.75?7:5;
+      const count=branches[layer];
       for(let branch=0;branch<count;branch++){
         const angle=(branch/count+layer*.231+random()*.09)*2*Math.PI;
         const dx=Math.cos(angle),dz=Math.sin(angle);
@@ -249,8 +256,8 @@ uniform vec3 windowStars[7];\n`+shader.fragmentShader.replace('#include <map_fra
     triangle([x,height*.94,z-width*.16],[x,height*.94,z+width*.16],[x,height*1.015,z],.44);
   }
   const needles=new T.BufferGeometry();
-  needles.setAttribute('position',new T.Float32BufferAttribute(positions,3));
-  needles.setAttribute('color',new T.Float32BufferAttribute(colors,3));
+  needles.setAttribute('position',new T.BufferAttribute(positions,3));
+  needles.setAttribute('color',new T.BufferAttribute(colors,3));
   needles.computeVertexNormals();
   const conifers=new T.Mesh(needles,new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:.93}));
   outdoors.add(conifers);

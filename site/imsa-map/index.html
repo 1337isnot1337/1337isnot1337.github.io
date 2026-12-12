@@ -108,8 +108,11 @@
     <script type="module">
       const header = document.querySelector("header");
       try {
-        const { default: init } = await import("./schedule.js");
-        await init({ module_or_path: new URL("./schedule_bg.wasm?v=d159c6081798", import.meta.url) });
+        const [{ default: init }, binary] = await Promise.all([
+          import("./schedule.js"),
+          fetch(new URL("./schedule_bg.wasm?v=d159c6081798", import.meta.url)),
+        ]);
+        await init({ module_or_path: binary });
         requestAnimationFrame(() => {
           document.body.prepend(header);
           const params = new URLSearchParams(location.search);

@@ -1,6 +1,6 @@
 import * as T from './vendor/three/three.module.min.js';
-import { furnish } from './desk-model.js?v=63';
-import { claimDeskStage, compactDesk, deskPixelRatio, driverIdle, pixelGridQuery, restingWork } from './desk-stage.js?v=2';
+import { furnish } from './desk-model.js?v=64';
+import { claimDeskStage, compactDesk, deskPixelRatio, driverIdle, pixelGridQuery, restingWork } from './desk-stage.js?v=3';
 import { deskOrigin } from './desk-surfaces.js?v=2';
 import { posterPickLayer } from './desk-poster-batch.js?v=3';
 import { inspectDeskObjects } from './desk-inspect.js?v=24';
@@ -72,10 +72,11 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
   let motionScale=1;
   function setResolution(moving=movingPixels){
     movingPixels=moving;
-    const view={width:viewWidth,height:viewHeight,software,performanceMode,coarsePointer,grid:pixelGrid.matches,canvasGrid};
-    const ratio=deskPixelRatio(view);
-    if(engine.getPixelRatio()!==ratio)engine.setPixelRatio(ratio);
-    motionScale=moving?Math.min(1,deskPixelRatio({...view,moving,scale:sampling.scale})/ratio):1;
+    if(!viewWidth)return;
+    const grid=pixelGrid.matches;
+    const ratio=desk.frame(viewWidth,viewHeight,grid);
+    motionScale=moving?Math.min(1,deskPixelRatio({width:viewWidth,height:viewHeight,software,performanceMode,
+      coarsePointer,grid,canvasGrid,moving,scale:sampling.scale})/ratio):1;
   }
   const fullFrame=new T.Vector2(),copies=new Map();
   let enlarger=null;
@@ -162,9 +163,9 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
     if(charms){charms.wake();return;}
     if(charmsAsked)return;
     charmsAsked=true;
-    import('./desk-charms.js?v=3').then(module=>{
+    import('./desk-charms.js?v=4').then(module=>{
       charms=module.deskCharms({
-        T,scene,camera,stage,redraw,
+        scene,camera,stage,redraw,
         model:()=>model,
         shadows(){engine.shadowMap.needsUpdate=true;},
         touchable(group){group.traverse(mesh=>{if(mesh.isMesh)extraMeshes.push(mesh);});},
@@ -179,7 +180,7 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
         swingPrint:(id,kick)=>life.swingPrint(id,kick),
         slipPrint:()=>life.slipPrint(),
         brushVine:(name,dx,dy=0)=>{if(life.brushVine(name,dx,dy))redraw();},
-        setPosters:mode=>{if(posterMode===mode||!model)return;posterMode=mode;const frivolous=mode==='frivolous';posterSwitch.setAttribute('aria-pressed',String(frivolous));model.showPosters(mode);model.posterCap.position.y=frivolous?.034:.053;targetStyles.clear();boundsDirty=true;redraw();},
+        setPosters:mode=>{if(posterMode===mode||!model)return;posterMode=mode;const frivolous=mode==='frivolous';posterSwitch.setAttribute('aria-pressed',String(frivolous));model.showPosters(mode);model.posterCap.position.y=frivolous?.034:.053;targetStyles.clear();boundsVersion++;redraw();},
       });
       wakeCharms();
     },()=>{});
@@ -235,7 +236,7 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
         const id=owner.userData.pick;
         if(!hitGroups.has(id))hitGroups.set(id,{meshes:[],box:new T.Box3()});
         hitGroups.get(id).meshes.push(node);
-        boundsDirty=true;
+        boundsVersion++;
       }
     }
     if(addedProps.some(([,item])=>viewFrustum.intersectsBox(item.bounds)))redraw();
@@ -266,12 +267,17 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
     const held=inspector.lighting();
     // A program depends on the material, on morphing, on the lights and on where its picture goes.
     const area=new T.Vector4(),restored=new T.Vector4();
+    // Both passes over the softened room share programs. Queue a material once,
+    // giving the part already in view the first turn.
+    const backdrop=new Set();
     function compile(meshes,lights,target=null){
-      const done=new Set();
-      return meshes.map(mesh=>()=>{
+      const done=target?backdrop:new Set();
+      return meshes.filter(mesh=>{
         const kind=mesh.material.id+'/'+Boolean(mesh.geometry.morphAttributes.position);
         if(done.has(kind))return false;
         done.add(kind);
+        return true;
+      }).map(mesh=>()=>{
         const known=engine.info.programs.length;
         if(!target)engine.compile(mesh,camera,lights);
         else{
@@ -434,7 +440,7 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
     needsLayout=false;
     if(w===viewWidth && h===viewHeight)return true;
     viewWidth=w;viewHeight=h;targetStyles.clear();
-    setResolution();engine.setSize(w,h,false);camera.aspect=w/h;
+    setResolution();camera.aspect=w/h;
     camera.fov=narrow?Math.min(73,Math.max(49,2*Math.atan(.355/camera.aspect)*180/Math.PI)):
       Math.max(43,2*Math.atan(Math.tan(T.MathUtils.degToRad(21.5))*1.60/camera.aspect)*180/Math.PI);
     camera.updateProjectionMatrix();return true;
@@ -806,7 +812,7 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
     }
     if(!stage.classList.contains('is-rendered') || prevDrawer!==drawerAmount || prevFile!==fileAngle || prevBook!==bookAngle || model!==boundedModel || events.active || events.settled || detailMoved || previewMoved){
       detailMoved=false;
-      boundsDirty=true;
+      boundsVersion++;
       boundedModel=model;
     }
     if(!stage.classList.contains('is-rendered')){
@@ -835,15 +841,7 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
   document.addEventListener('desk-return-target',event=>{
     if(document.documentElement.dataset.view==='desk')faceObject(event.detail);
   });
-  let detailMoved=false,boundsDirty=true;
-  function refreshBounds(){
-    if(!boundsDirty)return;
-    for(const group of hitGroups.values()){
-      group.box.makeEmpty();
-      for(const mesh of group.meshes)group.box.union(bounds.copy(mesh.geometry.boundingBox).applyMatrix4(mesh.matrixWorld));
-    }
-    boundsDirty=false;
-  }
+  let detailMoved=false,boundsVersion=0;
   const extraMeshes=[];
   const shown=mesh=>{for(let n=mesh;n;n=n.parent)if(!n.visible)return false;return true;};
   const candidates=[],hits=[];
@@ -891,13 +889,19 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
       }
     },
     pick(x,y) {
-      refreshBounds();
       mouse.set(x*2-1,1-y*2);
       ray.setFromCamera(mouse,camera);
       candidates.length=0;hits.length=0;lastPart='';lastPick='';
-      for(const [id,{meshes,box}] of hitGroups){
-        if(links.get(id).hidden || !ray.ray.intersectsBox(box))continue;
-        for(const mesh of meshes)if(shown(mesh))candidates.push(mesh);
+      for(const [id,group] of hitGroups){
+        if(links.get(id).hidden)continue;
+        // A hidden wall can wait until it comes into view, even if a prop is moving.
+        if(group.version!==boundsVersion){
+          group.box.makeEmpty();
+          for(const mesh of group.meshes)group.box.union(bounds.copy(mesh.geometry.boundingBox).applyMatrix4(mesh.matrixWorld));
+          group.version=boundsVersion;
+        }
+        if(!ray.ray.intersectsBox(group.box))continue;
+        for(const mesh of group.meshes)if(shown(mesh))candidates.push(mesh);
       }
       for(const mesh of extraMeshes)if(shown(mesh))candidates.push(mesh);
       const [first]=ray.intersectObjects(candidates,false,hits);
@@ -1052,7 +1056,7 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
     model.showPosters(posterMode);
     model.posterCap.position.y=frivolous?.034:.053;
     targetStyles.clear();
-    boundsDirty=true;
+    boundsVersion++;
     redraw();
     if(wantFineTextures())later?.add(()=>{upgradeFineTextures([model.finePoster(posterMode)]);return false;});
   });
