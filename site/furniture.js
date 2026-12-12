@@ -62,9 +62,14 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
       sampling.pause();
       if(movingPixels){
         if(!software && !performanceMode){setResolution(false);return;}
-        const remaining=140-(time-lastMovement);
+        // A full software frame can keep the next flick waiting for several
+        // hundred milliseconds. Sharpen a slow turn in two stages instead.
+        const remaining=(software?620:140)-(time-lastMovement);
         if(remaining<=0)setResolution(false);
-        else if(!settleTimer)settleTimer=setTimeout(()=>{settleTimer=0;redraw();},Math.ceil(remaining));
+        else if(!settleTimer){
+          if(software && sampling.scale<.78)setResolution(true,.78);
+          settleTimer=setTimeout(()=>{settleTimer=0;redraw();},Math.ceil(remaining));
+        }
       }
       return;
     }
@@ -75,13 +80,13 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
   // buffer, and stall a frame, whenever motion starts, adapts or settles. So the canvas keeps
   // its resting size; a moving frame is drawn into its corner and enlarged pixel for pixel.
   let motionScale=1,drawGrid=false;
-  function setResolution(moving=movingPixels){
+  function setResolution(moving=movingPixels,scale=sampling.scale){
     movingPixels=moving;
     if(!viewWidth)return;
     const grid=pixelGrid.matches;
     const ratio=desk.frame(viewWidth,viewHeight,grid);
     motionScale=moving?Math.min(1,deskPixelRatio({width:viewWidth,height:viewHeight,software,performanceMode,
-      coarsePointer,grid,canvasGrid,moving,scale:sampling.scale})/ratio):1;
+      coarsePointer,grid,canvasGrid,moving,scale})/ratio):1;
     // Reproduce the screen's two-pixel SVG tile in the moving picture.
     // This saves the browser several full-size composites on every turn.
     const inline=moving && grid && !canvasGrid && !software && !performanceMode;
