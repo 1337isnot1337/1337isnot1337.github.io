@@ -14,7 +14,7 @@ function resize(source, originalWidth, widths, folder = '') {
 }
 
 for (const file of fs.globSync('prints/*.webp', { cwd: assets })) {
-  resize(path.join(assets, file), 840, [280, 448, 560], 'shelf');
+  resize(path.join(assets, file), 840, [280, 320, 448, 504, 560, 736, 800], 'shelf');
 }
 resize(path.join(assets, 'studio/reefscape.webp'), 1440, [448, 560, 672, 768, 960, 1152]);
 resize(path.join(assets, 'studio/night-mail.webp'), 1200, [432, 720, 936]);

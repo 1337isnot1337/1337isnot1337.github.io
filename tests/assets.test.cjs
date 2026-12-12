@@ -114,7 +114,7 @@ test('responsive prints, notebook photo and postcard declare their actual sizes 
       const candidates = image.srcset.split(',').map(candidate => candidate.trim().split(' '));
       assert.equal(candidates.at(-1)[0], image.src);
       const widths = image.src.endsWith('/reefscape.webp') ? [288, 448, 560, 672, 768, 960, 1152, 1440]
-        : image.src.endsWith('/night-mail.webp') ? [432, 720, 936, 1200] : [280, 420, 448, 560, 640, 840];
+        : image.src.endsWith('/night-mail.webp') ? [432, 720, 936, 1200] : [280, 320, 420, 448, 504, 560, 640, 736, 800, 840];
       assert.deepEqual(candidates.map(([, width]) => width), widths.map(width => width + 'w'));
       for (const [file, size] of candidates) {
         const data = fs.readFileSync(path.join('site', file));
