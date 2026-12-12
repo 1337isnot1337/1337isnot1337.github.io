@@ -1387,6 +1387,18 @@ export async function furnish(scene, narrow, repaint, software=false, posterMode
     }
     return solidVariants.get(key);
   }
+  // A sphere around an entire wall often reaches into the camera or shadow
+  // view. Group its dense solids by location so Three can skip distant parts.
+  // Keep joints, glass and the desk itself in their original batches.
+  function batchKey(parent,mat,m){
+    const cast=m.castShadow&&!software;
+    const key=parent.id+'/'+mat.id+'/'+cast;
+    if(!staticRoots.has(parent))return key;
+    const e=m.matrixWorld.elements;
+    if(software)return key+'/'+Math.floor(e[12]/3)+'/'+Math.floor(e[14]/3);
+    if(parent===world || !cast || !mat.userData.deskFinish)return key;
+    return key+'/'+Math.floor(e[12]/4)+'/'+Math.floor(e[13]/4)+'/'+Math.floor(e[14]/4);
+  }
   room.traverse(m=>{
     if(!m.isMesh||m.morphTargetInfluences)return;
     let parent=m.parent;while(!rigid.has(parent))parent=parent.parent;
@@ -1402,8 +1414,7 @@ export async function furnish(scene, narrow, repaint, software=false, posterMode
       if(m.material.map.minFilter===T.LinearMipmapLinearFilter)m.material.map.minFilter=T.LinearMipmapNearestFilter;
     }
     const mat=batchMaterial(m.material);
-    const cell=software && staticRoots.has(parent) ? '/'+Math.floor(m.matrixWorld.elements[12]/3)+'/'+Math.floor(m.matrixWorld.elements[14]/3) : '';
-    const key=parent.id+'/'+mat.id+'/'+(m.castShadow&&!software)+cell;
+    const key=batchKey(parent,mat,m);
     if(!batches.has(key))batches.set(key,{parent,mat,cast:m.castShadow,meshes:[]});
     batches.get(key).meshes.push(m);source.add(m.geometry);
   });
@@ -1489,7 +1500,7 @@ export async function furnish(scene, narrow, repaint, software=false, posterMode
       if(!m.isMesh||m.morphTargetInfluences)return;
       let parent=m.parent;while(!rigid.has(parent))parent=parent.parent;
       const mat=batchMaterial(m.material);
-      const key=parent.id+'/'+mat.id+'/'+(m.castShadow&&!software);
+      const key=batchKey(parent,mat,m);
       if(!wallBatches.has(key))wallBatches.set(key,{parent,mat,cast:m.castShadow,meshes:[]});
       wallBatches.get(key).meshes.push(m);wallSource.add(m.geometry);
     });
