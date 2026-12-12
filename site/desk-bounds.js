@@ -23,7 +23,15 @@ export function roomVisibility(roots){
   const batches=[],hidden=[],box=new T.Box3();
   function boundBatch(mesh){
     boundRigid(mesh.geometry);
-    if(roots.has(mesh.parent) && mesh.geometry.boundingSphere.radius>=.65)batches.push(mesh);
+    const radius=mesh.geometry.boundingSphere.radius,material=mesh.material;
+    const fixed=roots.has(mesh.parent);
+    const {book,pick}=mesh.parent.userData;
+    // Let foreground objects write depth before shading the broad walls and desktop.
+    // Keep books in the same pass as their shelves and table where the edges touch.
+    const background=(fixed && radius>=3) || book || pick==='reading-book';
+    if(background && material.isMeshStandardMaterial && !material.transparent && material.depthWrite && !mesh.renderOrder)
+      mesh.renderOrder=1;
+    if(fixed && radius>=.65)batches.push(mesh);
   }
   function renderVisible(view,shadows,draw){
     const shadowPass=shadows.enabled && shadows.needsUpdate;

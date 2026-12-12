@@ -30,16 +30,23 @@ test('wide wall batches leave the view without losing shadows or changing pickin
   const { boundBatch, renderVisible } = roomVisibility(new Set([wall]));
   const camera = new T.OrthographicCamera(-1,1,1,-1,.1,10);
   const view = new T.Frustum().setFromProjectionMatrix(camera.projectionMatrix);
-  function panel(parent,x) {
-    const mesh = new T.Mesh(new T.BoxGeometry(.1,8,.1));
+  function panel(parent,x,material=new T.MeshStandardMaterial()) {
+    const mesh = new T.Mesh(new T.BoxGeometry(.1,8,.1),material);
     mesh.position.set(x,0,-1);
     parent.add(mesh);
     parent.updateMatrixWorld();
     boundBatch(mesh);
     return mesh;
   }
-  const shelf = panel(wall,3), picture = panel(wall,0), hidden = panel(wall,3);
+  const shelf = panel(wall,3), hidden = panel(wall,3);
+  const picture = panel(wall,0,new T.MeshStandardMaterial({transparent:true}));
   const handle = panel(joint,3);
+  const book = new T.Group();
+  book.userData.book = {};
+  assert.equal(panel(book,0).renderOrder,shelf.renderOrder, 'books keep their order at the edge of a shelf');
+  assert.ok(shelf.renderOrder>handle.renderOrder, 'the foreground can block expensive wall fragments');
+  assert.equal(picture.renderOrder,0, 'the renderer still sorts translucent surfaces by depth');
+  assert.equal(panel(wall,0,new T.MeshLambertMaterial()).renderOrder,0, 'keep the software depth order');
   hidden.visible = false;
   shelf.castShadow = true;
   assert.ok(view.intersectsObject(shelf), 'the broad sphere still touches the camera');

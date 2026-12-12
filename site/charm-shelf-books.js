@@ -480,9 +480,8 @@ export default function shelfBooks(desk) {
     },
     drag(part, dx) {
       const hit = findPart(part);
-      if (!hit) return false;
+      if (!hit || desk.reduced()) return false;
       const { row, index } = hit;
-      if (desk.reduced()) return true;
       // Dragging right on the left bay increases lean (side=-1 -> -side=+1).
       nudgeBook(row, index, -row.side * dx * 28);
       desk.redraw();

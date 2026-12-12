@@ -1,8 +1,8 @@
 import * as T from './vendor/three/three.module.min.js';
-import { furnish } from './desk-model.js?v=83';
+import { furnish } from './desk-model.js?v=84';
 import { claimDeskStage, compactDesk, deskPixelRatio, driverIdle, pixelGridQuery, restingWork, seatAtDesk, setDeskLens } from './desk-stage.js?v=14';
 import { deskOrigin } from './desk-surfaces.js?v=8';
-import { includeBounds } from './desk-bounds.js?v=2';
+import { includeBounds } from './desk-bounds.js?v=3';
 import { posterPickLayer } from './desk-poster-batch.js?v=4';
 import { inspectDeskObjects, inspectionMeshes } from './desk-inspect.js?v=25';
 
@@ -239,7 +239,7 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
     if(charms){charms.wake();return;}
     if(charmsAsked)return;
     charmsAsked=true;
-    import('./desk-charms.js?v=11').then(module=>{
+    import('./desk-charms.js?v=12').then(module=>{
       charms=module.deskCharms({
         scene,camera,stage,redraw,
         afterTurn:later.afterTurn,
@@ -727,15 +727,15 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
     const turn=new T.Group();
     room.world.traverseVisible(node=>{
       if(!node.isMesh || !camera.layers.test(node.layers))return;
-      const kind=surfaceKind(node);
-      if(materials.has(kind))return;
       // The replacement can open at any angle. Only cull the initial view.
-      // A narrow view can miss both curtains. Retain their morph program
-      // when releasing the samples and prepare their first software draw.
+      // The curtain panels share a shader but each uploads its own fold
+      // positions on first draw. Sample both before grouping by material.
       if(room===model && node.frustumCulled && !viewFrustum.intersectsObject(node)){
         if(!node.morphTargetInfluences)return;
         if(software)turn.add(sampleSurface(node));
       }
+      const kind=surfaceKind(node);
+      if(materials.has(kind))return;
       materials.add(kind);
       opening.add(new T.Mesh(node.geometry,node.material));
       textures.add(node.material.map);textures.add(node.material.bumpMap);textures.add(node.material.roughnessMap);

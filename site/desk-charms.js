@@ -24,7 +24,7 @@ const details=[
   ()=>(new Date().getMonth()+1)%12<3?import('./charm-winter-window.js?v=5'):{default(){}},
   ()=>import('./charm-words.js?v=3'),
   ()=>import('./charm-war-cards.js?v=2'),
-  ()=>import('./charm-shelf-books.js?v=2'),
+  ()=>import('./charm-shelf-books.js?v=3'),
   ()=>import('./charm-erdos-coins.js?v=2'),
   ()=>import('./charm-study-rook.js?v=1'),
   ()=>import('./charm-higgs-slide.js?v=2'),
