@@ -1,7 +1,7 @@
 import * as T from './vendor/three/three.module.min.js';
-import { furnish } from './desk-model.js?v=79';
-import { claimDeskStage, compactDesk, deskPixelRatio, driverIdle, pixelGridQuery, restingWork, seatAtDesk, setDeskLens } from './desk-stage.js?v=8';
-import { deskOrigin } from './desk-surfaces.js?v=5';
+import { furnish } from './desk-model.js?v=80';
+import { claimDeskStage, compactDesk, deskPixelRatio, driverIdle, pixelGridQuery, restingWork, seatAtDesk, setDeskLens } from './desk-stage.js?v=9';
+import { deskOrigin } from './desk-surfaces.js?v=6';
 import { includeBounds } from './desk-bounds.js?v=2';
 import { posterPickLayer } from './desk-poster-batch.js?v=4';
 import { inspectDeskObjects, inspectionMeshes } from './desk-inspect.js?v=25';

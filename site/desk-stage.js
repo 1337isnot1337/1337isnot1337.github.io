@@ -3,7 +3,7 @@
 import * as T from './vendor/three/three.module.min.js';
 import { makeDeskShadow } from './desk-lighting.js?v=2';
 import { windowBounds } from './room-window-view.js?v=11';
-import { deskOrigin, deskScale, warmDeskSurfaces } from './desk-surfaces.js?v=5';
+import { deskOrigin, deskScale, warmDeskSurfaces } from './desk-surfaces.js?v=6';
 
 // The same breakpoints choose the narrow desk and the programs compiled for it.
 export function compactDesk(width,height,coarsePointer){

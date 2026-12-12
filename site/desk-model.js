@@ -12,7 +12,7 @@ import { corkMaterial, curledPrint, scopeScale } from './desk-finishes.js?v=2';
 import { batchWallPosters } from './desk-poster-batch.js?v=4';
 import { deskBox, deskCylinder } from './desk-box.js?v=4';
 
-import { deskScale, deskOrigin, deskWidth, lightRoomSurface, shadeLambert, shareDeskSurfacePrograms } from './desk-surfaces.js?v=5';
+import { deskScale, deskOrigin, deskWidth, lightRoomSurface, shadeLambert, shareDeskSurfacePrograms } from './desk-surfaces.js?v=6';
 
 let weaveSource;
 const nextSeed=seed=>(Math.imul(seed,1664525)+1013904223)>>>0;

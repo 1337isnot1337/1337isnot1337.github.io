@@ -123,6 +123,30 @@ test('software shading shares a program without tinting labels or changing the t
   assert.equal(front.clone().vertexColors, false);
 });
 
+test('the reading shade shares the two-sided program while keeping its glow textured', async () => {
+  const T = await import('../site/vendor/three/three.module.min.js');
+  const { shadeLambert, shareDeskSurfacePrograms } = await import('../site/desk-surfaces.js');
+  const weave = new T.Texture(), light = new T.Texture();
+  for (const software of [false, true]) {
+    const Material = software ? T.MeshLambertMaterial : T.MeshStandardMaterial;
+    const make = emissiveMap => {
+      const mat = new Material({ side: T.DoubleSide, map: weave, emissiveMap });
+      if (software) shadeLambert(mat);
+      else shareDeskSurfacePrograms(new T.Mesh(undefined, mat), new Map());
+      const shader = { ...T.ShaderLib[software ? 'lambert' : 'standard'], uniforms: {} };
+      mat.onBeforeCompile(shader);
+      return { mat, shader };
+    };
+    const plain = make(null), shade = make(weave), separate = make(light);
+    assert.equal(shade.mat.map, weave);
+    assert.equal(shade.mat.emissiveMap, null);
+    assert.equal(shade.shader.fragmentShader, plain.shader.fragmentShader);
+    assert.equal(shade.shader.uniforms.deskEmissiveWeave.value, true);
+    assert.equal(plain.shader.uniforms.deskEmissiveWeave.value, false);
+    assert.equal(separate.mat.emissiveMap, light);
+  }
+});
+
 test('inspection prepares the lifted parts, including unmerged shelf copies, without the furniture behind them', async () => {
   const T = await import('../site/vendor/three/three.module.min.js');
   const { inspectionMeshes } = await import('../site/desk-inspect.js');

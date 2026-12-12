@@ -89,6 +89,11 @@ function shareDeskSurface(mat){
     mat.emissiveMap??=neutral();
     if(!mat.alphaTest && !mat.depthWrite && mat.blending===T.NormalBlending)mat.alphaTest=unseen;
   }
+  // The reading lamp glows through the same weave that colors its shade.
+  // Reuse that sample so turning toward it needs no separate program.
+  const twoSided=mat.side===T.DoubleSide && !mat.bumpMap && !mat.transparent;
+  const woven=twoSided && mat.emissiveMap===mat.map;
+  if(woven)mat.emissiveMap=null;
   const original=mat.onBeforeCompile;
   const key=mat.customProgramCacheKey()+'/desk-surface';
   mat.customProgramCacheKey=()=>key;
@@ -98,6 +103,11 @@ function shareDeskSurface(mat){
     original.call(this,shader,renderer);
     shader.uniforms.deskVertexColors={value:colors};
     shader.vertexShader='uniform bool deskVertexColors;\n'+shader.vertexShader.replace('#include <color_vertex>',colorVertex);
+    if(twoSided && !mat.emissiveMap){
+      shader.uniforms.deskEmissiveWeave={value:woven};
+      shader.fragmentShader='uniform bool deskEmissiveWeave;\n'+shader.fragmentShader.replace('#include <emissivemap_fragment>',
+        'if(deskEmissiveWeave)totalEmissiveRadiance*=sampledDiffuseColor.rgb;');
+    }
     if(!plain)return;
     shader.uniforms.deskFinished={value:finished};
     shader.vertexShader='attribute vec2 deskFinish;\nvarying vec2 vDeskFinish;\n'+shader.vertexShader
