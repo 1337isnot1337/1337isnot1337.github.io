@@ -21,7 +21,7 @@ import * as T from './desk-detail-tools.js?v=1';
 const details=[
   ()=>import('./charm-rattleback.js?v=3'),
   ()=>import('./charm-calendar.js?v=2'),
-  ()=>(new Date().getMonth()+1)%12<3?import('./charm-winter-window.js?v=4'):{default(){}},
+  ()=>(new Date().getMonth()+1)%12<3?import('./charm-winter-window.js?v=5'):{default(){}},
   ()=>import('./charm-words.js?v=3'),
   ()=>import('./charm-war-cards.js?v=2'),
   ()=>import('./charm-shelf-books.js?v=2'),
@@ -87,14 +87,22 @@ export function deskCharms(host){
       const mine=++generation;
       const loaded=await Promise.allSettled(details.map(load=>load()));
       if(mine!==generation)return;
-      mounting=true;pendingShadows=false;
-      try{
-        for(const result of loaded){
-          if(result.status==='rejected'){console.error('A desk detail did not arrive',result.reason);continue;}
-          try{live.push(result.value.default(desk)||{});}
-          catch(error){console.error('A desk detail did not arrive',error);}
+      pendingShadows=false;
+      let start=performance.now();
+      for(const result of loaded){
+        // The modules arrive together. Give a drag a chance to run between
+        // details, and stop if the layout changed while we were waiting.
+        if(performance.now()-start>=4){
+          await (globalThis.scheduler?.yield?.() ?? new Promise(done=>setTimeout(done,0)));
+          if(mine!==generation)return;
+          start=performance.now();
         }
-      }finally{mounting=false;}
+        if(result.status==='rejected'){console.error('A desk detail did not arrive',result.reason);continue;}
+        mounting=true;
+        try{live.push(result.value.default(desk)||{});}
+        catch(error){console.error('A desk detail did not arrive',error);}
+        finally{mounting=false;}
+      }
       if(pendingShadows){pendingShadows=false;host.shadows();}
       host.redraw();
     },

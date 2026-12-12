@@ -73,20 +73,22 @@ export function driverIdle(gl){
 
 // Work for views not yet seen: the far walls, an object in the hand. Each step is a function
 // that returns true when it gave the driver a program to link or a first draw to finish.
-// Steps run only while the desk rests, with a pause between driver jobs.
-export function restingWork(gl,resting){
+// Check each step before running it, with a pause between driver jobs.
+export function restingWork(gl,canRun){
   let steps=[],running=false,visible=true;
   const pause=time=>new Promise(resolve=>setTimeout(resolve,time));
   async function run(){
     if(running || !visible || !steps.length)return;
     running=true;
     while(visible && steps.length && !gl.isContextLost()){
-      if(!resting()){await pause(150);continue;}
       const started=performance.now();
-      let linking=false;
-      while(steps.length && !linking && performance.now()-started<4)linking=steps.pop()();
+      let linking=false,blocked=false;
+      while(steps.length && !linking && performance.now()-started<4){
+        if(!canRun(steps.at(-1))){blocked=true;break;}
+        linking=steps.pop()();
+      }
       if(linking)await driverIdle(gl);
-      await pause(linking?30:0);
+      await pause(blocked?150:linking?30:0);
     }
     if(gl.isContextLost())steps=[];
     running=false;

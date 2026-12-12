@@ -252,7 +252,9 @@ function applyConiferSnow(T,outdoors){
 const baseCanvas=typeof document==='undefined'?null:document.createElement('canvas');
 if(baseCanvas){
   baseCanvas.width=W;baseCanvas.height=H;
-  const ctx=baseCanvas.getContext('2d');
+  // Ask for CPU canvases at both ends of this copy so reading the wipe
+  // mask can finish while the graphics driver draws the room.
+  const ctx=baseCanvas.getContext('2d',{willReadFrequently:true});
   ctx.scale(W/PW,H/PH);
   const pw=PW/2,ph=PH/2;
   for(const [x,y,seed] of [[0,0,12071],[pw,0,12073],[0,ph,12079],[pw,ph,12083]]){
@@ -280,7 +282,7 @@ export default function(desk){
 
   const maskCanvas=document.createElement('canvas');
   maskCanvas.width=MW;maskCanvas.height=MH;
-  const maskCtx=maskCanvas.getContext('2d');
+  const maskCtx=maskCanvas.getContext('2d',{willReadFrequently:true});
   maskCtx.drawImage(baseCanvas,0,0,MW,MH);
   const baseSample=maskCtx.getImageData(0,0,MW,MH).data;
   const baseAlpha=new Uint8Array(MW*MH);

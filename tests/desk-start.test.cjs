@@ -100,6 +100,22 @@ test('a hidden desk keeps work for only its latest layout and resumes it in orde
   assert.deepEqual(visited, ['new texture', 'repaint', 'room', 'objects']);
 });
 
+test('the desk can build a shelf during startup without sending the next job to a busy driver', async t => {
+  const { restingWork } = await import('../site/desk-stage.js');
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const visited = [];
+  const shelf = () => { visited.push('shelf'); return false; };
+  let ready = false;
+  const work = restingWork({ isContextLost: () => false }, next => ready || next === shelf);
+  work.replace([shelf, () => { visited.push('texture'); return false; }]);
+  assert.deepEqual(visited, ['shelf']);
+  ready = true;
+  t.mock.timers.runAll();
+  await new Promise(setImmediate);
+  assert.deepEqual(visited, ['shelf', 'texture']);
+  t.mock.timers.runAll();
+});
+
 test('software shading shares a program without tinting labels or changing the two faces of a poster', async () => {
   const T = await import('../site/vendor/three/three.module.min.js');
   const { shadeLambert } = await import('../site/desk-surfaces.js');

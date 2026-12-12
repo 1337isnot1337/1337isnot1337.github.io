@@ -1,6 +1,6 @@
 import * as T from './vendor/three/three.module.min.js';
 import { furnish } from './desk-model.js?v=80';
-import { claimDeskStage, compactDesk, deskPixelRatio, driverIdle, pixelGridQuery, restingWork, seatAtDesk, setDeskLens } from './desk-stage.js?v=9';
+import { claimDeskStage, compactDesk, deskPixelRatio, driverIdle, pixelGridQuery, restingWork, seatAtDesk, setDeskLens } from './desk-stage.js?v=10';
 import { deskOrigin } from './desk-surfaces.js?v=6';
 import { includeBounds } from './desk-bounds.js?v=2';
 import { posterPickLayer } from './desk-poster-batch.js?v=4';
@@ -188,7 +188,7 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
     if(charms){charms.wake();return;}
     if(charmsAsked)return;
     charmsAsked=true;
-    import('./desk-charms.js?v=8').then(module=>{
+    import('./desk-charms.js?v=9').then(module=>{
       charms=module.deskCharms({
         scene,camera,stage,redraw,
         model:()=>model,
@@ -235,7 +235,10 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
   }
   // Looking around the room or lifting an object for the first time needs programs and
   // textures the opening view did not. Prepare them between gestures instead of during one.
-  const later=restingWork(engine.getContext(),()=>!frame && !shaderJob && stage.classList.contains('is-rendered') && performance.now()-stirred>300);
+  // Wall assembly only builds geometry. Let it use the time spent waiting
+  // for the driver and photos, without making the opening wait for a wall.
+  const later=restingWork(engine.getContext(),next=>shaderJob ? next===buildNextWall :
+    !frame && stage.classList.contains('is-rendered') && performance.now()-stirred>300);
   for(const type of ['pointermove','pointerdown','keydown','wheel','scroll','touchmove'])
     addEventListener(type,()=>{stirred=performance.now();},{capture:true,passive:true});
   // An object in hand is shown against a softened picture of the room, drawn off screen.
@@ -270,40 +273,44 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
   function surfaceKind(mesh){
     return mesh.material.id+'/'+Boolean(mesh.geometry.morphAttributes.position);
   }
+  function sampleSurface(mesh){
+    const surface=new T.Mesh(mesh.geometry,mesh.material);
+    surface.frustumCulled=false;
+    return surface;
+  }
+  // Linking alone leaves shader checks and the driver's first draw on the
+  // first turn. Use the canvas settings on a one-pixel target.
+  function preview(surface){
+    const world=model.world,visible=world.visible,shadow=engine.shadowMap.needsUpdate;
+    scene.add(surface);
+    world.visible=false;engine.shadowMap.needsUpdate=false;
+    try{offscreen(desk.sample,()=>engine.render(scene,camera));}
+    finally{
+      scene.remove(surface);
+      world.visible=visible;engine.shadowMap.needsUpdate=shadow;
+    }
+    return true;
+  }
+  function buildNextWall(){
+    const finished=model.stepPendingWall();
+    if(finished)mountDeferredWall(finished);
+    return false;
+  }
   function prepareLater(opening=new Set()){
     if(model.pendingWallCount()){
       const current=model;
-      const steps=Array.from({length:current.pendingWallCount()},()=>()=>{
-        if(model!==current)return false;
-        const finished=current.stepPendingWall();
-        if(finished)mountDeferredWall(finished);
-        return false;
-      });
+      const steps=Array(current.pendingWallCount()).fill(buildNextWall);
       steps.push(()=>{if(model===current)prepareLater(opening);return false;});
       later.replace(steps);
       return;
     }
-    const room=[],inView=[];
+    const room=[],inView=[],textures=new Set();
     scene.traverse(node=>{
       if(!node.isMesh || !camera.layers.test(node.layers))return;
       room.push(node);
+      if(node.material.map?.isCanvasTexture && shown(node))textures.add(node.material.map);
       if(!software && (!node.frustumCulled || viewFrustum.intersectsObject(node)))inView.push(node);
     });
-    // Linking alone leaves shader checks and the driver's first draw on the
-    // first turn. Draw each new room program once between gestures.
-    function preview(mesh){
-      const surface=new T.Mesh(mesh.geometry,mesh.material);
-      surface.frustumCulled=false;
-      const world=model.world,visible=world.visible,shadow=engine.shadowMap.needsUpdate;
-      scene.add(surface);
-      world.visible=false;engine.shadowMap.needsUpdate=false;
-      try{offscreen(desk.sample,()=>engine.render(scene,camera));}
-      finally{
-        scene.remove(surface);
-        world.visible=visible;engine.shadowMap.needsUpdate=shadow;
-      }
-      return true;
-    }
     // Both passes over the softened room share programs. Queue a material once,
     // giving the part already in view the first turn.
     const backdrop=new Set();
@@ -322,25 +329,24 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
         try{offscreen(target,()=>engine.compile(mesh,camera,lights));}
         finally{world.visible=wasVisible;}
         if(engine.info.programs.length===known)return false;
-        if(lights===scene && !target)later.add(()=>preview(mesh));
+        if(lights===scene && !target)later.add(()=>preview(sampleSurface(mesh)));
         return true;
       });
     }
-    const textures=new Set();
     for(const {material} of room)for(const texture of [material.map,material.bumpMap,material.roughnessMap,material.emissiveMap])
       if(texture)textures.add(texture);
     const steps=[
+      // Upload the shelf illustrations before preparing hidden objects.
+      ...Array.from(textures,texture=>()=>{
+        if(texture.isCanvasTexture || texture.isDataTexture || texture.image?.naturalWidth)engine.initTexture(texture);
+        return false;
+      }),
       ()=>{
         upgradeFineTexture(model.fineWood);
         if(posterWanted)upgradeFineTexture(model.finePoster(posterMode));
         return false;
       },
-      // First what a look around the room needs, then what lifting an object needs.
       ...compile(room,scene,opening),
-      ...Array.from(textures,texture=>()=>{
-        if(texture.isCanvasTexture || texture.isDataTexture || texture.image?.naturalWidth)engine.initTexture(texture);
-        return false;
-      }),
     ];
     if(!software){
       const held=inspector.lighting();
@@ -593,6 +599,22 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
       textures.add(node.material.map);textures.add(node.material.bumpMap);textures.add(node.material.roughnessMap);
       textures.add(node.material.emissiveMap);
     });
+    // The first turn exposes the wall prints, window and little unlit
+    // details like the rover light. Even a tiny light can stall an entire
+    // frame if its program has to link during a drag. Keep these out of
+    // the opening picture list so a slow download never holds up the desk.
+    const turn=new T.Group();
+    function addTurnSurface(mesh){
+      if(!mesh.isMesh || !mesh.material.visible)return;
+      const print=mesh.parent.userData.roomPoster && mesh.material.map;
+      if(!print && !(mesh.material.isMeshBasicMaterial && camera.layers.test(mesh.layers)))return;
+      const kind=surfaceKind(mesh);
+      if(materials.has(kind))return;
+      materials.add(kind);
+      turn.add(sampleSurface(mesh));
+    }
+    model.world.traverseVisible(addTurnSurface);
+    if(!model.outdoors.visible)model.outdoors.traverse(addTurnSurface);
     const current=()=>!contextLost && version===shaderVersion;
     const gl=engine.getContext(),known=engine.info.programs.length;
     // Most of these programs went to the driver before the furniture existed. Wait for it to
@@ -604,6 +626,7 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
     // A turn may start as soon as the desk appears. Link its scaling pass
     // alongside the opening work, before the first moving frame needs it.
     engine.compile(enlarger.view,enlarger.camera);
+    if(turn.children.length)engine.compile(turn,camera,scene);
     await compiled;
     await driverIdle(gl);
     if(!current())return;
@@ -621,7 +644,10 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
         await new Promise(resolve=>setTimeout(resolve,0));start=performance.now();
       }
     }
-    if(current())await driverIdle(gl);
+    if(current()){
+      if(turn.children.length)preview(turn);
+      await driverIdle(gl);
+    }
     return materials;
   }
   function paint(time) {
@@ -822,6 +848,7 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
       const version=shaderVersion;
       const job=prepareOpeningFrame(version);
       shaderJob=job;
+      if(model.pendingWallCount())later.replace(Array(model.pendingWallCount()).fill(buildNextWall));
       job.then(opening=>{
         if(shaderJob!==job)return;
         shaderJob=null;shadersReady=version===shaderVersion;redraw();
