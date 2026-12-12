@@ -11,14 +11,12 @@ import { corkMaterial, curledPrint, scopeScale } from './desk-finishes.js?v=2';
 import { batchWallPosters } from './desk-poster-batch.js?v=3';
 import { deskBox } from './desk-box.js?v=2';
 
-import { prepareDeskLighting } from './desk-lighting.js?v=2';
-import { deskScale, deskOrigin, deskWidth, lightRoomSurface, shareDeskSurface, shareDeskSurfacePrograms } from './desk-surfaces.js?v=2';
+import { deskScale, deskOrigin, deskWidth, lightRoomSurface, shadeLambert, shareDeskSurface, shareDeskSurfacePrograms } from './desk-surfaces.js?v=3';
 
 // Let navigation and input run between the expensive stages of room construction.
 const yieldToBrowser=()=>globalThis.scheduler?.yield?.() ?? new Promise(done=>setTimeout(done,0));
 
 export async function furnish(scene, narrow, repaint, software=false, posterMode='professional', smallGraphics=software, shadowDepth=null, performanceMode=false, thinShelves=software||performanceMode, deferFarWalls=false) {
-  const skipDarkLights=shader=>prepareDeskLighting(shader,shadowDepth);
   // The walls are hung last, and their sheet of prints is the largest download. Ask for it now.
   new Image().src=posterSheet(posterMode,smallGraphics);
   const width = deskWidth(narrow);
@@ -1367,13 +1365,13 @@ export async function furnish(scene, narrow, repaint, software=false, posterMode
     }
     let surface=mat;
     if(software && parent!==mug && !mat.isMeshBasicMaterial){
-      if(!fastMaterials.has(mat))fastMaterials.set(mat,new T.MeshLambertMaterial({
+      if(!fastMaterials.has(mat))fastMaterials.set(mat,shadeLambert(new T.MeshLambertMaterial({
         color:mat.color,map:mat.map,side:mat.side,vertexColors:mat.vertexColors,transparent:mat.transparent,
         depthWrite:mat.depthWrite,alphaTest:mat.alphaTest,opacity:mat.opacity,polygonOffset:mat.polygonOffset,
         polygonOffsetFactor:mat.polygonOffsetFactor,polygonOffsetUnits:mat.polygonOffsetUnits,
         emissive:mat.emissive,emissiveMap:mat.emissiveMap,emissiveIntensity:mat.emissiveIntensity
-      }));
-      surface=fastMaterials.get(mat);surface.onBeforeCompile=skipDarkLights;
+      }),parent.userData.roomPoster));
+      surface=fastMaterials.get(mat);
     }
     const [first]=meshes;
     if(meshes.length===1 && first.parent===parent && first.material===mat){

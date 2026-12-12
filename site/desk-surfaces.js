@@ -91,8 +91,8 @@ export function shareDeskSurface(mat){
   const original=mat.onBeforeCompile;
   const key=mat.customProgramCacheKey()+'/desk-surface';
   mat.customProgramCacheKey=()=>key;
-  // Merged parts have no relief, so only the programs without it read a finish.
-  const plain=!mat.bumpMap;
+  // Only the standard material uses a packed roughness and metalness finish.
+  const plain=mat.isMeshStandardMaterial && !mat.bumpMap;
   mat.onBeforeCompile=function(shader,renderer){
     original.call(this,shader,renderer);
     shader.uniforms.deskVertexColors={value:colors};
@@ -104,6 +104,15 @@ export function shareDeskSurface(mat){
     shader.fragmentShader='uniform bool deskFinished;\nvarying vec2 vDeskFinish;\n'+shader.fragmentShader
       .replace('#include <metalnessmap_fragment>','#include <metalnessmap_fragment>\n if(deskFinished){roughnessFactor=vDeskFinish.x; metalnessFactor=vDeskFinish.y;}');
   };
+}
+
+// The software renderer shades most pieces with Lambert materials. Use the same neutral
+// texels and tints as the full desk, except on posters whose faces are copied for inspection.
+const softwareLights=shader=>prepareDeskLighting(shader,null);
+export function shadeLambert(mat,poster=false){
+  mat.onBeforeCompile=softwareLights;
+  if(!poster)shareDeskSurface(mat);
+  return mat;
 }
 export function shareDeskSurfacePrograms(room,posters){
   // A wall print keeps its own material: holding one up copies it for the sharper picture,
@@ -133,6 +142,17 @@ const opening=[
   ['glow',{toneMapped:false}],
   ['glow',{inked:true,transparent:true,toneMapped:false}],
 ];
+// The cup and the flexible sheet keep their original finishes on software renderers.
+const softwareOpening=[
+  ['lambert',{}],
+  ['lambert',{side:T.DoubleSide}],
+  ['lambert',{transparent:true,alphaTest:.12}],
+  ['lit',{vertexColors:true,inked:true}],
+  ['lit',{vertexColors:true}],
+  ['lit',{transparent:true,alphaTest:.12,inked:true}],
+  ['lit',{relief:true,inked:true,side:T.DoubleSide,morph:true}],
+  ['glow',{toneMapped:false}],
+];
 function sample(morph){
   const geometry=new T.BufferGeometry();
   const corner=()=>new T.Float32BufferAttribute(9,3);
@@ -144,14 +164,18 @@ function sample(morph){
 }
 // Build one unseen surface of each kind with the room's own finishing steps and hand them to
 // the renderer. Returns a function that lets them go once real furniture uses their programs.
-export function warmDeskSurfaces(engine,scene,camera,{shadowDepth,narrow}){
+export function warmDeskSurfaces(engine,scene,camera,{shadowDepth,narrow,software}){
   const room={shadowDepth,daylight:{value:0},night:{value:0},coveLevel:{value:1},coveMode:{value:0},deskTilt:{value:new T.Vector2()},contactMap:null,width:deskWidth(narrow)};
   const texel=neutral(),plain=sample(false),morphing=sample(true),samples=new T.Group();
-  for(const [kind,{relief,morph,inked,...look}] of opening){
-    const mat=kind==='lit'?new T.MeshStandardMaterial(look):new T.MeshBasicMaterial(look);
+  for(const [kind,{relief,morph,inked,...look}] of software?softwareOpening:opening){
+    const mat=kind==='lit'?new T.MeshStandardMaterial(look):
+      kind==='lambert'?shadeLambert(new T.MeshLambertMaterial(look)):new T.MeshBasicMaterial(look);
     if(inked)mat.map=texel;
     if(relief)mat.bumpMap=texel;
-    if(kind==='lit'){lightRoomSurface(mat,room);shareDeskSurface(mat);}
+    if(kind==='lit'){
+      lightRoomSurface(mat,room);
+      if(!software)shareDeskSurface(mat);
+    }
     samples.add(new T.Mesh(morph?morphing:plain,mat));
   }
   engine.compile(samples,camera,scene);

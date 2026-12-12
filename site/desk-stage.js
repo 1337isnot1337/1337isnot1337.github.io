@@ -2,7 +2,7 @@
 // Opening them first lets the graphics driver compile while the room is still being built.
 import * as T from './vendor/three/three.module.min.js';
 import { makeDeskShadow } from './desk-lighting.js?v=2';
-import { warmDeskSurfaces } from './desk-surfaces.js?v=2';
+import { warmDeskSurfaces } from './desk-surfaces.js?v=3';
 
 // The same breakpoints choose the narrow desk and the programs compiled for it.
 export function compactDesk(width,height,coarsePointer){
@@ -105,6 +105,8 @@ function openDeskStage(canvas,{context,software,performanceMode}){
   const bulb=new T.PointLight(0xffce8a,0,8,2);
   const beam=new T.SpotLight(0xffd39a,0,8,.72,.85,1.9);
   const readingLight=new T.SpotLight(0xffd19a,0,5.7,.79,.76,1.75);
+  // The software view switches off dark lamps. Compile for that same opening light count.
+  if(software)bulb.visible=beam.visible=readingLight.visible=false;
   readingLight.target.position.set(-7.21,-2.3,7.60);
   scene.add(bulb,beam,beam.target,readingLight,readingLight.target);
   const shadowDepth=software?null:makeDeskShadow(sun.shadow);
@@ -152,16 +154,16 @@ function openDeskStage(canvas,{context,software,performanceMode}){
     // Compile the programs of the opening view for this layout. Reflections are part of
     // every lit program, so this waits for them unless performance mode leaves them out.
     warm(narrow){
-      if(software || context.isContextLost())return;
+      if(context.isContextLost())return;
       layout=narrow;
-      if(!stage.performanceMode && !stage.atlasReady)return;
+      if(!software && !stage.performanceMode && !stage.atlasReady)return;
       layout=null;
       const lighting=narrow+'/'+stage.performanceMode;
       if(release && warmed===lighting)return;
       warmed=lighting;
       // Hold the new set before letting go of the last, so shared programs survive a change of layout.
       const previous=release;
-      release=warmDeskSurfaces(engine,scene,camera,{shadowDepth,narrow});
+      release=warmDeskSurfaces(engine,scene,camera,{shadowDepth,narrow,software});
       previous?.();
     },
     // The furniture now holds the programs it uses.

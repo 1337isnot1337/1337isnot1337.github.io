@@ -92,6 +92,10 @@ async function enterDeskRoom(page) {
      assert.equal(webgl,false,'a browser with WebGL2 renders the desk instead of falling back');
     }
     if(await page.locator('.is-rendered').count()){
+     if(await page.locator('.graphics-warning').isVisible()){
+      const programs=await page.evaluate(()=>performance.getEntriesByName('desk-programs')[0].detail);
+      assert.ok(programs.late<=1,'software rendering starts its desk programs while building the furniture');
+     }
      assert.equal(await page.locator('.desk-load-progress').getAttribute('value'),'5');
      assert.equal(await page.locator('.desk-load-progress').isVisible(),false);
      // The title page lifts off the first frame, then leaves the room to the pointer.

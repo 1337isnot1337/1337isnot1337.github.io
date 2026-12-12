@@ -41,6 +41,29 @@ test('the reflections are preloaded the way the stage loads them', () => {
   assert.ok(fs.readFileSync('site/desk-stage.js', 'utf8').includes("new T.TextureLoader().load('assets/furniture/workshop-light.webp'"));
 });
 
+test('software shading shares a program without tinting labels or changing the two faces of a poster', async () => {
+  const T = await import('../site/vendor/three/three.module.min.js');
+  const { shadeLambert } = await import('../site/desk-surfaces.js');
+  const picture = new T.Texture();
+  const paint = shadeLambert(new T.MeshLambertMaterial({ vertexColors: true }));
+  const label = shadeLambert(new T.MeshLambertMaterial({ map: picture }));
+  assert.equal(paint.customProgramCacheKey(), label.customProgramCacheKey());
+  assert.deepEqual([...paint.map.image.data], [255,255,255,255]);
+  assert.equal(label.map, picture);
+  for (const [material, tinted] of [[paint,true],[label,false]]) {
+    const shader = { ...T.ShaderLib.lambert, uniforms: {} };
+    material.onBeforeCompile(shader);
+    assert.equal(shader.uniforms.deskVertexColors.value, tinted);
+    assert.ok(!shader.vertexShader.includes('deskFinish'));
+  }
+
+  // Inspection finds the ink by its map, then copies that material for the full-resolution print.
+  const front = shadeLambert(new T.MeshLambertMaterial({ map: picture }), true);
+  const back = shadeLambert(new T.MeshLambertMaterial({ side: T.BackSide }), true);
+  assert.equal(back.map, null);
+  assert.equal(front.clone().vertexColors, false);
+});
+
 test('nothing of the 3D desk is fetched before the page knows it can draw it', () => {
   for (const address of ['/', '/#about', '/boring/']) {
     const { window } = new JSDOM(html, { url: 'https://itsdavis.com' + address, runScripts: 'dangerously',
