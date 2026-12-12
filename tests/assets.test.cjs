@@ -54,6 +54,11 @@ test('the Pages build preserves content and preloads exactly the opening graph a
   }
   for (const file of ['studio', 'shelf']) assert.ok(doc.querySelector('script[src*="/' + file + '.js"][onerror]'));
   assert.ok(read('portfolio.css').includes('assets/fonts/bricolage.woff2'));
+  const slider = doc.querySelector('script[data-swiper-src]').dataset.swiperSrc;
+  window.eval(read(slider));
+  const carousel = new window.Swiper('.swiper', { init: false });
+  for (const option of ['coverflowEffect', 'freeMode', 'mousewheel', 'a11y'])
+    assert.ok(carousel.params[option], option);
 
   doc.documentElement.dataset.view = 'desk';
   window.matchMedia = () => ({ matches: false, addEventListener() {} });
@@ -113,7 +118,9 @@ test('only the separate shelf prioritizes its opening print and carousel', () =>
   for (const [name, shelf] of [['site/index.html', false], ['site/boring/index.html', true]]) {
     const dom = new JSDOM(fs.readFileSync(name, 'utf8'));
     const doc = dom.window.document;
-    assert.equal(!!doc.querySelector('link[rel="preload"][href="/vendor/swiper-bundle.min.js"]'), shelf);
+    const slider = doc.querySelector('script[data-swiper-src]').dataset.swiperSrc;
+    assert.ok(fs.existsSync(path.join('site', slider)), slider);
+    assert.equal(!!doc.querySelector('link[rel="preload"][href="' + slider + '"]'), shelf);
     assert.equal(!!doc.querySelector('.print-flyover img[fetchpriority="high"]:not([loading])'), shelf);
     assert.equal(doc.querySelectorAll('.print img[loading="lazy"]').length, shelf ? 5 : 6);
     dom.window.close();

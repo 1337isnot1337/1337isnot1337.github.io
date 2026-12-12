@@ -447,7 +447,7 @@ function showShelf() {
     if (!requestedShelf) {
       requestedShelf = true;
       const script = document.createElement('script');
-      script.src = '/vendor/swiper-bundle.min.js';
+      script.src = document.querySelector('script[data-swiper-src]').dataset.swiperSrc;
       script.addEventListener('load', showShelf, {once: true});
       document.head.append(script);
     }

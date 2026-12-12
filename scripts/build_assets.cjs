@@ -71,6 +71,33 @@ async function stylesheet(output, name, sources) {
   return '<link rel="stylesheet" href="/' + name + '?v=' + version(code) + '">';
 }
 
+// Keep the upstream bundle in the source site. The published carousel uses
+// Swiper's core and the four modules configured in shelf.js.
+async function buildSlider(packed) {
+  const contents = `
+    import Swiper from 'swiper';
+    import { Mousewheel, A11y, FreeMode, EffectCoverflow } from 'swiper/modules';
+    import 'swiper/css';
+    import 'swiper/css/mousewheel';
+    import 'swiper/css/a11y';
+    import 'swiper/css/free-mode';
+    import 'swiper/css/effect-coverflow';
+    Swiper.use([Mousewheel, A11y, FreeMode, EffectCoverflow]);
+    window.Swiper = Swiper;
+  `;
+  const { outputFiles } = await esbuild.build({
+    stdin: { contents, resolveDir: site }, outfile: 'swiper-bundle.min.js',
+    bundle: true, write: false, minify: true, format: 'iife', target: 'es2022',
+    banner: { js: '/*! Swiper · https://swiperjs.com\n' + read('vendor/swiper-LICENSE.txt') + '\n*/' },
+  });
+  const js = outputFiles.find(file => file.path.endsWith('.js'));
+  const css = outputFiles.find(file => file.path.endsWith('.css'));
+  const folder = version(js.contents);
+  fs.mkdirSync(path.join(packed, folder), { recursive: true });
+  fs.writeFileSync(path.join(packed, folder, 'swiper-bundle.min.js'), js.contents);
+  return { src: '/packed/' + folder + '/swiper-bundle.min.js', css: css.text };
+}
+
 // The schedule is the only page that uses its bindings. Include them in the
 // module that starts the app while the browser fetches the preloaded binary.
 async function buildSchedule(output, font, reading) {
@@ -90,17 +117,18 @@ async function buildAssets(output) {
   const packed = path.join(output, 'packed');
   fs.mkdirSync(packed, { recursive: true });
   const studio = await buildDesk(packed);
-  let html = read('index.html');
+  const slider = await buildSlider(packed);
+  let html = read('index.html').replace('/vendor/swiper-bundle.min.js', slider.src);
 
   // All styles share the root URL for fonts and pictures. Keep their cascade order
   // and leave pixelation separate so the shelf build can omit it.
   const styles = [];
   html = html.replace(/<link rel="stylesheet" href="\/([^"?]+\.css)(?:\?[^"]+)?"\s*\/?>/g, (tag, file) => {
     if (file === 'pixelation.css') return tag;
-    styles.push(file);
+    styles.push(file === 'vendor/swiper-bundle.min.css' ? slider.css : read(file));
     return styles.length === 1 ? '__STYLES__' : '';
   });
-  html = html.replace('__STYLES__', await stylesheet(output, 'portfolio.css', styles.map(read)));
+  html = html.replace('__STYLES__', await stylesheet(output, 'portfolio.css', styles));
 
   // Preserve independent error handling for the shelf, reader, workbench and graph.
   // The six paper scripts run together after studio.js in their original order.

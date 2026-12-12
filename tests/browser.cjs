@@ -1251,7 +1251,7 @@ async function enterDeskRoom(page) {
   assert.equal(await graphFallback.locator('#rook-board .neighbor').count(),4);
   await graphFallback.close();
   const fallback = await browser.newPage({viewport:{width:390,height:844},reducedMotion:'reduce'});
-  await fallback.route('**/vendor/swiper-bundle.min.js',route=>route.abort());
+  await fallback.route('**/swiper-bundle.min.js',route=>route.abort());
   const fallbackErrors=[];
   fallback.on('pageerror',error=>fallbackErrors.push(error.message));
   await fallback.goto(base + '/#factoring');

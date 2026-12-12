@@ -2,10 +2,12 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const site = path.join(__dirname, '..', 'site');
-const shelf = fs.readFileSync(path.join(site, 'index.html'), 'utf8')
+const home = fs.readFileSync(path.join(site, 'index.html'), 'utf8');
+const [, slider] = home.match(/data-swiper-src="([^"]+)"/);
+const shelf = home
   .replace('<html lang="en">', '<html lang="en" data-view="shelf">')
   .replace(/<link rel="stylesheet" href="\/pixelation\.css\?[^"]*">/,
-    '<link rel="preload" as="script" href="/vendor/swiper-bundle.min.js">')
+    '<link rel="preload" as="script" href="' + slider + '">')
   .replace(/(class="print print-flyover"[^]*?<img )loading="lazy"/, '$1fetchpriority="high"')
   .replace(/^\s*<canvas class="furniture-canvas"[^>]*><\/canvas>\n/m, '\n')
   .replace('class="mode-switch" href="/boring/" aria-label="Boring mode" title="Boring mode"',

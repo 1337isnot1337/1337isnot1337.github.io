@@ -12,6 +12,7 @@
   "devDependencies": {
     "esbuild": "0.28.2",
     "jsdom": "31.0.1",
-    "playwright": "1.65.1"
+    "playwright": "1.65.1",
+    "swiper": "14.4.0"
   }
 }
