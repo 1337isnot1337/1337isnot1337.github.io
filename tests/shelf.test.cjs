@@ -26,6 +26,22 @@ test('all local resources and project anchors resolve', () => {
   }
   for (const el of d.querySelectorAll('a[href^="#"]')) assert.ok(d.getElementById(el.hash.slice(1)), el.hash);
 });
+test('a linked reader shares responsive artwork with its return thumbnail', t => {
+  const { dom, d } = page(window => {
+    window.HTMLDialogElement.prototype.showModal = function () { this.open = true; };
+    window.history.replaceState(null, '', '/boring/#conway');
+  });
+  t.after(() => dom.window.close());
+  const print = d.querySelector('.print[data-project="conway"] img');
+  const cover = d.querySelector('#detail-slot .detail-art');
+  const thumbnail = d.querySelector('#detail-slot .reader-return img');
+  assert.ok(cover.sizes && cover.sizes !== print.sizes, 'the tall crop has its own sizing rule');
+  for (const image of [cover, thumbnail]) {
+    assert.equal(image.src, print.src);
+    assert.equal(image.srcset, print.srcset);
+    assert.equal(image.sizes, cover.sizes);
+  }
+});
 test('templates hold image addresses as data until they are shown', () => {
   // Firefox's preload scanner fetches an image's src even inside a template. A closed panel would
   // then download its figure on every visit.

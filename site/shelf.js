@@ -531,8 +531,9 @@ function displayFromHash() {
     }
   }
   const art = print.querySelector("img").cloneNode();
-  art.removeAttribute('srcset');
-  art.removeAttribute('sizes');
+  // Beside the article the 4:5 print covers up to 222px across or
+  // (90dvh - 62px) down. On phones the return link reuses the shelf image.
+  art.sizes = "(width > 680px) max(222px, 72dvh - 49px), " + art.sizes;
   art.className = "detail-art";
   slot.replaceChildren(art, article);
   let deskReturn=article.querySelector('.reader-return');
