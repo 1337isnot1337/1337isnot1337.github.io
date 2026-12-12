@@ -49,11 +49,12 @@ export function driverIdle(gl){
 // that returns true when it gave the driver a program to link. Steps run only while the desk
 // rests, and the driver finishes each program before it is given the next.
 export function restingWork(gl,resting){
-  let steps=[],running=false;
+  let steps=[],running=false,visible=true;
   const pause=time=>new Promise(resolve=>setTimeout(resolve,time));
   async function run(){
+    if(running || !visible || !steps.length)return;
     running=true;
-    while(steps.length && !gl.isContextLost()){
+    while(visible && steps.length && !gl.isContextLost()){
       if(!resting()){await pause(150);continue;}
       const started=performance.now();
       let linking=false;
@@ -61,17 +62,24 @@ export function restingWork(gl,resting){
       if(linking)await driverIdle(gl);
       await pause(linking?30:0);
     }
-    steps=[];running=false;
+    if(gl.isContextLost())steps=[];
+    running=false;
   }
   return {
+    // Leave the queue intact while the desk is out of sight. Its visibility
+    // events can wake us without a timer running behind another tab or the shelf.
+    setVisible(shown){
+      visible=shown;
+      if(visible)run();
+    },
     // Later steps are for a room that is gone once the layout or the lighting changes.
     replace(next){
       steps=next.reverse();
-      if(steps.length && !running)run();
+      run();
     },
     add(...next){
       steps.push(...next.reverse());
-      if(steps.length && !running)run();
+      run();
     },
     busy(){return running;},
   };

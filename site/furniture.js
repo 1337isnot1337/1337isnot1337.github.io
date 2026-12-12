@@ -1,6 +1,6 @@
 import * as T from './vendor/three/three.module.min.js';
 import { furnish } from './desk-model.js?v=67';
-import { claimDeskStage, compactDesk, deskPixelRatio, driverIdle, pixelGridQuery, restingWork } from './desk-stage.js?v=4';
+import { claimDeskStage, compactDesk, deskPixelRatio, driverIdle, pixelGridQuery, restingWork } from './desk-stage.js?v=5';
 import { deskOrigin } from './desk-surfaces.js?v=3';
 import { includeBounds } from './desk-bounds.js?v=1';
 import { posterPickLayer } from './desk-poster-batch.js?v=3';
@@ -158,9 +158,11 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
   const life=deskLife(stage,()=>model,redraw,motion,()=>performanceMode,software);
   const inspector=inspectDeskObjects(stage,engine,scene,camera,()=>model,redraw,life,motion);
   // Small details arrive once the desk is drawn and at rest; see desk-charms.js.
-  let charms=null,charmsAsked=false;
+  let charms=null,charmsAsked=false,charmsPending=false;
   function wakeCharms(){
     if(software||performanceMode||!model||!stage.classList.contains('is-rendered'))return;
+    charmsPending=!visible || document.hidden;
+    if(charmsPending)return;
     if(charms){charms.wake();return;}
     if(charmsAsked)return;
     charmsAsked=true;
@@ -211,7 +213,7 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
   }
   // Looking around the room or lifting an object for the first time needs programs and
   // textures the opening view did not. Prepare them between gestures instead of during one.
-  const later=software?null:restingWork(engine.getContext(),()=>!frame && !shaderJob && !document.hidden && stage.classList.contains('is-rendered') && performance.now()-stirred>300);
+  const later=software?null:restingWork(engine.getContext(),()=>!frame && !shaderJob && stage.classList.contains('is-rendered') && performance.now()-stirred>300);
   if(later)for(const type of ['pointermove','pointerdown','keydown','wheel','scroll','touchmove'])
     addEventListener(type,()=>{stirred=performance.now();},{capture:true,passive:true});
   // An object in hand is shown against a softened picture of the room, drawn off screen.
@@ -280,12 +282,18 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
         return true;
       }).map(mesh=>()=>{
         const known=engine.info.programs.length;
-        if(!target)engine.compile(mesh,camera,lights);
-        else{
+        // All room lights are on the stage. Keep the renderer from searching
+        // through the entire furniture tree once for every material.
+        const world=model.world,wasVisible=world.visible;
+        if(target){
           engine.getCurrentViewport(area);
           engine.setRenderTarget(target);
-          try{engine.compile(mesh,camera,lights);}
-          finally{
+        }
+        if(lights===scene)world.visible=false;
+        try{engine.compile(mesh,camera,lights);}
+        finally{
+          world.visible=wasVisible;
+          if(target){
             // Returning to the canvas rounds a fractional viewport down where sizing it rounds
             // to nearest. Leave the picture on exactly the pixels it had.
             engine.setRenderTarget(null);
@@ -807,6 +815,9 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
       : cameraTravel;
     trackMotion(time,moving);
     renderRoom();projectTargets();
+    // A resize can rebuild the room with the shaders already linked. In
+    // that case the first draw takes over from the temporary samples.
+    if(model!==boundedModel)desk.settle();
     paperFrame=false;
     if(!performanceMode && !(software && (opened || paperOpen))){
       for(const id of model.roomClocks.keys()){
@@ -1068,14 +1079,20 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
   });
   section.closest('#studio').addEventListener('desk-room',e=>{opened=e.detail||'';if(opened)leaveDesk();redraw();});
   function resized(){needsLayout=true;redraw();}
+  function visibilityChanged(){
+    const shown=visible && !document.hidden;
+    later?.setVisible(shown);
+    if(shown && charmsPending)wakeCharms();
+  }
   if('IntersectionObserver' in window)new IntersectionObserver(([entry])=>{
     visible=entry.isIntersecting;if(visible)resized();else leaveDesk();
+    visibilityChanged();
   }).observe(stage);
   if('ResizeObserver' in window)new ResizeObserver(resized).observe(stage);
   window.addEventListener('resize',resized);
   document.addEventListener('portfolio-view',resized);
   document.addEventListener('close',redraw,true);
-  document.addEventListener('visibilitychange',()=>{if(!document.hidden)redraw();});
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)redraw();visibilityChanged();});
   motion.addEventListener('change',()=>{
     if(motion.matches){
       canvas.style.transform=navigation.style.transform='';

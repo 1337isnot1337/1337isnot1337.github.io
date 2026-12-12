@@ -41,6 +41,24 @@ test('the reflections are preloaded the way the stage loads them', () => {
   assert.ok(fs.readFileSync('site/desk-stage.js', 'utf8').includes("new T.TextureLoader().load('assets/furniture/workshop-light.webp'"));
 });
 
+test('a hidden desk keeps work for only its latest layout and resumes it in order', async () => {
+  const { restingWork } = await import('../site/desk-stage.js');
+  const work = restingWork({ isContextLost: () => false }, () => true);
+  const visited = [];
+  const step = name => () => { visited.push(name); return false; };
+  work.setVisible(false);
+  work.replace([step('old layout')]);
+  const done = new Promise(resolve => {
+    work.replace([step('room'), step('objects'), resolve]);
+  });
+  work.add(step('new texture'), step('repaint'));
+  assert.equal(work.busy(), false);
+  assert.deepEqual(visited, []);
+  work.setVisible(true);
+  await done;
+  assert.deepEqual(visited, ['new texture', 'repaint', 'room', 'objects']);
+});
+
 test('software shading shares a program without tinting labels or changing the two faces of a poster', async () => {
   const T = await import('../site/vendor/three/three.module.min.js');
   const { shadeLambert } = await import('../site/desk-surfaces.js');
