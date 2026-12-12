@@ -102,18 +102,23 @@ test('the Pages build preserves content and preloads exactly the opening graph a
   assert.match(later, /import\("[^"]+\/charm-winter-window\.js"\)/, 'winter stays optional');
 });
 
-test('project illustrations offer small and medium prints alongside the original', () => {
-  for (const page of ['', 'hack-cpu/', 'integer-factoring/', 'conway-99/']) {
-    const dom = new JSDOM(fs.readFileSync('site/projects/' + page + 'index.html', 'utf8'));
-    const images = dom.window.document.querySelectorAll('.project-card img, .hero-figure img');
-    assert.equal(images.length, page ? 1 : 6);
+test('each responsive print declares its actual pixel size and keeps the original', () => {
+  for (const page of ['', 'projects/', 'projects/hack-cpu/', 'projects/integer-factoring/', 'projects/conway-99/']) {
+    const dom = new JSDOM(fs.readFileSync('site/' + page + 'index.html', 'utf8'));
+    const images = dom.window.document.querySelectorAll('.print img, .project-card img, .hero-figure img');
+    assert.equal(images.length, page === '' || page === 'projects/' ? 6 : 1);
     for (const image of images) {
       assert.ok(image.sizes);
       assert.ok(image.srcset.includes(image.src + ' 840w'));
       const candidates = image.srcset.split(',').map(candidate => candidate.trim().split(' '));
-      assert.deepEqual(candidates.map(([, width]) => width), ['420w', '640w', '840w']);
-      for (const [file] of candidates) {
-        assert.ok(fs.existsSync(path.join('site', file)), file);
+      assert.deepEqual(candidates.map(([, width]) => width), ['280w', '420w', '448w', '560w', '640w', '840w']);
+      for (const [file, size] of candidates) {
+        const data = fs.readFileSync(path.join('site', file));
+        // The print set uses lossy WebP, with a single VP8 frame after the RIFF header.
+        assert.equal(data.toString('ascii', 8, 16), 'WEBPVP8 ', file);
+        const width = data.readUInt16LE(26) & 0x3fff;
+        assert.equal(width + 'w', size, file);
+        assert.equal(data.readUInt16LE(28) & 0x3fff, width * 5 / 4, file);
       }
     }
     dom.window.close();

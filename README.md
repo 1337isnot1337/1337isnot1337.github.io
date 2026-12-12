@@ -54,6 +54,7 @@ The LLVM step drops the compiler's debug names while retaining the program and p
 
 The shelf adapts the [Swiper Coverflow demo](https://github.com/nolimits4web/swiper/blob/master/demos/240-effect-coverflow.html). The editable site includes Vladimir Kharlampidi’s full Swiper 14.4.0 bundle and its MIT license. The Pages build serves a smaller bundle of the same release with Coverflow, free mode, mouse wheel support, and accessibility. The room’s album art, posters and photographs have their own [source credits](site/assets/furniture/room-sources.md). Catalogue entries link to public repositories, research records, or specific contributions. The War demonstration uses the starting queues and descending collection rule from the [three-player War proof](https://github.com/1337isnot1337/solved-conjectures/blob/main/results/spivey-multiplayer-war/PROOF.md). The demos and links behind them describe the actual projects. The flyover and spectrogram are from the [DOPPLERGEIST Livermore example](https://itsdavis.com/DOPPLERGEIST/). The recording is by Praveen Pathak ([dataset](https://doi.org/10.5281/zenodo.23424278), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)). Font licenses are in `site/assets/fonts/`.
 
+The six print illustrations have responsive WebP copies. Run `node scripts/build_print_sizes.cjs` with libvips 8.18.7 to regenerate the 280, 448 and 560 pixel copies from the original 840 pixel prints. The site ships the checked-in files, so publishing needs no image tools.
 
 ## Checks
 
