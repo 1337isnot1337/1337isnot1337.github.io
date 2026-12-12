@@ -16,8 +16,10 @@ The Bricolage extended subset has fixed 100% width, matching the current design.
 
 ## Smaller initial downloads
 
-The [font builder](../../../scripts/build_ui_fonts.py) splits the original Bricolage and DM Sans Latin files into `-common` and `-extra` files. The ranges in the stylesheet let the browser fetch the second file only when the text needs it. Together they cover every character in the original files and keep the variable axes. IBM Plex Mono and the Latin Extended files stay intact.
+The [font builder](../../../scripts/build_ui_fonts.py) splits the original Bricolage and DM Sans Latin files into `-common` and `-extra` files. The first keeps the letters, digits and punctuation used across the desk, shelf and articles together. The second covers the rest of the original characters. Both keep the variable axes.
+
+The small `-names` files take ň, ő and ź from Latin Extended so a name like Erdős needs only about 2 KB more. The full Latin Extended files still cover other names. Keep the character sets in the builder and the Unicode ranges in the stylesheet in sync. When those ranges change, update the font versions in the stylesheet and the matching preloads in both build scripts.
 
 The desk preloads a small Bricolage subset for “Cinna Davis”. If the title changes, update its letters in the builder. Keep the reference letters H, x and h so the browser uses the same font metrics at small sizes.
 
-Run `python3 scripts/build_ui_fonts.py` from the repository root to regenerate the five files. The checked-in copies were built with FontTools 4.68.0 and Brotli 1.2.1. Publishing uses these copies directly.
+Run `python3 scripts/build_ui_fonts.py` from the repository root to regenerate the seven files. The checked-in copies were built with FontTools 4.68.0 and Brotli 1.2.1. Publishing uses these copies directly.

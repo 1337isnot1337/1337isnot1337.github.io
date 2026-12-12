@@ -30,8 +30,9 @@ test('the Pages build preserves content and preloads exactly the opening graph a
   }
   const reading = read('reading.css');
   assert.ok(!reading.includes('bricolage-title.woff2'));
-  assert.ok(reading.includes('assets/fonts/bricolage-common.woff2'));
-  assert.ok(read('projects/index.html').includes('href="/assets/fonts/bricolage-common.woff2"'));
+  const heading = 'assets/fonts/bricolage-common.woff2?v=2';
+  assert.ok(reading.includes('url(' + heading + ')'));
+  assert.ok(read('projects/index.html').includes('href="/' + heading + '"'));
   for (const selector of ['.project-page .hero', '.mast nav', '.skip:focus', 'details[data-citation-note]', 'prefers-reduced-motion'])
     assert.ok(reading.includes(selector), selector);
   for (const selector of ['.display-case', '.catalogue-list', '.war-cycle']) {
@@ -135,8 +136,8 @@ test('only the separate shelf prioritizes its opening print and carousel', () =>
     const doc = dom.window.document;
     const slider = doc.querySelector('script[data-swiper-src]').dataset.swiperSrc;
     const face = doc.querySelector('link[rel="preload"][as="font"]').getAttribute('href');
-    assert.equal(face, '/assets/fonts/bricolage-' + (shelf ? 'common' : 'title') + '.woff2');
-    assert.ok(fs.existsSync(path.join('site', face)));
+    assert.equal(face, '/assets/fonts/bricolage-' + (shelf ? 'common.woff2?v=2' : 'title.woff2'));
+    assert.ok(fs.existsSync(path.join('site', new URL(face, 'https://itsdavis.com/').pathname)));
     assert.ok(fs.existsSync(path.join('site', slider)), slider);
     assert.equal(!!doc.querySelector('link[rel="preload"][href="' + slider + '"]'), shelf);
     assert.equal(!!doc.querySelector('.print-flyover img[fetchpriority="high"]:not([loading])'), shelf);
