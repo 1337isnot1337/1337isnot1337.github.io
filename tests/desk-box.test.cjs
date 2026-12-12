@@ -19,6 +19,20 @@ test('cached desk bevels preserve rounded-box geometry and texture coordinates',
   }
 });
 
+test('square corners use the original face order and independent buffers', async () => {
+  const T = await import('../site/vendor/three/three.module.min.js');
+  const { deskBox } = await import('../site/desk-box.js');
+  const reference = new T.BoxGeometry(.14,2.33,.03);
+  const a = deskBox(.14,2.33,.03,0), b = deskBox(.14,2.33,.03,0);
+  a.translate(1,2,3);
+  a.index.setX(0,19);
+  a.attributes.uv.setX(0,-1);
+  assert.deepEqual(b.groups, reference.groups);
+  assert.deepEqual(b.index.array, reference.index.array);
+  for (const name of ['position','normal','uv'])
+    assert.deepEqual(b.attributes[name].array, reference.attributes[name].array);
+});
+
 test('desk cylinders share cap centers without changing triangles, normals or the UV seam', async () => {
   const T = await import('../site/vendor/three/three.module.min.js');
   const { deskCylinder } = await import('../site/desk-box.js');

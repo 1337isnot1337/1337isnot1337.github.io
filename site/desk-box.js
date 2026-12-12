@@ -7,6 +7,7 @@ import { RoundedBoxGeometry } from './vendor/three/RoundedBoxGeometry.js';
 // so adjacent triangles share their positions, normals and UVs.
 const rounded=new RoundedBoxGeometry(1,1,1,1,.125);
 const template=new T.BoxGeometry(1,1,1,3,3,3);
+const square=new T.BoxGeometry(2,2,2);
 for(const [name,attribute] of Object.entries(template.attributes)){
   const source=rounded.getAttribute(name);
   for(let i=0;i<template.index.count;i++){
@@ -15,6 +16,7 @@ for(const [name,attribute] of Object.entries(template.attributes)){
       attribute.setComponent(vertex,axis,source.getComponent(i,axis));
   }
 }
+const signs=template.attributes.position.array.map(Math.sign);
 const templateArc=arcFraction(1,.125);
 function arcFraction(length,radius){
   const arc=Math.PI*radius/4;
@@ -25,19 +27,33 @@ function rescaleUV(uv,arc){
 }
 
 export function deskBox(w,h,d,radius){
-  const geometry=new T.BufferGeometry().copy(template);
-  const {position,normal,uv}=geometry.attributes;
-  const half=[w/2-radius,h/2-radius,d/2-radius];
-  const arcs=[arcFraction(w,radius),arcFraction(h,radius),arcFraction(d,radius)];
-  const verticesPerFace=position.count/6;
-  for(let i=0;i<position.count;i++){
-    for(let axis=0;axis<3;axis++){
-      const j=i*3+axis;
-      position.array[j]=Math.sign(position.array[j])*half[axis]+normal.array[j]*radius;
+  // Copy just the four buffers. Each piece can be painted or disposed independently.
+  const source=radius?template:square,geometry=new T.BufferGeometry();
+  const {position,normal,uv}=source.attributes;
+  const points=position.array.slice(),coords=uv.array.slice(),normals=normal.array.slice();
+  geometry.setAttribute('position',new T.BufferAttribute(points,3));
+  geometry.setAttribute('normal',new T.BufferAttribute(normals,3));
+  geometry.setAttribute('uv',new T.BufferAttribute(coords,2));
+  geometry.setIndex(new T.BufferAttribute(source.index.array.slice(),1));
+  for(const {start,count,materialIndex} of source.groups)geometry.addGroup(start,count,materialIndex);
+  if(!radius){
+    for(let i=0;i<points.length;i+=3){
+      points[i]*=w/2;points[i+1]*=h/2;points[i+2]*=d/2;
     }
-    // The pairs of faces normal to X, Y and Z use Z/Y, X/Z and X/Y UVs.
-    const axis=Math.floor(i/(2*verticesPerFace));
-    uv.setXY(i,rescaleUV(uv.getX(i),arcs[axis===0?2:0]),rescaleUV(uv.getY(i),arcs[axis===1?2:1]));
+    return geometry;
+  }
+  const x=w/2-radius,y=h/2-radius,z=d/2-radius;
+  for(let i=0;i<points.length;i+=3){
+    points[i]=signs[i]*x+normals[i]*radius;
+    points[i+1]=signs[i+1]*y+normals[i+1]*radius;
+    points[i+2]=signs[i+2]*z+normals[i+2]*radius;
+  }
+  // The pairs of faces normal to X, Y and Z use Z/Y, X/Z and X/Y UVs.
+  const a=arcFraction(w,radius),b=arcFraction(h,radius),c=arcFraction(d,radius);
+  const pair=coords.length/3;
+  for(let i=0;i<coords.length;i+=2){
+    coords[i]=rescaleUV(coords[i],i<pair?c:a);
+    coords[i+1]=rescaleUV(coords[i+1],i>=pair&&i<2*pair?c:b);
   }
   return geometry;
 }

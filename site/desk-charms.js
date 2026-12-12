@@ -35,7 +35,7 @@ const details=[
   ()=>import('./charm-moth.js?v=1'),
   ()=>import('./charm-hutch-dew.js?v=1'),
   ()=>import('./charm-striking-clocks.js?v=1'),
-  ()=>import('./charm-rover-2022.js?v=2'),
+  ()=>import('./charm-rover-2022.js?v=3'),
   ()=>import('./charm-breeze.js?v=2'),
   ()=>import('./charm-flyover.js?v=2'),
   ()=>import('./charm-muon-and-mains.js?v=1'),

@@ -10,7 +10,7 @@ import { decorateRoom, finePosterSheet } from './desk-room.js?v=39';
 import { clockHands, setClock } from './shelf-clock.js?v=2';
 import { corkMaterial, curledPrint, scopeScale } from './desk-finishes.js?v=2';
 import { batchWallPosters } from './desk-poster-batch.js?v=3';
-import { deskBox, deskCylinder } from './desk-box.js?v=3';
+import { deskBox, deskCylinder } from './desk-box.js?v=4';
 
 import { deskScale, deskOrigin, deskWidth, lightRoomSurface, shadeLambert, shareDeskSurfacePrograms } from './desk-surfaces.js?v=5';
 
@@ -102,7 +102,7 @@ export async function furnish(scene, narrow, repaint, software=false, posterMode
     // Keep rounded silhouettes on larger pieces such as the drawers, worktop and instrument cases.
     if((smallGraphics || performanceMode) && Math.min(w,h,d)<(software?.13:smallGraphics?.09:.045) && (smallGraphics || r<.012))r=0;
     const key = [w,h,d,r].join(',');
-    if (!geometry.has(key)) geometry.set(key,r ? deskBox(w,h,d,Math.min(r,h/2,w/2,d/2)) : new T.BoxGeometry(w,h,d));
+    if (!geometry.has(key)) geometry.set(key,deskBox(w,h,d,Math.min(r,h/2,w/2,d/2)));
     return mesh(parent,geometry.get(key),mat,x,y,z);
   }
   function cylinder(p,top,bottom,h,mat,x,y,z,n=22) {
