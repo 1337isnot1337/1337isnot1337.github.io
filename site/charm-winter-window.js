@@ -23,7 +23,9 @@ function drawFrostScroll(ctx,x0,y0,angle,length,curve,weight,rand){
     y+=Math.sin(a)*(length/steps);
     ctx.lineTo(x,y);
   }
-  ctx.strokeStyle='rgba(222,238,252,'+(0.12*weight).toFixed(3)+')';
+  // Keep the ink constant and vary its opacity without parsing a color for every rib.
+  ctx.strokeStyle='#deeefc';
+  ctx.globalAlpha=Math.round(120*weight)/1000;
   ctx.lineWidth=6.5*weight;
   ctx.stroke();
 
@@ -32,7 +34,8 @@ function drawFrostScroll(ctx,x0,y0,angle,length,curve,weight,rand){
     const t=i/steps,a=angle+curve*t*(.65+.55*t),stepLen=length/steps;
     const nx=x+Math.cos(a)*stepLen,ny=y+Math.sin(a)*stepLen;
     const taper=1-t*.72,fade=taper*weight;
-    ctx.strokeStyle='rgba(252,254,255,'+clamp(.68*fade,.08,.82).toFixed(3)+')';
+    ctx.strokeStyle='#fcfeff';
+    ctx.globalAlpha=Math.round(1000*clamp(.68*fade,.08,.82))/1000;
     ctx.lineWidth=Math.max(.55,(1.45-t*.85)*weight);
     ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(nx,ny);ctx.stroke();
     if(t>.06 && t<.96){
@@ -43,11 +46,13 @@ function drawFrostScroll(ctx,x0,y0,angle,length,curve,weight,rand){
           const fa=a+side*(.56+.24*rand())+curve*.12;
           const mx=nx+Math.cos(fa)*frond*.55,my=ny+Math.sin(fa)*frond*.55;
           const fx=nx+Math.cos(fa+side*.20)*frond,fy=ny+Math.sin(fa+side*.20)*frond;
-          ctx.strokeStyle='rgba(244,250,255,'+clamp(.52*fade,.06,.66).toFixed(3)+')';
+          ctx.strokeStyle='#f4faff';
+          ctx.globalAlpha=Math.round(1000*clamp(.52*fade,.06,.66))/1000;
           ctx.lineWidth=Math.max(.45,(1.0-t*.48)*weight);
           ctx.beginPath();ctx.moveTo(nx,ny);ctx.quadraticCurveTo(mx,my,fx,fy);ctx.stroke();
           if(frond>8.5){
-            ctx.strokeStyle='rgba(250,253,255,'+clamp(.40*fade,.05,.52).toFixed(3)+')';
+            ctx.strokeStyle='#fafdff';
+            ctx.globalAlpha=Math.round(1000*clamp(.40*fade,.05,.52))/1000;
             ctx.lineWidth=.5;
             ctx.beginPath();
             for(const st of [.35,.66]){
@@ -154,6 +159,7 @@ function paintPane(ctx,ox,oy,pw,ph,seed,isLower){
 
   // Fine ice-crystal grain woven through the frosted corners.
   const specks=isLower?420:280;
+  ctx.fillStyle='#fcfeff';
   for(let i=0;i<specks;i++){
     const corner=corners[i%4];
     const r=Math.pow(rand(),1.35),theta=rand()*Math.PI*.5;
@@ -162,7 +168,7 @@ function paintPane(ctx,ox,oy,pw,ph,seed,isLower){
     if(x<ox||x>ox+pw||y<oy||y>oy+ph)continue;
     const a=(1-r)*(.16+rand()*.34);
     const sz=.8+rand()*1.6;
-    ctx.fillStyle='rgba(252,254,255,'+a.toFixed(3)+')';
+    ctx.globalAlpha=Math.round(1000*a)/1000;
     ctx.fillRect(x,y,sz,sz);
   }
   ctx.restore();
@@ -241,6 +247,20 @@ function applyConiferSnow(T,outdoors){
   return ()=>{col.array.set(orig);col.needsUpdate=true;};
 }
 
+// This module loads only in winter. Let input run between panes and reuse
+// the unwiped glass when a change in layout rebuilds the desk.
+const baseCanvas=typeof document==='undefined'?null:document.createElement('canvas');
+if(baseCanvas){
+  baseCanvas.width=W;baseCanvas.height=H;
+  const ctx=baseCanvas.getContext('2d');
+  ctx.scale(W/PW,H/PH);
+  const pw=PW/2,ph=PH/2;
+  for(const [x,y,seed] of [[0,0,12071],[pw,0,12073],[0,ph,12079],[pw,ph,12083]]){
+    paintPane(ctx,x,y,pw,ph,seed,y===ph);
+    await (globalThis.scheduler?.yield?.() ?? new Promise(done=>setTimeout(done,0)));
+  }
+}
+
 export default function(desk){
   const month=new Date().getMonth();
   if((month+1)%12>=3)return;
@@ -252,17 +272,7 @@ export default function(desk){
 
   const restoreConifers=applyConiferSnow(T,model.outdoors);
 
-  // Paint the static winter frost once; wiping only edits a tiny 192x96 mask.
-  const baseCanvas=document.createElement('canvas');
-  baseCanvas.width=W;baseCanvas.height=H;
-  const baseCtx=baseCanvas.getContext('2d');
-  baseCtx.scale(W/PW,H/PH);
-  const pw=PW/2,ph=PH/2;
-  paintPane(baseCtx,0,0,pw,ph,12071,false);
-  paintPane(baseCtx,pw,0,pw,ph,12073,false);
-  paintPane(baseCtx,0,ph,pw,ph,12079,true);
-  paintPane(baseCtx,pw,ph,pw,ph,12083,true);
-
+  // A clean mask for each new window.
   const liveCanvas=document.createElement('canvas');
   liveCanvas.width=W;liveCanvas.height=H;
   const liveCtx=liveCanvas.getContext('2d');

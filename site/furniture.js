@@ -164,7 +164,7 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
     if(charms){charms.wake();return;}
     if(charmsAsked)return;
     charmsAsked=true;
-    import('./desk-charms.js?v=4').then(module=>{
+    import('./desk-charms.js?v=5').then(module=>{
       charms=module.deskCharms({
         scene,camera,stage,redraw,
         model:()=>model,
