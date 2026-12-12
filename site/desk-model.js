@@ -3,7 +3,7 @@ import * as T from './vendor/three/three.module.min.js';
 import { leafPoint, caterpillarRadii } from './desk-botany.js?v=1';
 import { lampProjection } from './desk-lamp.js?v=1';
 import { paintScope, followProbe, drawGraticule } from './desk-scope.js?v=2';
-import { airframeGeometry, wingUnderside } from './model-plane.js?v=2';
+import { airframeGeometry, wingUnderside } from './model-plane.js?v=3';
 import { batchDeskMeshes } from './desk-batch.js?v=2';
 import { boundRigid } from './desk-bounds.js?v=1';
 import { decorateRoom, finePosterSheet } from './desk-room.js?v=39';
@@ -658,7 +658,6 @@ export async function furnish(scene, narrow, repaint, software=false, posterMode
   const plane=detail('airframe',stand,-.04,.58,-.15);
   plane.rotation.set(-.065,-.59,-.045,'YXZ');
   const planeGeometry=airframeGeometry();
-  const shadowAirframe=planeGeometry.attributes.position.clone();
   mesh(plane,planeGeometry,new T.MeshStandardMaterial({vertexColors:true,roughness:.37,metalness:.12}));
   const ivoryEnamel=finish(0xf2dbac,.47), propMetal=finish(0xafaead,.31,.46);
   for(const [z,radius,height,y] of [[-.17,.142,.18,.14],[.18,.136,.162,.137]]){
@@ -1194,7 +1193,7 @@ export async function furnish(scene, narrow, repaint, software=false, posterMode
     c.lineTo(.39,.059);c.moveTo(.45,.060);c.lineTo(.43,.11);c.stroke();
   },0,0,0,true).parent.visible=false;
   const shadow=drawn(detail('rabbit-shadow',pad),.48,.48,()=>{},1.39,.048,.80,true);
-  const projectLampShadow=lampProjection(shadow.material.map,shadowAirframe,()=>leaf.rotation.x*.30);
+  const projectLampShadow=lampProjection(shadow.material.map,planeGeometry.attributes.position,()=>leaf.rotation.x*.30);
   shadow.parent.visible=false;
   const pressedLeaf=detail('pressed-leaf',book,.53,.12,.73);
   const pressed=mesh(pressedLeaf,leafShape,glazedLeaves[2]);

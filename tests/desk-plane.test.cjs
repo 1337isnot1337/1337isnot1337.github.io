@@ -65,6 +65,23 @@ function makeHarness(T, { reduced = false, perf = false, software = false } = {}
   };
 }
 
+test('the airframe shares corners without smearing paint across the panel seams', async () => {
+  const T = await import('../site/vendor/three/three.module.min.js');
+  const { airframeGeometry } = await import('../site/model-plane.js');
+  const { attributes, index } = airframeGeometry();
+  assert.equal(index.count / 3, 3264);
+  assert.ok(attributes.position.count < index.count / 3);
+  const colors = new Set(), color = new T.Color();
+  const paint = i => color.fromBufferAttribute(attributes.color, index.getX(i)).getHex();
+  for (let i = 0; i < index.count; i += 3) {
+    const face = paint(i);
+    assert.equal(paint(i+1), face);
+    assert.equal(paint(i+2), face);
+    colors.add(face);
+  }
+  assert.deepEqual(colors, new Set([0xf3dfb4, 0xb94c40, 0x783e38, 0x426571]));
+});
+
 test('propeller flick kicks counter-torque roll and nose-up pitch, clears the base, and settles to zero active frames', async () => {
   const T = await import('../site/vendor/three/three.module.min.js');
   const { deskLife } = await import('../site/desk-life.js');

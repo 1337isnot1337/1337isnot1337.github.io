@@ -19,7 +19,7 @@ export function wingUnderside(x,z){
 }
 
 export function airframeGeometry() {
-  const positions=[], normals=[], colors=[];
+  const positions=[], normals=[], colors=[], faces=[];
   const ivory=new T.Color(0xf3dfb4), coral=new T.Color(0xb94c40);
   const trim=new T.Color(0x783e38), glass=new T.Color(0x426571);
   function skin(stations,section,paint) {
@@ -39,11 +39,20 @@ export function airframeGeometry() {
     geometry.setIndex(indices);
     geometry.computeVertexNormals();
     const pos=geometry.attributes.position, normal=geometry.attributes.normal;
+    // Neighboring panels share a vertex until the paint changes. Keep the
+    // smooth skin normal on both sides of a stripe.
+    const painted=new Map();
     indices.forEach((index,i)=>{
-      positions.push(pos.getX(index),pos.getY(index),pos.getZ(index));
-      normals.push(normal.getX(index),normal.getY(index),normal.getZ(index));
       const c=panels[Math.floor(i/6)];
-      colors.push(c.r,c.g,c.b);
+      if(!painted.has(c))painted.set(c,[]);
+      const ids=painted.get(c);
+      if(ids[index]===undefined){
+        ids[index]=positions.length/3;
+        positions.push(pos.getX(index),pos.getY(index),pos.getZ(index));
+        normals.push(normal.getX(index),normal.getY(index),normal.getZ(index));
+        colors.push(c.r,c.g,c.b);
+      }
+      faces.push(ids[index]);
     });
     geometry.dispose();
   }
@@ -85,5 +94,6 @@ export function airframeGeometry() {
   shape.setAttribute('position',new T.Float32BufferAttribute(positions,3));
   shape.setAttribute('normal',new T.Float32BufferAttribute(normals,3));
   shape.setAttribute('color',new T.Float32BufferAttribute(colors,3));
+  shape.setIndex(faces);
   return shape;
 }
