@@ -119,6 +119,37 @@ test('a hidden desk keeps work for only its latest layout and resumes it in orde
   assert.deepEqual(visited, ['new texture', 'repaint', 'room', 'objects']);
 });
 
+test('a second drag keeps details paused through a layout change until the desk is visible and quiet', async t => {
+  const { restingWork } = await import('../site/desk-stage.js');
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  let quiet = true;
+  const work = restingWork({ isContextLost: () => false }, () => quiet);
+  assert.equal(work.afterTurn(), undefined);
+  const visited = [];
+  quiet = false;
+  const first = work.afterTurn().then(() => visited.push('import'));
+  work.replace([() => { visited.push('old layout'); }]);
+  work.setVisible(false);
+  work.replace([]);
+  quiet = true;
+  t.mock.timers.runAll();
+  await new Promise(setImmediate);
+  assert.deepEqual(visited, []);
+  quiet = false;
+  work.setVisible(true);
+  const second = work.afterTurn().then(() => visited.push('mount'));
+  t.mock.timers.runAll();
+  await new Promise(setImmediate);
+  assert.deepEqual(visited, []);
+  quiet = true;
+  t.mock.timers.runAll();
+  await Promise.all([first,second]);
+  assert.deepEqual(visited, ['import', 'mount']);
+  t.mock.timers.runAll();
+  await new Promise(setImmediate);
+  assert.equal(work.busy(), false);
+});
+
 test('the desk can build a shelf during startup without sending the next job to a busy driver', async t => {
   const { restingWork } = await import('../site/desk-stage.js');
   t.mock.timers.enable({ apis: ['setTimeout'] });

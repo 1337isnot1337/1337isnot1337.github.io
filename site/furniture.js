@@ -1,6 +1,6 @@
 import * as T from './vendor/three/three.module.min.js';
 import { furnish } from './desk-model.js?v=82';
-import { claimDeskStage, compactDesk, deskPixelRatio, driverIdle, pixelGridQuery, restingWork, seatAtDesk, setDeskLens } from './desk-stage.js?v=13';
+import { claimDeskStage, compactDesk, deskPixelRatio, driverIdle, pixelGridQuery, restingWork, seatAtDesk, setDeskLens } from './desk-stage.js?v=14';
 import { deskOrigin } from './desk-surfaces.js?v=8';
 import { includeBounds } from './desk-bounds.js?v=2';
 import { posterPickLayer } from './desk-poster-batch.js?v=4';
@@ -229,21 +229,20 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
   const life=deskLife(stage,()=>model,redraw,motion,()=>performanceMode,software);
   const inspector=inspectDeskObjects(stage,engine,scene,camera,()=>model,redraw,life,motion);
   // Small details arrive once the desk is drawn and at rest; see desk-charms.js.
-  let charms=null,charmsAsked=false,charmsPending=false,resumeCharms=null;
+  let charms=null,charmsAsked=false;
   // A drag requests a frame before the camera actually starts moving.
   const deskBusy=()=>frame!==0 || movingPixels;
   function wakeCharms(){
-    charmsPending=false;
     if(software||performanceMode||!model||!stage.classList.contains('is-rendered'))return;
-    charmsPending=!visible || document.hidden || deskBusy();
-    if(charmsPending)return;
+    const rest=later.afterTurn();
+    if(rest){rest.then(wakeCharms);return;}
     if(charms){charms.wake();return;}
     if(charmsAsked)return;
     charmsAsked=true;
     import('./desk-charms.js?v=11').then(module=>{
       charms=module.deskCharms({
         scene,camera,stage,redraw,
-        afterTurn(){if(deskBusy())return new Promise(done=>{resumeCharms=done;});},
+        afterTurn:later.afterTurn,
         model:()=>model,
         shadows(){engine.shadowMap.needsUpdate=true;},
         touchable(group){group.traverse(mesh=>{if(mesh.isMesh)extraMeshes.push(mesh);});},
@@ -318,8 +317,13 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
   // textures the opening view did not. Prepare them between gestures instead of during one.
   // Wall assembly only builds geometry. Let it use the time spent waiting
   // for the driver and photos, without making the opening wait for a wall.
-  const later=restingWork(engine.getContext(),next=>shaderJob ? next===buildNextWall :
-    !deskBusy() && stage.classList.contains('is-rendered') && performance.now()-stirred>300);
+  const later=restingWork(engine.getContext(),next=>{
+    if(shaderJob)return next===buildNextWall;
+    // Leave a little more room between flicks before importing the details
+    // than before sending a single batch of textures to the driver.
+    const quiet=next?300:450;
+    return !deskBusy() && stage.classList.contains('is-rendered') && performance.now()-stirred>quiet;
+  });
   for(const type of ['pointermove','pointerdown','keydown','wheel','scroll','touchmove'])
     addEventListener(type,()=>{stirred=performance.now();},{capture:true,passive:true});
   // An object in hand is shown against a softened picture of the room, drawn off screen.
@@ -959,10 +963,6 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
     trackMotion(time,moving);
     model.renderVisible(viewFrustum,engine.shadowMap,renderRoom);
     projectTargets();
-    if(!movingPixels){
-      if(resumeCharms){resumeCharms();resumeCharms=null;}
-      if(charmsPending)wakeCharms();
-    }
     // A resize can rebuild the room with the shaders already linked. In
     // that case the first draw takes over from the temporary samples.
     if(model!==boundedModel)desk.settle();
@@ -1236,7 +1236,6 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
   function visibilityChanged(){
     const shown=visible && !document.hidden;
     later.setVisible(shown);
-    if(shown && charmsPending)wakeCharms();
   }
   if('IntersectionObserver' in window)new IntersectionObserver(([entry])=>{
     visible=entry.isIntersecting;if(visible)resized();else leaveDesk();

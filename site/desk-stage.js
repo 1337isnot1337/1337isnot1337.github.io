@@ -76,13 +76,20 @@ export function driverIdle(gl){
 // Check each step before running it, with a pause between driver jobs.
 export function restingWork(gl,canRun){
   let steps=[],running=false,visible=true;
+  const waiting=[];
   const pause=time=>new Promise(resolve=>setTimeout(resolve,time));
   async function run(){
-    if(running || !visible || !steps.length)return;
+    if(running || !visible || (!steps.length && !waiting.length))return;
     running=true;
-    while(visible && steps.length && !gl.isContextLost()){
+    while(visible && (steps.length || waiting.length) && !gl.isContextLost()){
+      if(waiting.length && canRun()){
+        for(const done of waiting)done();
+        waiting.length=0;
+        await pause(0);
+        continue;
+      }
       const started=performance.now();
-      let linking=false,blocked=false;
+      let linking=false,blocked=!steps.length;
       while(steps.length && !linking && performance.now()-started<4){
         if(!canRun(steps.at(-1))){blocked=true;break;}
         linking=steps.pop()();
@@ -108,6 +115,12 @@ export function restingWork(gl,canRun){
     add(...next){
       steps.push(...next.reverse());
       run();
+    },
+    // A new layout replaces the driver jobs. Let paused details wake to
+    // check their own layout before they touch the room.
+    afterTurn(){
+      if(visible && canRun())return;
+      return new Promise(done=>{waiting.push(done);run();});
     },
     busy(){return running;},
   };
