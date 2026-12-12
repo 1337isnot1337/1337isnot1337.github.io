@@ -269,10 +269,10 @@
     const id = link.dataset.project;
     stops.set(id, link.querySelector("strong").textContent.trim());
     const art = document.querySelector('.print[data-project="' + id + '"] img');
-    if (art) stampImages.set(id, art.getAttribute("src"));
+    if (art) stampImages.set(id, art);
   }
   for (const leaf of leaves) {
-    stampImages.set(leaf.dataset.leaf, leaf.querySelector(".leaf-art img").getAttribute("src"));
+    stampImages.set(leaf.dataset.leaf, leaf.querySelector(".leaf-art img"));
   }
   const deskStops = {sound:"flyover", cards:"conjectures", bits:"cpu", numbers:"desk-numbers"};
   let route = [];
@@ -297,7 +297,11 @@
       return item;
     }));
     const artwork = route.slice().reverse().find(id => stampImages.has(id));
-    stamp.src = stampImages.get(artwork) || nightMail.getAttribute("src");
+    const image = stampImages.get(artwork) || nightMail;
+    // The default stamp can reuse the picture on the front.
+    stamp.sizes = image === nightMail ? image.sizes : "clamp(36px, 7vw, 95px)";
+    stamp.srcset = image.srcset;
+    stamp.src = image.src;
   }
 
   function selectLeaf(id) {
@@ -526,14 +530,18 @@
     status.textContent = "";
     try {
       addressPostcard();
-      await Promise.all([nightMail.decode(), stamp.decode(), document.fonts.ready, routingLookup]);
+      // Draw the originals even on small screens that display a smaller copy.
+      const front = new Image(), seal = new Image();
+      front.src = nightMail.src;
+      seal.src = stamp.src;
+      await Promise.all([front.decode(), seal.decode(), document.fonts.ready, routingLookup]);
       const canvas = document.createElement("canvas");
       canvas.width = 1200;
       canvas.height = 1600;
       const ctx = canvas.getContext("2d");
       ctx.fillStyle = "#fff5dd";
       ctx.fillRect(0, 0, 1200, 1600);
-      ctx.drawImage(nightMail, 18, 18, 1164, 764);
+      ctx.drawImage(front, 18, 18, 1164, 764);
       ctx.strokeStyle = "#b6a084";
       ctx.setLineDash([8, 7]);
       ctx.beginPath(); ctx.moveTo(0, 800); ctx.lineTo(1200, 800); ctx.stroke();
@@ -550,8 +558,8 @@
         ctx.fillText(item.textContent, 66, y, 620);
         ctx.fillRect(66, y + 15, 590, 1);
       });
-      const side = Math.min(stamp.naturalWidth, stamp.naturalHeight);
-      ctx.drawImage(stamp, (stamp.naturalWidth-side)/2, (stamp.naturalHeight-side)/2, side, side, 971, 864, 160, 160);
+      const side = Math.min(seal.naturalWidth, seal.naturalHeight);
+      ctx.drawImage(seal, (seal.naturalWidth-side)/2, (seal.naturalHeight-side)/2, side, side, 971, 864, 160, 160);
       // Lay out the same address as the paper, including wrapped place and carrier names.
       const lines=[];
       let baseline=0;

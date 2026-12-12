@@ -103,23 +103,26 @@ test('the Pages build preserves content and preloads exactly the opening graph a
   assert.match(later, /import\("[^"]+\/charm-winter-window\.js"\)/, 'winter stays optional');
 });
 
-test('each responsive print declares its actual pixel size and keeps the original', () => {
+test('responsive prints, notebook photo and postcard declare their actual sizes and keep the originals', () => {
   for (const page of ['', 'projects/', 'projects/hack-cpu/', 'projects/integer-factoring/', 'projects/conway-99/']) {
     const dom = new JSDOM(fs.readFileSync('site/' + page + 'index.html', 'utf8'));
-    const images = dom.window.document.querySelectorAll('.print img, .project-card img, .hero-figure img');
-    assert.equal(images.length, page === '' || page === 'projects/' ? 6 : 1);
+    const images = dom.window.document.querySelectorAll(
+      '.print img, .project-card img, .hero-figure img, .notebook-robotics .leaf-art img, .postcard-front');
+    assert.equal(images.length, page === '' ? 8 : page === 'projects/' ? 6 : 1);
     for (const image of images) {
       assert.ok(image.sizes);
-      assert.ok(image.srcset.includes(image.src + ' 840w'));
       const candidates = image.srcset.split(',').map(candidate => candidate.trim().split(' '));
-      assert.deepEqual(candidates.map(([, width]) => width), ['280w', '420w', '448w', '560w', '640w', '840w']);
+      assert.equal(candidates.at(-1)[0], image.src);
+      const widths = image.src.endsWith('/reefscape.webp') ? [288, 448, 560, 672, 768, 960, 1152, 1440]
+        : image.src.endsWith('/night-mail.webp') ? [432, 720, 936, 1200] : [280, 420, 448, 560, 640, 840];
+      assert.deepEqual(candidates.map(([, width]) => width), widths.map(width => width + 'w'));
       for (const [file, size] of candidates) {
         const data = fs.readFileSync(path.join('site', file));
         // The print set uses lossy WebP, with a single VP8 frame after the RIFF header.
         assert.equal(data.toString('ascii', 8, 16), 'WEBPVP8 ', file);
         const width = data.readUInt16LE(26) & 0x3fff;
         assert.equal(width + 'w', size, file);
-        assert.equal(data.readUInt16LE(28) & 0x3fff, width * 5 / 4, file);
+        assert.equal(data.readUInt16LE(28) & 0x3fff, width * image.height / image.width, file);
       }
     }
     dom.window.close();

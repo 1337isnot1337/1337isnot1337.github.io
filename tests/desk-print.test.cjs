@@ -28,6 +28,39 @@ function mountStudio(url = 'https://itsdavis.com/', seed) {
   return { dom, window, doc };
 }
 
+test('the postcard shows a stamp-sized preview and decodes originals for export', async t => {
+  for (const [stop, selector] of [
+    ['about-robotics', '#about-robotics .leaf-art img'],
+    ['conway', '.print[data-project="conway"] img'],
+    ['desk', '.postcard-front'],
+  ]) {
+    const { window, doc } = mountStudio(undefined, win => {
+      win.sessionStorage.setItem('cinna-postcard', JSON.stringify([stop]));
+      win.fetch = async () => ({ ok: false });
+    });
+    t.after(() => window.close());
+    const decodes = [];
+    doc.fonts = { ready: Promise.resolve() };
+    window.HTMLImageElement.prototype.decode = function () {
+      decodes.push([this.src, this.srcset]);
+      return Promise.reject(new Error('offline'));
+    };
+    doc.querySelector('.drawer-post').showModal = () => {};
+    doc.querySelector('[data-object="drawer"]').click();
+    doc.querySelector('[data-object="keepsake"]').click();
+    const stamp = doc.querySelector('.cat-stamp'), artwork = doc.querySelector(selector);
+    assert.ok(stamp.srcset && stamp.sizes, stop);
+    assert.equal(stamp.srcset, artwork.srcset);
+    assert.equal(stamp.src, artwork.src);
+    assert.equal(decodes.length, 0);
+    doc.querySelector('#save-post').click();
+    assert.deepEqual(decodes, [[doc.querySelector('.postcard-front').src, ''], [artwork.src, '']]);
+    await new Promise(resolve => setImmediate(resolve));
+    assert.match(doc.querySelector('#post-status').textContent, /try again/i);
+    assert.equal(doc.querySelector('#save-post').disabled, false);
+  }
+});
+
 test('printing the resting desk populates the archival inventory ledger and clears it afterward', () => {
   const { window, doc } = mountStudio('https://itsdavis.com/', (win, d) => {
     win.localStorage.setItem('shelf-paperclips', JSON.stringify(['flyover', 'conway']));

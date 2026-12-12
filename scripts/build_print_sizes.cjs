@@ -3,12 +3,18 @@ const { execFileSync } = require('node:child_process');
 const fs = require('node:fs');
 const path = require('node:path');
 
-const prints = path.join(__dirname, '../site/assets/prints');
-for (const file of fs.globSync('*.webp', { cwd: prints })) {
-  for (const width of [280, 448, 560]) {
-    const output = path.join(prints, 'shelf', width + '-' + file);
-    // Resize from the full 840 px decode to preserve the fine threads and print grain.
-    execFileSync('vips', ['resize', path.join(prints, file),
-      output + '[Q=90,effort=6,smart-subsample=true,strip]', String(width / 840), '--kernel', 'lanczos3']);
+const assets = path.join(__dirname, '../site/assets');
+function resize(source, originalWidth, widths, folder = '') {
+  for (const width of widths) {
+    const output = path.join(path.dirname(source), folder, width + '-' + path.basename(source));
+    // Always resize from the full decode to preserve the fine threads and print grain.
+    execFileSync('vips', ['resize', source,
+      output + '[Q=90,effort=6,smart-subsample=true,strip]', String(width / originalWidth), '--kernel', 'lanczos3']);
   }
 }
+
+for (const file of fs.globSync('prints/*.webp', { cwd: assets })) {
+  resize(path.join(assets, file), 840, [280, 448, 560], 'shelf');
+}
+resize(path.join(assets, 'studio/reefscape.webp'), 1440, [448, 560, 672, 768, 960, 1152]);
+resize(path.join(assets, 'studio/night-mail.webp'), 1200, [432, 720, 936]);
