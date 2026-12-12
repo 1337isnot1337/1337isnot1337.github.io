@@ -1,6 +1,27 @@
 /* Personal-site reading skin. Research content, math fonts and status semantics
    remain owned by the generated catalogue. Load after its stylesheet. */
+@font-face {
+  font-family: "Newsreader Latin";
+  font-weight: 400 800;
+  font-display: swap;
+  src: url("reader-fonts/newsreader.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Newsreader Latin";
+  font-style: italic;
+  font-weight: 400 800;
+  font-display: swap;
+  src: url("reader-fonts/newsreader-italic.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Geist Latin";
+  font-weight: 400 900;
+  font-display: swap;
+  src: url("reader-fonts/geist.woff2") format("woff2");
+}
 :root {
+  --serif: "Newsreader Latin", Georgia, "Times New Roman", serif;
+  --sans: "Geist Latin", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --paper: #fffbf6;
   --surface: #fffdf9;
   --ink: #422c41;

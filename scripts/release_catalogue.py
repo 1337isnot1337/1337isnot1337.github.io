@@ -225,15 +225,18 @@ def apply_reader_skin(output):
         originals = re.findall(r'<link rel="stylesheet" href="(/(?:[^"?#]+/)?assets/site\.css)">', text)
         if len(originals) != 1 or text.count('</head>') != 1 or 'id="website-reader-style"' in text:
             raise ValueError(f"Unrecognized reader stylesheet shell: {page}")
-        href = originals[0][:-len("site.css")] + name
-        link = f'<link id="website-reader-style" rel="stylesheet" href="{escape(href, quote=True)}">'
-        # Append only a stylesheet in the head. The entire body is unchanged.
-        page.write_text(text.replace('</head>', link + '\n</head>', 1))
+        base = escape(originals[0].removesuffix("site.css"), quote=True)
+        link = f'<link id="website-reader-style" rel="stylesheet" href="{base}{name}">'
+        # Every page uses both regular faces. Leave italics to the stylesheet.
+        preload = ''.join(f'<link rel="preload" as="font" type="font/woff2" crossorigin '
+                          f'href="{base}reader-fonts/{face}.woff2">\n' for face in ("newsreader", "geist"))
+        page.write_text(text.replace('</head>', link + '\n' + preload + '</head>', 1))
         links.append(link)
     asset = output / "assets" / name
     asset.parent.mkdir(exist_ok=True)
     if asset.exists():
         raise ValueError("Reader asset unexpectedly overlaps source output")
+    shutil.copytree(HERE / "reader-fonts", asset.parent / "reader-fonts")
     asset.write_bytes(css)
     for page, link in zip(pages, links):
         if page.read_text().count(link) != 1:
