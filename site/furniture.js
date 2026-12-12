@@ -1,5 +1,5 @@
 import * as T from './vendor/three/three.module.min.js';
-import { furnish } from './desk-model.js?v=74';
+import { furnish } from './desk-model.js?v=75';
 import { claimDeskStage, compactDesk, deskPixelRatio, driverIdle, pixelGridQuery, restingWork, seatAtDesk, setDeskLens } from './desk-stage.js?v=7';
 import { deskOrigin } from './desk-surfaces.js?v=5';
 import { includeBounds } from './desk-bounds.js?v=1';
@@ -166,7 +166,7 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
     if(charms){charms.wake();return;}
     if(charmsAsked)return;
     charmsAsked=true;
-    import('./desk-charms.js?v=6').then(module=>{
+    import('./desk-charms.js?v=7').then(module=>{
       charms=module.deskCharms({
         scene,camera,stage,redraw,
         model:()=>model,

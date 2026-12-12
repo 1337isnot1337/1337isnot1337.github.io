@@ -1,6 +1,6 @@
 // Team 2022 (Titan Robotics) fabric-wrapped bumpers on the robotics cart rover,
 // plus a quiet once-per-day 20:22 local-time bench pit check when the cart is in view.
-import { deskBox } from './desk-box.js?v=2';
+import { deskBox } from './desk-box.js?v=3';
 
 export const PIT_HOUR=20, PIT_MINUTE=22, PIT_DURATION=5.75;
 const MODULE_ORDER=[0,1,3,2]; // FL -> FR -> RR -> RL around the chassis

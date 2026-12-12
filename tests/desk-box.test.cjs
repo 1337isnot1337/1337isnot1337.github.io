@@ -18,3 +18,18 @@ test('cached desk bevels preserve rounded-box geometry and texture coordinates',
     }
   }
 });
+
+test('desk cylinders share cap centers without changing triangles, normals or the UV seam', async () => {
+  const T = await import('../site/vendor/three/three.module.min.js');
+  const { deskCylinder } = await import('../site/desk-box.js');
+  for (const [top,bottom,h,n] of [[.2,.2,.4,12], [.1,.3,.01,12], [.45,.05,1,5], [1,1,.2,48], [0,.1,.2,6], [.1,0,.2,6]]) {
+    const reference = new T.CylinderGeometry(top,bottom,h,n);
+    const actual = deskCylinder(top,bottom,h,n);
+    assert.deepEqual(actual.groups, reference.groups);
+    if (top && bottom) assert.ok(actual.attributes.position.count < reference.attributes.position.count);
+    const before = reference.toNonIndexed(), after = actual.toNonIndexed();
+    for (const name of ['position','normal','uv']) {
+      assert.deepEqual(after.attributes[name].array, before.attributes[name].array, name);
+    }
+  }
+});

@@ -10,7 +10,7 @@ import { decorateRoom, finePosterSheet } from './desk-room.js?v=39';
 import { clockHands, setClock } from './shelf-clock.js?v=2';
 import { corkMaterial, curledPrint, scopeScale } from './desk-finishes.js?v=2';
 import { batchWallPosters } from './desk-poster-batch.js?v=3';
-import { deskBox } from './desk-box.js?v=2';
+import { deskBox, deskCylinder } from './desk-box.js?v=3';
 
 import { deskScale, deskOrigin, deskWidth, lightRoomSurface, shadeLambert, shareDeskSurfacePrograms } from './desk-surfaces.js?v=5';
 
@@ -108,7 +108,7 @@ export async function furnish(scene, narrow, repaint, software=false, posterMode
   function cylinder(p,top,bottom,h,mat,x,y,z,n=22) {
     if(smallGraphics)n=Math.min(n,software?12:16);
     const key='cylinder/'+[top,bottom,h,n].join('/');
-    if(!geometry.has(key))geometry.set(key,new T.CylinderGeometry(top,bottom,h,n));
+    if(!geometry.has(key))geometry.set(key,deskCylinder(top,bottom,h,n));
     return mesh(p,geometry.get(key),mat,x,y,z);
   }
   function bead(p,x,y,z,rx,ry,rz,mat) {

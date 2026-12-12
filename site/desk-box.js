@@ -41,3 +41,50 @@ export function deskBox(w,h,d,radius){
   }
   return geometry;
 }
+
+// Cylinders with the same number of sides share the same UVs and triangles.
+// Each step along the rim has two wall vertices and two flat cap vertices.
+// All triangles on a cap can use a single center.
+const cylinders=new Map();
+function cylinderPattern(n){
+  const ring=[],wall=[],top=[],bottom=[],uv=[];
+  const center=4*(n+1);
+  for(let i=0;i<=n;i++){
+    const u=i/n,angle=u*2*Math.PI,x=Math.sin(angle),z=Math.cos(angle);
+    ring.push({x,z});
+    uv.push(u,1,u,0,(1+z)/2,(1+x)/2,(1+z)/2,(1-x)/2);
+    if(i===n)break;
+    const j=4*i,next=j+4;
+    wall.push(j,j+1,next,j+1,next+1,next);
+    top.push(j+2,next+2,center);
+    bottom.push(next+3,j+3,center+1);
+  }
+  uv.push(.5,.5,.5,.5);
+  return {ring,center,index:new T.Uint16BufferAttribute([...wall,...top,...bottom],1),uv:new T.Float32BufferAttribute(uv,2)};
+}
+
+export function deskCylinder(top,bottom,h,n){
+  // The tips of the pencils are cones, with just one cap.
+  if(!top||!bottom)return new T.CylinderGeometry(top,bottom,h,n);
+  if(!cylinders.has(n))cylinders.set(n,cylinderPattern(n));
+  const {ring,center,index,uv}=cylinders.get(n);
+  const geometry=new T.BufferGeometry(),slope=(bottom-top)/h,unit=new T.Vector3();
+  const position=new T.BufferAttribute(new Float32Array((center+2)*3),3);
+  const normal=new T.BufferAttribute(new Float32Array((center+2)*3),3);
+  for(let i=0;i<=n;i++){
+    const {x,z}=ring[i],j=i*4;
+    position.setXYZ(j,x*top,h/2,z*top);position.setXYZ(j+1,x*bottom,-h/2,z*bottom);
+    position.copyAt(j+2,position,j);position.copyAt(j+3,position,j+1);
+    unit.set(x,slope,z).normalize();
+    normal.setXYZ(j,unit.x,unit.y,unit.z);normal.copyAt(j+1,normal,j);
+    normal.setY(j+2,1);normal.setY(j+3,-1);
+  }
+  position.setY(center,h/2);position.setY(center+1,-h/2);
+  normal.setY(center,1);normal.setY(center+1,-1);
+  geometry.setIndex(index.clone());
+  geometry.setAttribute('position',position);
+  geometry.setAttribute('normal',normal);
+  geometry.setAttribute('uv',uv.clone());
+  geometry.addGroup(0,6*n,0);geometry.addGroup(6*n,3*n,1);geometry.addGroup(9*n,3*n,2);
+  return geometry;
+}
