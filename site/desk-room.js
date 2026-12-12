@@ -73,7 +73,7 @@ export async function decorateRoom(world, { yieldToBrowser, desk, narrow, smallG
   for(const mat of foliage)mat.userData.tintFamily='ivy';
 
   function poster([id, wall, aspect, x, y, w, tilt], index, collection) {
-    const { roots, ink, cutout, rows } = collection;
+    const { roots, ink, rows } = collection;
     const height = w / aspect;
     const frame = tag(group(walls[wall], x, y, .071), 'room-' + id, [0, 0, 0], w, height);
     frame.userData.roomPoster = true;
@@ -92,7 +92,7 @@ export async function decorateRoom(world, { yieldToBrowser, desk, narrow, smallG
       uv.setXY(i, (column + pad + uv.getX(i) * (1 - 2 * pad)) / 7,
         (rows - 1 - row + pad + uv.getY(i) * (1 - 2 * pad)) / rows);
     }
-    const print = new T.Mesh(plane, id === 'tux' ? cutout : ink);
+    const print = new T.Mesh(plane, ink);
     print.receiveShadow = true;
     frame.add(print);
     if (id !== 'tux') {
@@ -147,10 +147,10 @@ export async function decorateRoom(world, { yieldToBrowser, desk, narrow, smallG
     const atlas = new T.Texture();
     atlas.colorSpace = T.SRGBColorSpace;
     atlas.anisotropy = 4;
-    const ink = new T.MeshStandardMaterial({ map: atlas, roughness: .93, alphaTest: .28 });
-    const cutout = ink.clone();
-    cutout.side = T.DoubleSide;
-    const collection = { roots: [], atlas, ink, cutout, rows: Math.ceil(artworks.length / 7) };
+    // One material keeps the cutout on its wall's sheet. The other prints
+    // still have paper behind their ink when turned over in the hand.
+    const ink = new T.MeshStandardMaterial({ map: atlas, roughness: .93, alphaTest: .28, side: T.DoubleSide });
+    const collection = { roots: [], atlas, ink, rows: Math.ceil(artworks.length / 7) };
     prints.set(name, collection);
     artworks.forEach((art, index) => poster(art, index, collection));
   }
