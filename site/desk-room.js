@@ -162,7 +162,7 @@ export async function decorateRoom(world, { yieldToBrowser, desk, narrow, smallG
         if (current.atlas.userData.fine) return;
         current.atlas.image = loaded.image;
         current.atlas.needsUpdate = true;
-      });
+      }, current.atlas);
     }
     for (const [key, collection] of prints)
       for (const root of collection.roots) root.visible = key === name;

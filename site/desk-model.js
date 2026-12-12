@@ -6,7 +6,7 @@ import { paintScope, followProbe, drawGraticule } from './desk-scope.js?v=2';
 import { airframeGeometry, wingUnderside } from './model-plane.js?v=2';
 import { batchDeskMeshes } from './desk-batch.js?v=2';
 import { boundRigid } from './desk-bounds.js?v=1';
-import { decorateRoom, finePosterSheet } from './desk-room.js?v=37';
+import { decorateRoom, finePosterSheet } from './desk-room.js?v=38';
 import { clockHands, setClock } from './shelf-clock.js?v=2';
 import { corkMaterial, curledPrint, scopeScale } from './desk-finishes.js?v=2';
 import { batchWallPosters } from './desk-poster-batch.js?v=3';
@@ -27,6 +27,30 @@ function makeWeave(){
   }
   fiber.putImageData(pixels,0,0);
   return {canvas,seed};
+}
+
+// Only wait for pictures used in the opening view. A cloned texture (the floor)
+// shares its source with the desk, even when a separate texture loads the image.
+export function deskPictures(loader,repaint){
+  const pending=new Map();
+  function load(uri,onLoad,target){
+    let resolve;
+    const ready=new Promise(done=>{resolve=done;});
+    const texture=loader.load(uri,()=>{finish();onLoad?.();repaint();},undefined,finish);
+    const source=(target||texture).source;
+    pending.set(source,ready);
+    function finish(){pending.delete(source);resolve();}
+    return texture;
+  }
+  function waitForPictures(textures){
+    const waiting=[...textures].map(t=>t && pending.get(t.source)).filter(Boolean);
+    if(!waiting.length)return;
+    return new Promise(done=>{
+      const timeout=setTimeout(done,1200);
+      Promise.all(waiting).then(()=>{clearTimeout(timeout);done();});
+    });
+  }
+  return {load,waitForPictures};
 }
 
 export async function furnish(scene, narrow, repaint, software=false, posterMode='professional', smallGraphics=software, shadowDepth=null, performanceMode=false, thinShelves=software||performanceMode, deferFarWalls=false) {
@@ -97,9 +121,9 @@ export async function furnish(scene, narrow, repaint, software=false, posterMode
     const path=new T.CatmullRomCurve3(points.map(v=>new T.Vector3(...v)));
     return mesh(p,new T.TubeGeometry(path,Math.max(10,points.length*(smallGraphics?2:3)),r,smallGraphics?5:6,false),mat);
   }
-  const loader = new T.TextureLoader().setCrossOrigin(undefined);
-  function photo(uri,onLoad) {
-    const t=loader.load(uri,()=>{onLoad?.();repaint();});t.colorSpace=T.SRGBColorSpace;t.anisotropy=software?1:4;return t;
+  const {load,waitForPictures}=deskPictures(new T.TextureLoader().setCrossOrigin(undefined),repaint);
+  function photo(uri,onLoad,target) {
+    const t=load(uri,onLoad,target);t.colorSpace=T.SRGBColorSpace;t.anisotropy=software?1:4;return t;
   }
   // Detail maps add paper fibres and the crossing threads of book cloth.
   // The paper and the leaves continue the cloth's deterministic grain sequence.
@@ -145,8 +169,8 @@ export async function furnish(scene, narrow, repaint, software=false, posterMode
   const loadedWood=photo(smallGraphics?'assets/furniture/grain-small.webp':'assets/furniture/grain.webp',()=>{
     if(woodMap.userData.fine)return;
     woodMap.image=loadedWood.image;woodMap.needsUpdate=true;floorMap.needsUpdate=true;
-  });
-  const relief=software?null:loader.load(smallGraphics?'assets/furniture/grain-relief-small.webp':'assets/furniture/grain-relief.webp',repaint);
+  },woodMap);
+  const relief=software?null:load(smallGraphics?'assets/furniture/grain-relief-small.webp':'assets/furniture/grain-relief.webp');
   if(relief){relief.wrapS=relief.wrapT=T.RepeatWrapping;relief.anisotropy=4;}
   const wood=new T.MeshStandardMaterial({
     map:woodMap,roughnessMap:relief,bumpMap:relief,bumpScale:.011,roughness:.84,color:0xd9beaa
@@ -506,7 +530,7 @@ export async function furnish(scene, narrow, repaint, software=false, posterMode
   const mainMat=[[matLeft,matFar],[matRight,matFar],[matRight,matNear-cornerCut],[matRight-cornerCut,matNear],[matLeft,matNear]];
   const leatherUnder=finish(0x726347);
   matStock(pad,mainMat,.030,leatherUnder);
-  const hide=loader.load('assets/furniture/blotter.webp',repaint);
+  const hide=load('assets/furniture/blotter.webp');
   hide.wrapS=hide.wrapT=T.RepeatWrapping;hide.repeat.set(matWidth/1.5,2.8/1.5);hide.anisotropy=4;
   const blotter=new T.MeshStandardMaterial({color:0x697a67,map:hide,bumpMap:hide,bumpScale:.012,roughness:.83,roughnessMap:hide});
   matStock(pad,mainMat,.013,blotter,0,.030,0);
@@ -1515,5 +1539,5 @@ export async function furnish(scene, narrow, repaint, software=false, posterMode
     const atlas=posterAtlases.get(name);
     return atlas?{url:finePosterSheet(name),textures:[atlas]}:null;
   };
-  return {syncPosters,cullPosters,outdoors,windowBounds,updateSky,shelfGardens,world:room,desk:world,deskScale,endPost,targets,roomProps,roomClocks,details,occluders,deskOccluders,drawer,drawerInterior,flap,cover,lamp,bulbGlass:fastMaterials.get(bulbGlass)||bulbGlass,scopeScreen:fastMaterials.get(scopeScreen)||scopeScreen,ceilingPlaster:fastMaterials.get(ceilingPlaster)||ceilingPlaster,tuneScope,contactMap,daylight,night,coveLevel,coveMode,deskTilt,coves,showPosters,posterCap,poseHover,projectLampShadow,flexCable,titleLooseFile,pencilBounds:{book:book.position.x+(narrow?.55:.71),mat:matRight-.10},sketchTexture:sketchFace.material.map,readingBulb,fineWood,finePoster,pendingWallCount:()=>pendingWalls.length-pendingIndex,stepPendingWall:()=>pendingIndex<pendingWalls.length?pendingWalls[pendingIndex++]():null};
+  return {waitForPictures,syncPosters,cullPosters,outdoors,windowBounds,updateSky,shelfGardens,world:room,desk:world,deskScale,endPost,targets,roomProps,roomClocks,details,occluders,deskOccluders,drawer,drawerInterior,flap,cover,lamp,bulbGlass:fastMaterials.get(bulbGlass)||bulbGlass,scopeScreen:fastMaterials.get(scopeScreen)||scopeScreen,ceilingPlaster:fastMaterials.get(ceilingPlaster)||ceilingPlaster,tuneScope,contactMap,daylight,night,coveLevel,coveMode,deskTilt,coves,showPosters,posterCap,poseHover,projectLampShadow,flexCable,titleLooseFile,pencilBounds:{book:book.position.x+(narrow?.55:.71),mat:matRight-.10},sketchTexture:sketchFace.material.map,readingBulb,fineWood,finePoster,pendingWallCount:()=>pendingWalls.length-pendingIndex,stepPendingWall:()=>pendingIndex<pendingWalls.length?pendingWalls[pendingIndex++]():null};
 }

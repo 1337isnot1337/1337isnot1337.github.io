@@ -1,5 +1,5 @@
 import * as T from './vendor/three/three.module.min.js';
-import { furnish } from './desk-model.js?v=70';
+import { furnish } from './desk-model.js?v=71';
 import { claimDeskStage, compactDesk, deskPixelRatio, driverIdle, pixelGridQuery, restingWork } from './desk-stage.js?v=6';
 import { deskOrigin } from './desk-surfaces.js?v=4';
 import { includeBounds } from './desk-bounds.js?v=1';
@@ -576,11 +576,8 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
     performance.mark('desk-programs',{detail:{late,spare:known+late-engine.info.programs.length}});
     await compiled;
     await driverIdle(gl);
-    // On a slow connection the programs can be ready before the pictures. Allow them a moment
-    // so the room does not open with bare walls. A picture that failed never arrives.
-    const arriving=texture=>texture && !texture.image, patience=performance.now()+1200;
-    while(current() && performance.now()<patience && [...textures].some(arriving))
-      await new Promise(resolve=>setTimeout(resolve,40));
+    if(!current())return;
+    await model.waitForPictures(textures);
     // Split texture uploads across tasks so the opening frame doesn't do them all at once.
     let start=performance.now();
     for(const texture of textures){

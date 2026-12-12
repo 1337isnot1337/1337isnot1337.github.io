@@ -41,6 +41,35 @@ test('the reflections are preloaded the way the stage loads them', () => {
   assert.ok(fs.readFileSync('site/desk-stage.js', 'utf8').includes("new T.TextureLoader().load('assets/furniture/workshop-light.webp'"));
 });
 
+test('the opening waits only for visible pictures, including shared sources, and skips failed requests', async t => {
+  const T = await import('../site/vendor/three/three.module.min.js');
+  const { deskPictures } = await import('../site/desk-model.js');
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const requests = {}, events = [];
+  const { load, waitForPictures } = deskPictures({
+    load(name, success, progress, error) {
+      requests[name] = { success, error };
+      return new T.Texture();
+    }
+  }, () => events.push('paint'));
+  const wood = new T.Texture(), floor = wood.clone();
+  load('grain', () => events.push('wood'), wood);
+  const missing = load('missing'), poster = load('poster');
+  const opening = Promise.resolve(waitForPictures(new Set([null, floor, missing]))).then(() => events.push('open'));
+  requests.missing.error();
+  await new Promise(setImmediate);
+  assert.deepEqual(events, [], 'the floor still needs the image being loaded for the desk');
+  requests.grain.success();
+  await opening;
+  assert.deepEqual(events, ['wood', 'paint', 'open'], 'a failed picture and an unseen poster do not delay drawing');
+
+  const turn = waitForPictures([poster]);
+  t.mock.timers.tick(1200);
+  await turn;
+  requests.poster.success();
+  assert.deepEqual(events, ['wood', 'paint', 'open', 'paint'], 'a picture that outlasts the timeout still repaints');
+});
+
 test('a hidden desk keeps work for only its latest layout and resumes it in order', async () => {
   const { restingWork } = await import('../site/desk-stage.js');
   const work = restingWork({ isContextLost: () => false }, () => true);
