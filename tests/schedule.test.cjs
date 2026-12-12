@@ -103,5 +103,10 @@ test('schedule loader versions its binary by content', () => {
   const binary = fs.readFileSync('site/imsa-map/schedule_bg.wasm');
   const digest = createHash('sha256').update(binary).digest('hex').slice(0,12);
   const html = fs.readFileSync('site/imsa-map/index.html','utf8');
-  assert.ok(html.includes(`schedule_bg.wasm?v=${digest}`), 'update loader version when rebuilding WASM');
+  const url = `./schedule_bg.wasm?v=${digest}`;
+  const doc = new JSDOM(html).window.document;
+  assert.equal(doc.querySelector('link[rel="preload"][as="fetch"][crossorigin]')?.getAttribute('href'), url);
+  assert.ok(html.includes(`fetch(new URL("${url}"`), 'use the preloaded binary when starting the app');
+  assert.equal(WebAssembly.Module.customSections(new WebAssembly.Module(binary), 'name').length, 0,
+    'omit compiler debug names from the published schedule');
 });

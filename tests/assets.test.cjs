@@ -35,6 +35,14 @@ test('the Pages build preserves content and preloads exactly the opening graph a
     assert.ok(!reading.includes(selector), selector);
     assert.ok(read('portfolio.css').includes(selector), selector);
   }
+  const schedule = new JSDOM(read('imsa-map/index.html'));
+  const app = schedule.window.document;
+  assert.ok(app.querySelector('link[rel="stylesheet"][href^="/reading.css?"]'));
+  const binary = app.querySelector('link[as="fetch"][crossorigin]').getAttribute('href');
+  const boot = app.querySelector('script[type="module"]').textContent;
+  assert.ok(boot.includes(binary) && boot.includes('WebAssembly.instantiateStreaming'));
+  assert.ok(!boot.includes('schedule.js'), 'no second trip for the bindings');
+  schedule.window.close();
   const dom = new JSDOM(html, { url: 'https://itsdavis.com/', runScripts: 'outside-only' });
   const { window } = dom;
   t.after(() => window.close());

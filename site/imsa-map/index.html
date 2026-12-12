@@ -7,6 +7,7 @@
     <meta name="description" content="Turn an IMSA PowerSchool schedule into five-day room lists, separated by semester. Your schedule stays in your browser, with nothing uploaded or saved." />
     <link rel="canonical" href="https://itsdavis.com/imsa-map/" />
     <link rel="icon" href="../assets/prints/favicon.png" />
+    <link rel="preload" as="fetch" type="application/wasm" crossorigin href="./schedule_bg.wasm?v=184b3fb3ba9c" />
     <link rel="stylesheet" href="../shelf.css?v=30" />
     <style>
       body {
@@ -110,7 +111,7 @@
       try {
         const [{ default: init }, binary] = await Promise.all([
           import("./schedule.js"),
-          fetch(new URL("./schedule_bg.wasm?v=d159c6081798", import.meta.url)),
+          fetch(new URL("./schedule_bg.wasm?v=184b3fb3ba9c", import.meta.url)),
         ]);
         await init({ module_or_path: binary });
         requestAnimationFrame(() => {

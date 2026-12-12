@@ -71,6 +71,21 @@ async function stylesheet(output, name, sources) {
   return '<link rel="stylesheet" href="/' + name + '?v=' + version(code) + '">';
 }
 
+// The schedule is the only page that uses its bindings. Include them in the
+// module that starts the app while the browser fetches the preloaded binary.
+async function buildSchedule(output, font, reading) {
+  const page = read('imsa-map/index.html');
+  const [script, contents] = page.match(/<script type="module">([\s\S]*?)<\/script>/);
+  const { outputFiles } = await esbuild.build({
+    stdin: { contents, resolveDir: path.join(site, 'imsa-map') },
+    bundle: true, write: false, minify: true, format: 'esm', target: 'es2022',
+  });
+  const packed = page.replace(script, () => '<script type="module">' + outputFiles[0].text + '</script>')
+    .replace(/<link rel="stylesheet" href="\.\.\/shelf\.css\?[^"]+"\s*\/>/, font + '\n    ' + reading);
+  fs.mkdirSync(path.join(output, 'imsa-map'), { recursive: true });
+  fs.writeFileSync(path.join(output, 'imsa-map/index.html'), packed);
+}
+
 async function buildAssets(output) {
   const packed = path.join(output, 'packed');
   fs.mkdirSync(packed, { recursive: true });
@@ -115,6 +130,7 @@ async function buildAssets(output) {
   const shared = read('shelf.css').replace(/\/\* shelf-only \*\/[\s\S]*?\/\* end shelf-only \*\//g, '');
   const reading = await stylesheet(output, 'reading.css', [shared, read('projects/project-pages.css')]);
   const font = html.match(/<link rel="preload" as="font"[^>]+>/)[0];
+  await buildSchedule(output, font, reading);
   const pages = ['projects/**/index.html', 'about/index.html', 'privacy/index.html', 'research-notes/index.html'];
   for (const file of fs.globSync(pages, { cwd: site })) {
     const page = read(file);
