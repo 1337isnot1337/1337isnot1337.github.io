@@ -6,7 +6,7 @@ import { includeBounds } from './desk-bounds.js?v=2';
 import { posterPickLayer } from './desk-poster-batch.js?v=4';
 import { inspectDeskObjects, inspectionMeshes } from './desk-inspect.js?v=25';
 
-import { attachDeskPointer } from './desk-pointer.js?v=30';
+import { attachDeskPointer } from './desk-pointer.js?v=31';
 
 import { deskLife } from './desk-life.js?v=23';
 import { deskView } from './desk-view.js?v=15';

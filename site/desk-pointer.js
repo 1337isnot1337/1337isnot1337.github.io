@@ -107,11 +107,11 @@ export function attachDeskPointer(stage,{pick,track,hover=()=>{},brush=()=>{},to
   stage.addEventListener('pointerup',e=>{
     if(press?.id!==e.pointerId)return;
     clickTarget=press.target;
-    suppress=Boolean(press.mode || (press.part && tapPart(press.part)));
-    // Refresh the cursor on release. Steering at the end of an orbit would
-    // immediately turn back the other way if the drag ended near an edge.
-    const orbited=press.mode==='orbit';
-    endPress();if(active())aim(e,!orbited);
+    const dragged=Boolean(press.mode);
+    suppress=dragged || Boolean(press.part && tapPart(press.part));
+    // Refresh the cursor, but wait for fresh movement before steering.
+    // A drag can end near an edge after moving either the camera or a prop.
+    endPress();if(active())aim(e,!dragged);
   });
   stage.addEventListener('pointercancel',e=>{if(press?.id===e.pointerId)leave();});
   stage.addEventListener('lostpointercapture',e=>{

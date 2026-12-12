@@ -146,7 +146,7 @@ test('desk controls preserve keyboard focus, browser zoom, and shelf arrow keys'
   dom.window.attachDeskPointer(stage, {
     pick: () => pickedObject, track: (x,y,blocked) => overObject.push(blocked),
     zoomBy: delta => zoomDeltas.push(delta),
-    orbitBy: (x, y) => cameraMoves.push([x,y]), endOrbit() {}, gesture: () => false
+    orbitBy: (x, y) => cameraMoves.push([x,y]), endOrbit() {}, gesture: part => part === 'lamp'
   });
   let activations = 0;
   lamp.addEventListener('click', () => activations++);
@@ -212,6 +212,17 @@ test('desk controls preserve keyboard focus, browser zoom, and shelf arrow keys'
   mouse('pointermove',2,0);
   nextFrame();
   assert.equal(overObject.length,3,'the next pointer movement can steer normally');
+  pickedObject = 'lamp';
+  const before = cameraMoves.length;
+  mouse('pointerdown',90,1);
+  mouse('pointermove',4,1);
+  mouse('pointerup',4,0);
+  nextFrame();
+  assert.equal(cameraMoves.length,before,'moving an object leaves the camera in place');
+  assert.equal(overObject.length,3,'releasing the object near the edge must not turn the camera');
+  mouse('pointermove',2,0);
+  nextFrame();
+  assert.equal(overObject.length,4,'steering resumes when the pointer moves again');
   dom.window.close();
 });
 test('catalogue matches accents, case, and whitespace; empty search can recover', () => {
