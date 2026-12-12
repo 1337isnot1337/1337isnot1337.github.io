@@ -74,7 +74,7 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
   // A moving frame draws fewer pixels. Resizing the canvas for it would reallocate the drawing
   // buffer, and stall a frame, whenever motion starts, adapts or settles. So the canvas keeps
   // its resting size; a moving frame is drawn into its corner and enlarged pixel for pixel.
-  let motionScale=1;
+  let motionScale=1,drawGrid=false;
   function setResolution(moving=movingPixels){
     movingPixels=moving;
     if(!viewWidth)return;
@@ -82,6 +82,19 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
     const ratio=desk.frame(viewWidth,viewHeight,grid);
     motionScale=moving?Math.min(1,deskPixelRatio({width:viewWidth,height:viewHeight,software,performanceMode,
       coarsePointer,grid,canvasGrid,moving,scale:sampling.scale})/ratio):1;
+    // Reproduce the screen's two-pixel SVG tile in the moving picture.
+    // This saves the browser several full-size composites on every turn.
+    const inline=moving && grid && !canvasGrid && !software && !performanceMode;
+    if(inline!==drawGrid){
+      drawGrid=inline;
+      canvas.toggleAttribute('data-moving-grid',inline);
+    }
+    const {outputSize,cell}=enlarger.material.uniforms;
+    if(!inline){cell.value.x=0;return;}
+    const d=devicePixelRatio;
+    outputSize.value.set(Math.round(viewWidth*d),Math.round(viewHeight*d));
+    // The offset, repeating tile and dot round differently at fractional zoom.
+    cell.value.set(Math.round(d),Math.max(1,Math.floor(2*d)),Math.ceil(d));
   }
   const fullFrame=new T.Vector2(),copies=new Map();
   const area=new T.Vector4(),restored=new T.Vector4();
@@ -100,10 +113,22 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
   const enlarger=makeEnlarger();
   function makeEnlarger(){
     const material=new T.ShaderMaterial({
-      uniforms:{frame:{value:null}},
+      uniforms:{frame:{value:null},outputSize:{value:new T.Vector2()},cell:{value:new T.Vector3()}},
       vertexShader:'varying vec2 vFrame;void main(){vFrame=uv;gl_Position=vec4(position.xy,0.,1.);}',
       // The copied pixels are already toned and encoded for the screen.
-      fragmentShader:'uniform sampler2D frame;varying vec2 vFrame;void main(){gl_FragColor=texture2D(frame,vFrame);}',
+      fragmentShader:`uniform sampler2D frame;
+        uniform vec2 outputSize;
+        uniform vec3 cell;
+        varying vec2 vFrame;
+        void main(){
+          gl_FragColor=texture2D(frame,vFrame);
+          if(cell.x>0.){
+            vec2 pixel=floor(vec2(vFrame.x,1.-vFrame.y)*outputSize);
+            vec2 tile=mod(pixel-cell.x,cell.y);
+            vec2 offset=(1.-step(vec2(cell.z),tile))*vec2(-cell.x,cell.x)/outputSize;
+            gl_FragColor=mix(gl_FragColor,texture2D(frame,vFrame+offset),.24);
+          }
+        }`,
       depthTest:false,depthWrite:false,
     });
     const quad=new T.Mesh(new T.PlaneGeometry(2,2),material);quad.frustumCulled=false;
@@ -131,7 +156,7 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
     return texture;
   }
   function renderRoom(){
-    if(motionScale>=1){engine.render(scene,camera);return;}
+    if(motionScale>=1 && !drawGrid){engine.render(scene,camera);return;}
     engine.getDrawingBufferSize(fullFrame);
     const ratio=engine.getPixelRatio();
     const width=Math.max(1,Math.round(fullFrame.x*motionScale)),height=Math.max(1,Math.round(fullFrame.y*motionScale));

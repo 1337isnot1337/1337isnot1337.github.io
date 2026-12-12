@@ -4,7 +4,7 @@
     image-rendering: pixelated;
   }
 
-  .desktop-picture.is-rendered .furniture-canvas:not([data-pixel-sampling]) {
+  .desktop-picture.is-rendered .furniture-canvas:not([data-pixel-sampling]):not([data-moving-grid]) {
     filter: url("/assets/pixel-grid.svg?v=4#grid");
   }
 }
