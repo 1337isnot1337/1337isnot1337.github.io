@@ -15,7 +15,10 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # Only the timer has to decide whether to rebuild. Pushes and manual
+  # releases can start the real build without queuing an empty job first.
   refresh:
+    if: github.event_name == 'schedule'
     runs-on: ubuntu-latest
     outputs:
       needed: ${{ steps.check.outputs.needed }}
@@ -23,36 +26,34 @@ jobs:
       - name: Check live source and website revisions
         id: check
         env:
-          EVENT: ${{ github.event_name }}
           WEBSITE_SHA: ${{ github.sha }}
         run: |
           python3 - <<'PY'
           import json, os, subprocess, urllib.request
           needed = True
-          if os.environ["EVENT"] == "schedule":
-              try:
-                  sha = subprocess.check_output(
-                      ["git", "ls-remote", "https://github.com/1337isnot1337/solved-conjectures.git", "refs/heads/main"],
-                      text=True, timeout=20,
-                  ).split()[0]
-                  root = "https://itsdavis.com/solved-conjectures/"
-                  def read(name):
-                      request = urllib.request.Request(root + name + "?source=" + sha, headers={"Cache-Control": "no-cache"})
-                      with urllib.request.urlopen(request, timeout=15) as response:
-                          return json.load(response)
-                  p = read("catalogue-provenance.json")
-                  m = read("build-manifest.json")
-                  needed = not (
-                      p.get("mode") == "current"
-                      and p.get("current_catalogue_validation") == "passed"
-                      and p.get("attempted_source", {}).get("commit") == sha
-                      and p.get("rendered_source", {}).get("commit") == sha
-                      and p.get("website_commit") == os.environ["WEBSITE_SHA"]
-                      and m.get("source_commit") == sha
-                      and m.get("source_dirty") is False
-                  )
-              except Exception as error:
-                  print("Could not establish freshness; rebuild:", error)
+          try:
+              sha = subprocess.check_output(
+                  ["git", "ls-remote", "https://github.com/1337isnot1337/solved-conjectures.git", "refs/heads/main"],
+                  text=True, timeout=20,
+              ).split()[0]
+              root = "https://itsdavis.com/solved-conjectures/"
+              def read(name):
+                  request = urllib.request.Request(root + name + "?source=" + sha, headers={"Cache-Control": "no-cache"})
+                  with urllib.request.urlopen(request, timeout=15) as response:
+                      return json.load(response)
+              p = read("catalogue-provenance.json")
+              m = read("build-manifest.json")
+              needed = not (
+                  p.get("mode") == "current"
+                  and p.get("current_catalogue_validation") == "passed"
+                  and p.get("attempted_source", {}).get("commit") == sha
+                  and p.get("rendered_source", {}).get("commit") == sha
+                  and p.get("website_commit") == os.environ["WEBSITE_SHA"]
+                  and m.get("source_commit") == sha
+                  and m.get("source_dirty") is False
+              )
+          except Exception as error:
+              print("Could not establish freshness; rebuild:", error)
           print("Refresh needed:", needed)
           with open(os.environ["GITHUB_OUTPUT"], "a") as out:
               out.write("needed=" + str(needed).lower() + "\n")
@@ -60,7 +61,10 @@ jobs:
 
   build:
     needs: refresh
-    if: needs.refresh.outputs.needed == 'true'
+    if: >-
+      !cancelled() &&
+      ((github.event_name != 'schedule' && needs.refresh.result == 'skipped') ||
+       (needs.refresh.result == 'success' && needs.refresh.outputs.needed == 'true'))
     runs-on: ubuntu-24.04
     outputs:
       catalogue_commit: ${{ steps.catalogue.outputs.commit }}
@@ -176,8 +180,10 @@ jobs:
         with:
           path: site
 
+  # An intentional skip of refresh must not skip the rest of the chain.
   publish:
     needs: build
+    if: ${{ !cancelled() && needs.build.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -194,6 +200,7 @@ jobs:
 
   catalogue-freshness:
     needs: [build, publish]
+    if: ${{ !cancelled() && needs.build.result == 'success' && needs.publish.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
