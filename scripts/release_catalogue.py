@@ -246,6 +246,37 @@ def apply_reader_skin(output):
     return {"asset": f"assets/{name}", "sha256": digest, "pages": len(pages)}
 
 
+def word_index(entries):
+    """Preserve every single-word substring, sharing words across results."""
+    documents, rows = {}, []
+    for i, (slug, text) in enumerate(entries):
+        words = sorted({w.lower() if w.isascii() else w for w in text.split(" ") if w})
+        joined = " ".join(words)
+        other = []
+        for word in words:
+            # The catalogue folds accents (including ^ and `) and Unicode in JS.
+            if not word.isascii() or not word.isprintable() or "^" in word or "`" in word:
+                other.append(word)
+            elif joined.find(word) == joined.rfind(word):
+                # A longer word already covers any extra occurrence, e.g. graph in graphs.
+                documents.setdefault(word, []).append(i)
+        rows.append({"slug": slug, "search": " ".join(other), "gaps": []})
+
+    # Words present in exactly the same results need just one ID. Sort by
+    # result list so successive IDs are close and store only their gaps.
+    groups = {}
+    for word, results in documents.items():
+        groups.setdefault(tuple(results), []).append(word)
+    vocabulary = []
+    previous = [0] * len(rows)
+    for number, results in enumerate(sorted(groups)):
+        vocabulary.append(" ".join(groups[results]))
+        for i in results:
+            rows[i]["gaps"].append(number - previous[i])
+            previous[i] = number
+    return {"words": vocabulary, "rows": rows}
+
+
 def defer_full_text(output):
     """Use the checked search index instead of repeating it in every result row."""
     page = output / "index.html"
@@ -257,7 +288,9 @@ def defer_full_text(output):
     # Keep the original page if the generator changes its search format.
     source = (output / "assets/site.js").read_text()
     hook = "      if (updateUrl) writeUrl();\n    };"
-    if (source.count(hook) != 1 or "normalize(row.dataset.search || row.textContent)" not in source
+    match = "item.text.includes(token)"
+    if (source.count(hook) != 1 or source.count(match) != 1 or '.toLocaleLowerCase("en")' not in source
+            or "normalize(row.dataset.search || row.textContent)" not in source
             or "const indexed = rows.map(" not in source or "const tokens =" not in source):
         return
     row = re.compile(r'(<article class="result-row" data-result="([^"]+)") data-search="([^"]*)"')
@@ -267,18 +300,25 @@ def defer_full_text(output):
     if len(inline) != html.count(' data-search="') or inline != entries:
         return
 
+    # Only quoted phrases require the original order and repetitions.
+    data = json.dumps(word_index(entries), ensure_ascii=False, separators=(",", ":")).encode()
+    word_file = "words-" + hashlib.sha256(data).hexdigest()[:16] + ".json"
+
     # Extend the generated filter on the catalogue home only. Other pages
     # retain the original script, including their table of contents.
     helper = (HERE.parent / "site/research-search.js").read_text()
     extension = hook.replace("\n    };", "\n      if (tokens.length) ensureFullText();\n    };")
-    code = source.replace(hook, extension + "\n\n" + indent(helper, "    "))
+    code = source.replace(match, "matchToken(item, token)")
+    code = code.replace(hook, extension + "\n\n" + indent(helper, "    "))
     name = "search-" + hashlib.sha256(code.encode()).hexdigest()[:16] + ".js"
     version = hashlib.sha256(index).hexdigest()[:16]
     url = script[1].removesuffix("assets/") + "search.json?v=" + version
-    tag = f'<script src="{script[1]}{name}" data-index-url="{url}" defer></script>'
+    tag = (f'<script src="{script[1]}{name}" data-index-url="{url}" '
+           f'data-words-url="{script[1]}{word_file}" defer></script>')
     (output / "assets" / name).write_text(code)
+    (output / "assets" / word_file).write_bytes(data)
     page.write_text(row.sub(r'\1', html.replace(script[0], tag, 1)))
-    return {"asset": f"assets/{name}", "index": url, "rows": len(inline)}
+    return {"asset": f"assets/{name}", "index": url, "words": f"assets/{word_file}", "rows": len(inline)}
 
 
 def add_portfolio_home(output):

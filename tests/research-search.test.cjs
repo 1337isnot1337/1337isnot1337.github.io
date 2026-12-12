@@ -3,12 +3,12 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
 
-function catalogue(fetch) {
+function catalogue(fetch, wordsUrl) {
   const indexed = ['one', 'two'].map(slug => ({ row: { dataset: { result: slug } }, text: slug }));
   const refreshes = [];
   const page = {
-    document: { currentScript: { dataset: { indexUrl: '/search.json?v=123' } } },
-    performance, window: {}, setTimeout, fetch, indexed, normalize: text => text.toLowerCase(),
+    document: { currentScript: { dataset: { indexUrl: '/search.json?v=123', wordsUrl } } },
+    performance, window: {}, setTimeout, fetch, indexed, normalize: text => text.normalize('NFKD').toLowerCase(),
     search: { value: 'first' }, count: {}, empty: {},
     applyFilters(updateUrl) { refreshes.push([page.search.value, updateUrl]); },
     refreshes,
@@ -32,6 +32,76 @@ test('a single full-text request refilters the current query without changing hi
   assert.deepEqual(calls, ['/search.json?v=123']);
   assert.deepEqual(page.refreshes, [['second', false]]);
   assert.deepEqual(page.indexed.map(entry => entry.text), ['first', 'second']);
+});
+
+test('terms keep substring matches but quoted phrases need the original order', async () => {
+  const calls = [];
+  const page = catalogue(async url => {
+    calls.push(url);
+    return { ok: true, json: async () => url === '/words.json'
+      ? { words: ['graph', 'wrong', 'perfect'],
+          rows: ['one', 'two'].map(slug => ({ slug, gaps: [0, 2], search: 'ΠΣ' })) }
+      : [{ slug: 'one', search: 'a perfect graph ΠΣ' }, { slug: 'two', search: 'a graph is perfect ΠΣ' }] };
+  }, '/words.json');
+  page.search.value = 'perfe graph';
+  await page.ensureFullText();
+  await page.ensureFullText();
+  assert.deepEqual(calls, ['/words.json']);
+  assert.ok(page.indexed.every(item => page.matchToken(item, 'perfe')));
+  assert.ok(page.indexed.every(item => !page.matchToken(item, 'wrong')));
+  assert.ok(page.indexed.every(item => page.matchToken(item, 'πς')));
+  assert.ok(page.indexed.every(item => !page.matchToken(item, 'graph perfect')));
+  page.search.value = '"perfect graph"';
+  await page.ensureFullText();
+  assert.deepEqual(page.indexed.map(item => page.matchToken(item, 'perfect graph')), [true, false]);
+  page.search.value = 'perfect';
+  await page.ensureFullText();
+  assert.deepEqual(calls, ['/words.json', '/search.json?v=123']);
+});
+
+test('a quoted query skips the word list and a missing list falls back to the checked index', async () => {
+  for (const value of ['"one two"', '＂one two＂', 'one']) {
+    const calls = [];
+    const page = catalogue(async url => {
+      calls.push(url);
+      if (url === '/words.json') return { ok: false };
+      return { ok: true, json: async () => [
+        { slug: 'one', search: 'one two' }, { slug: 'two', search: 'two one' },
+      ] };
+    }, '/words.json');
+    page.search.value = value;
+    await page.ensureFullText();
+    assert.deepEqual(calls, value === 'one' ? ['/words.json', '/search.json?v=123'] : ['/search.json?v=123']);
+    assert.equal(page.matchToken(page.indexed[0], 'one two'), true);
+    assert.equal(page.matchToken(page.indexed[1], 'one two'), false);
+  }
+});
+
+test('clearing a failed word search avoids downloading the larger fallback', async () => {
+  const calls = [];
+  const page = catalogue(async url => { calls.push(url); return { ok: false }; }, '/words.json');
+  const request = page.ensureFullText();
+  page.search.value = '';
+  page.count.textContent = '2 results';
+  await request;
+  assert.deepEqual(calls, ['/words.json']);
+  assert.equal(page.count.textContent, '2 results');
+});
+
+test('invalid word references fall back without mixing entries', async () => {
+  const calls = [];
+  const page = catalogue(async url => {
+    calls.push(url);
+    return { ok: true, json: async () => url === '/words.json'
+      ? { words: ['wrong'], rows: [
+          { slug: 'one', gaps: [0], search: '' }, { slug: 'two', gaps: [1], search: '' },
+        ] }
+      : [{ slug: 'one', search: 'first' }, { slug: 'two', search: 'second' }] };
+  }, '/words.json');
+  await page.ensureFullText();
+  assert.deepEqual(calls, ['/words.json', '/search.json?v=123']);
+  assert.deepEqual(page.indexed.map(item => page.matchToken(item, 'first')), [true, false]);
+  assert.ok(page.indexed.every(item => !page.matchToken(item, 'wrong')));
 });
 
 test('an interrupted or mismatched search leaves the listings intact and allows a retry', async () => {

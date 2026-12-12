@@ -98,24 +98,29 @@ class CatalogueRelease(unittest.TestCase):
         assets = self.output / 'assets'
         assets.mkdir(parents=True)
         script = '<script src="/solved-conjectures/assets/site.js" defer></script>'
-        body = ('<article class="result-row" data-result="math" data-search="A &amp; B" '
+        body = ('<article class="result-row" data-result="math" data-search="B A &amp; B" '
                 'data-status="partial"><a href="/math/">A &amp; B</a></article>')
         page = self.output / 'index.html'
         page.write_text(script + body)
         source = assets / 'site.js'
-        code = ('    const indexed = rows.map(row => normalize(row.dataset.search || row.textContent));\n'
+        code = ('    const normalize = text => text.toLocaleLowerCase("en");\n'
+                '    const indexed = rows.map(row => normalize(row.dataset.search || row.textContent));\n'
                 '    const applyFilters = () => {\n      const tokens = [];\n'
+                '      indexed.forEach(item => tokens.every(token => item.text.includes(token)));\n'
                 '      if (updateUrl) writeUrl();\n    };')
         source.write_text(code)
         index = self.output / 'search.json'
-        for data in ([], [{"slug": "other", "search": "A & B"}], [{"slug": "math", "search": "A"}]):
+        for data in ([], [{"slug": "other", "search": "B A & B"}], [{"slug": "math", "search": "A"}]):
             index.write_text(json.dumps(data))
             self.assertIsNone(release.defer_full_text(self.output))
             self.assertEqual(page.read_text(), script + body)
 
-        original = json.dumps([{"slug": "math", "search": "A & B"}])
+        original = json.dumps([{"slug": "math", "search": "B A & B"}])
         index.write_text(original)
         source.write_text('/* Different filter implementation */')
+        self.assertIsNone(release.defer_full_text(self.output))
+        self.assertEqual(page.read_text(), script + body)
+        source.write_text(code.replace('item.text.includes(token)', 'matchesPhrase(item, token)'))
         self.assertIsNone(release.defer_full_text(self.output))
         self.assertEqual(page.read_text(), script + body)
         source.write_text(code)
@@ -123,9 +128,25 @@ class CatalogueRelease(unittest.TestCase):
         self.assertEqual(meta['rows'], 1)
         self.assertTrue((self.output / meta['asset']).is_file())
         self.assertIn(f'data-index-url="{meta["index"]}"', page.read_text())
-        self.assertEqual(page.read_text().split('</script>')[1], body.replace(' data-search="A &amp; B"', ''))
+        self.assertIn(f'data-words-url="/solved-conjectures/{meta["words"]}"', page.read_text())
+        self.assertEqual(json.loads((self.output / meta['words']).read_text()),
+                         {"words": ["& a b"], "rows": [{"slug": "math", "gaps": [0], "search": ""}]})
+        self.assertEqual(page.read_text().split('</script>')[1], body.replace(' data-search="B A &amp; B"', ''))
         self.assertEqual(index.read_text(), original)
         self.assertEqual(source.read_text(), code)
+
+    def test_word_search_keeps_substrings_and_leaves_diacritics_to_the_browser(self):
+        data = release.word_index([('graphs', 'Graph graph aph A GRAPH Erdős x^2 a`b ΠΣ'),
+                                   ('trees', 'tree graph'), ('cuts', 'cut tree')])
+        self.assertEqual(set(data['words']), {'graph', 'tree', 'cut'})
+        self.assertEqual(len(data['words']), 3)
+        self.assertEqual(set(data['rows'][0]['search'].split()), {'Erdős', 'x^2', 'a`b', 'ΠΣ'})
+        for row, expected in zip(data['rows'], [{'graph'}, {'graph', 'tree'}, {'tree', 'cut'}]):
+            found, index = set(), 0
+            for gap in row['gaps']:
+                index += gap
+                found.add(data['words'][index])
+            self.assertEqual(found, expected)
 
     def test_unknown_reader_shell_does_not_replace_existing_release(self):
         self.run_release()
