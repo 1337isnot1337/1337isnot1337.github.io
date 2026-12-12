@@ -90,6 +90,39 @@ class CatalogueRelease(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'Unrecognized reader stylesheet shell'):
             release.apply_reader_skin(staged)
 
+    def test_search_text_only_moves_when_the_checked_index_matches_every_row(self):
+        assets = self.output / 'assets'
+        assets.mkdir(parents=True)
+        script = '<script src="/solved-conjectures/assets/site.js" defer></script>'
+        body = ('<article class="result-row" data-result="math" data-search="A &amp; B" '
+                'data-status="partial"><a href="/math/">A &amp; B</a></article>')
+        page = self.output / 'index.html'
+        page.write_text(script + body)
+        source = assets / 'site.js'
+        code = ('    const indexed = rows.map(row => normalize(row.dataset.search || row.textContent));\n'
+                '    const applyFilters = () => {\n      const tokens = [];\n'
+                '      if (updateUrl) writeUrl();\n    };')
+        source.write_text(code)
+        index = self.output / 'search.json'
+        for data in ([], [{"slug": "other", "search": "A & B"}], [{"slug": "math", "search": "A"}]):
+            index.write_text(json.dumps(data))
+            self.assertIsNone(release.defer_full_text(self.output))
+            self.assertEqual(page.read_text(), script + body)
+
+        original = json.dumps([{"slug": "math", "search": "A & B"}])
+        index.write_text(original)
+        source.write_text('/* Different filter implementation */')
+        self.assertIsNone(release.defer_full_text(self.output))
+        self.assertEqual(page.read_text(), script + body)
+        source.write_text(code)
+        meta = release.defer_full_text(self.output)
+        self.assertEqual(meta['rows'], 1)
+        self.assertTrue((self.output / meta['asset']).is_file())
+        self.assertIn(f'data-index-url="{meta["index"]}"', page.read_text())
+        self.assertEqual(page.read_text().split('</script>')[1], body.replace(' data-search="A &amp; B"', ''))
+        self.assertEqual(index.read_text(), original)
+        self.assertEqual(source.read_text(), code)
+
     def test_unknown_reader_shell_does_not_replace_existing_release(self):
         self.run_release()
         previous = (self.output / 'index.html').read_text()

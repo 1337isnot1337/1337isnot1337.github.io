@@ -5,7 +5,7 @@ Current and fallback builds never share output. A failed current build cannot
 supply any files to the release. Research checkouts are read-only inputs.
 """
 from datetime import datetime, timezone
-from html import escape
+from html import escape, unescape
 import argparse
 import hashlib
 import json
@@ -16,6 +16,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+from textwrap import indent
 
 HERE = Path(__file__).resolve().parent
 REPOSITORY = "https://github.com/1337isnot1337/solved-conjectures"
@@ -242,6 +243,41 @@ def apply_reader_skin(output):
     return {"asset": f"assets/{name}", "sha256": digest, "pages": len(pages)}
 
 
+def defer_full_text(output):
+    """Use the checked search index instead of repeating it in every result row."""
+    page = output / "index.html"
+    html = page.read_text()
+    script = re.search(r'<script src="(/(?:[^"?#]+/)?assets/)site\.js" defer></script>', html)
+    if not script or ' data-search="' not in html:
+        return
+
+    # Keep the original page if the generator changes its search format.
+    source = (output / "assets/site.js").read_text()
+    hook = "      if (updateUrl) writeUrl();\n    };"
+    if (source.count(hook) != 1 or "normalize(row.dataset.search || row.textContent)" not in source
+            or "const indexed = rows.map(" not in source or "const tokens =" not in source):
+        return
+    row = re.compile(r'(<article class="result-row" data-result="([^"]+)") data-search="([^"]*)"')
+    inline = [(slug, unescape(text)) for _, slug, text in row.findall(html)]
+    index = (output / "search.json").read_bytes()
+    entries = [(entry["slug"], entry.get("search")) for entry in json.loads(index)]
+    if len(inline) != html.count(' data-search="') or inline != entries:
+        return
+
+    # Extend the generated filter on the catalogue home only. Other pages
+    # retain the original script, including their table of contents.
+    helper = (HERE.parent / "site/research-search.js").read_text()
+    extension = hook.replace("\n    };", "\n      if (tokens.length) ensureFullText();\n    };")
+    code = source.replace(hook, extension + "\n\n" + indent(helper, "    "))
+    name = "search-" + hashlib.sha256(code.encode()).hexdigest()[:16] + ".js"
+    version = hashlib.sha256(index).hexdigest()[:16]
+    url = script[1].removesuffix("assets/") + "search.json?v=" + version
+    tag = f'<script src="{script[1]}{name}" data-index-url="{url}" defer></script>'
+    (output / "assets" / name).write_text(code)
+    page.write_text(row.sub(r'\1', html.replace(script[0], tag, 1)))
+    return {"asset": f"assets/{name}", "index": url, "rows": len(inline)}
+
+
 def add_portfolio_home(output):
     nav = '<nav class="site-nav" aria-label="Main navigation">'
     home = '<a class="portfolio-home" href="https://itsdavis.com/">Home</a>'
@@ -312,6 +348,9 @@ def release(current, fallback, output, base_url, config, run_url=None):
             provenance["notice_pages"] = annotate_snapshot(selected, provenance, config)
         verify_annotation(selected, provenance)
         provenance["website_reader"] = apply_reader_skin(selected)
+        search = defer_full_text(selected)
+        if search:
+            provenance["website_search"] = search
         add_portfolio_home(selected)
         provenance["breadcrumb_schema_pages"] = add_breadcrumb_schema(selected)
         (selected / "catalogue-provenance.json").write_text(json.dumps(provenance, indent=2) + "\n")
