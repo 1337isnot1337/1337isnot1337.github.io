@@ -18,7 +18,7 @@ const edgeSpeed=(value,threshold)=>{
 };
 
 export function deskView(){
-  let travel=0,depth=0,yaw=0,pitch=0;
+  let travel=0,depth=0,yaw=0,pitch=0,moving=false;
   let zoom=0, zoomTarget=0, lookX=0, lookY=0, lookDelay=0;
 
   function drag(x,y){
@@ -40,13 +40,15 @@ export function deskView(){
     zoomTarget=clamp(zoomTarget-delta*.00115,Math.log(.72),Math.log(1.72));
   }
 
-  function step(dt,reduced){
+  function step(elapsed,reduced){
+    // The desk stops drawing when it rests. Time before a gesture must not
+    // advance it, and one missed frame should not skip the rest of a turn.
+    const dt=Math.min(elapsed,moving?1/30:1/60);
     const lastTravel=travel,lastDepth=depth;
     // Give a passing pointer time to click an object near the edge.
     const waiting=lookDelay>0;
-    const time=waiting?Math.min(dt,.04):dt;
-    const steerTime=Math.max(0,time-lookDelay);
-    lookDelay=Math.max(0,lookDelay-time);
+    const steerTime=Math.max(0,dt-lookDelay);
+    lookDelay=Math.max(0,lookDelay-dt);
     const position=Math.abs(travel)/orbitTravel;
     // Match the angular speed near the front and the back despite the drag curve.
     const slope=(Math.abs(travel)<frontTravel?frontGain:sideGain)+4*rearGain/orbitTravel*position**3;
@@ -60,14 +62,15 @@ export function deskView(){
     pitch=Math.abs(depth-pitch)<.005?depth:pitch+(depth-pitch)*blend;
     zoom=Math.abs(zoomTarget-zoom)<.002?zoomTarget:zoom+(zoomTarget-zoom)*blend;
 
+    moving=waiting||travel!==lastTravel||depth!==lastDepth||Math.abs(wrap(yaw-angle,Math.PI))>.000001||pitch!==depth||zoom!==zoomTarget;
     return {
       yaw, below:pitch, above:Math.max(0,-pitch)/upwardTravel, zoom:Math.exp(zoom), rear:Math.abs(yaw)>2.24?Math.sign(yaw):0,
-      move:waiting||travel!==lastTravel||depth!==lastDepth||Math.abs(wrap(yaw-angle,Math.PI))>.000001||pitch!==depth||zoom!==zoomTarget
+      move:moving
     };
   }
 
   function faceFront(){
-    travel=0;depth=0;yaw=0;pitch=0;
+    travel=0;depth=0;yaw=0;pitch=0;moving=false;
     look(0,0);
   }
   return {drag,look,step,faceFront,wheel};

@@ -1,6 +1,23 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 
+test('a fast turn adapts within two consecutive missed refreshes',async()=>{
+  const {motionSampler}=await import('../site/furniture.js');
+  for(const [software,performanceMode,gap] of [[false,false,1000/30],[false,true,1000/30],[true,false,1000/15]]){
+    const sampling=motionSampler(software,performanceMode);
+    let time=100;
+    sampling.frame(time);
+    sampling.frame(time+=gap);
+    assert.equal(sampling.scale,1);
+    sampling.pause();
+    sampling.frame(time+=5000);
+    sampling.frame(time+=gap);
+    assert.equal(sampling.scale,1,'a second gesture starts its own measurement');
+    sampling.frame(time+=gap);
+    assert.ok(sampling.scale<1,'a short, clearly overloaded turn adapts before it is over');
+  }
+});
+
 test('motion sampling responds to alternating missed refreshes and recovers after steady frames',async()=>{
   const {motionSampler}=await import('../site/furniture.js');
   for(const [software,performanceMode,refresh] of [[false,false,1000/60],[false,true,1000/60],[true,false,1000/30]]){

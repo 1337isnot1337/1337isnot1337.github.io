@@ -9,7 +9,7 @@ import { inspectDeskObjects, inspectionMeshes } from './desk-inspect.js?v=25';
 import { attachDeskPointer } from './desk-pointer.js?v=29';
 
 import { deskLife } from './desk-life.js?v=23';
-import { deskView } from './desk-view.js?v=14';
+import { deskView } from './desk-view.js?v=15';
 import { drawerTravel } from './desk-drawer.js?v=1';
 import { setClock } from './shelf-clock.js?v=2';
 import { bindRoomActions } from './room-actions.js?v=5';
@@ -21,20 +21,24 @@ export function motionSampler(software,performanceMode=false){
   const budget=1000/(software?30:performanceMode?55:45);
   const slow=budget*(reduced?1.14:1.1);
   const step=reduced?.16:.12, floor=reduced?.52:.64, recover=reduced?6:4;
-  let previous=0,frames=0,total=0,fastWindows=0;
+  let previous=0,frames=0,total=0,missed=0,fastWindows=0;
   return {
     scale:1,
-    pause(){previous=frames=total=fastWindows=0;},
+    pause(){previous=frames=total=missed=fastWindows=0;},
     frame(time){
       const gap=time-previous,first=previous===0;
       previous=time;
       if(first)return;
+      // A quick drag can be over in six frames. Respond sooner to consecutive
+      // large misses, keeping the longer window for uneven frame pacing.
+      missed=gap>budget*1.3?missed+1:0;
       total+=Math.min(gap,1.75*budget);
-      if(++frames<6)return;
+      if(++frames<6 && missed<2)return;
       const average=total/frames;
-      frames=total=0;
-      fastWindows=average<budget*.95?fastWindows+1:0;
-      if(average>slow)this.scale=Math.max(floor,this.scale-step);
+      const overloaded=missed>=2 || average>slow;
+      frames=total=missed=0;
+      fastWindows=!overloaded && average<budget*.95?fastWindows+1:0;
+      if(overloaded)this.scale=Math.max(floor,this.scale-step);
       else if(fastWindows>=recover){this.scale=Math.min(1,this.scale+step);fastWindows=0;}
     }
   };
@@ -154,7 +158,7 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
   let gazeX=0,gazeY=0,targetX=0,targetY=0;
   const flatPan=()=>software||performanceMode;
   let animating=false,wasCameraMoving=false;
-  let orbitDriven=false,zoomDriven=false,lastYaw=0,lastBelow=0,lastZoom=1;
+  let lastYaw=0,lastBelow=0,lastZoom=1;
   const life=deskLife(stage,()=>model,redraw,motion,()=>performanceMode,software);
   const inspector=inspectDeskObjects(stage,engine,scene,camera,()=>model,redraw,life,motion);
   // Small details arrive once the desk is drawn and at rest; see desk-charms.js.
@@ -680,14 +684,12 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
     if((prevDrawer!==drawerAmount && (drawerAmount===0||drawerAmount===1)) ||
        (prevFile!==fileAngle && !previewMoving && fileAngle===folderGoal) || (previewMoved && !previewMoving) ||
        (prevBook!==bookAngle && (bookAngle===0||bookAngle===1)))engine.shadowMap.needsUpdate=true;
-    const posture=view.step(Math.min(.12,elapsed),motion.matches);
-    const cameraMoved=posture.yaw!==lastYaw || posture.below!==lastBelow;
-    const zoomMoved=posture.zoom!==lastZoom;
-    if(!posterWanted && (cameraMoved || zoomMoved))requestFinePosters();
+    const posture=view.step(elapsed,motion.matches);
+    const cameraMoved=posture.yaw!==lastYaw || posture.below!==lastBelow || posture.zoom!==lastZoom;
+    if(!posterWanted && cameraMoved)requestFinePosters();
     lastYaw=posture.yaw;lastBelow=posture.below;lastZoom=posture.zoom;
-    const cameraTravel=(orbitDriven && posture.move && cameraMoved) || (zoomDriven && posture.move && zoomMoved) || drawerMotion.moving;
-    if(!cameraMoved)orbitDriven=false;
-    if(!zoomMoved)zoomDriven=false;
+    // Edge steering keeps turning long after the pointer itself stops moving.
+    const cameraTravel=(posture.move && cameraMoved) || drawerMotion.moving;
     const events=life.update(time,dt,drawerAmount,lampOn,held,posture,fileAngle,previews,bookAngle,activePart,software||performanceMode);
     if(events.tilt!==appliedTilt||appliedModel!==model){
       const tilt=events.tilt,pivot=model.endPost*.45,s=Math.sin(tilt),c=Math.cos(tilt);
@@ -841,7 +843,6 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
   }
   function faceObject(id){
     if(!model?.targets.has(id))return;
-    orbitDriven=zoomDriven=false;
     view.faceFront();
     centered=id;
     centerUntil=performance.now()+3150;
@@ -879,7 +880,7 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
         redraw();
       },80);
     },
-    zoomBy(delta){zoomDriven=true;view.wheel(delta);redraw();},
+    zoomBy(delta){view.wheel(delta);redraw();},
     stopLook(){view.look(0,0);},
     track(x,y,overObject) {
       life.pointerMoved(x,y,performance.now());
@@ -1011,7 +1012,7 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
       gesture(dx,dy,time);detailMoved=true;redraw();return true;
     },
     orbitBy(delta,vertical,time) {
-      centerUntil=0;orbitDriven=true;
+      centerUntil=0;
       view.drag(-delta*.76,vertical);
       if(Math.abs(delta)+Math.abs(vertical)>.035)life.startleMoth(time);
       redraw();
