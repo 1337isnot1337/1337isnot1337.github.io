@@ -9,6 +9,31 @@ const site = path.resolve(__dirname, '../site');
 const read = name => fs.readFileSync(path.join(site, name), 'utf8');
 const version = text => createHash('sha256').update(text).digest('hex').slice(0, 12);
 
+// The desk asks for the year-round details together after the first frame.
+// Pack those imports together, preserving their separate initializers. Leave
+// shared helpers and the seasonal window to the normal split build.
+async function packDetails() {
+  const { outputFiles } = await esbuild.build({
+    entryPoints: [path.join(site, 'desk-charms.js')],
+    bundle: true, write: false, format: 'esm', target: 'es2022',
+    plugins: [{
+      name: 'shared-and-seasonal',
+      setup(build) {
+        build.onResolve({ filter: /^\.\// }, ({ path, kind }) => {
+          if (kind === 'import-statement' || path.startsWith('./charm-winter-window.js'))
+            return { path, external: true };
+        });
+      },
+    }],
+  });
+  return {
+    name: 'desk-details',
+    setup(build) {
+      build.onLoad({ filter: /[/\\]desk-charms\.js$/ }, () => ({ contents: outputFiles[0].text, resolveDir: site }));
+    },
+  };
+}
+
 async function buildDesk(outdir) {
   // In the source tree the preload list names individual modules. In the published
   // loader use the bundle's graph, still behind the same WebGL and data saver checks.
@@ -18,6 +43,7 @@ async function buildDesk(outdir) {
     stdin: { contents, sourcefile: 'studio.js', resolveDir: site },
     outdir, entryNames: 'studio', chunkNames: '[hash]/[name]',
     bundle: true, format: 'esm', splitting: true, metafile: true, minify: true, target: 'es2022',
+    plugins: [await packDetails()],
   });
   const files = metafile.outputs;
   const entries = Object.keys(files);

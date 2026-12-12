@@ -75,8 +75,12 @@ test('the Pages build preserves content and preloads exactly the opening graph a
     visit(entry);
   }
   assert.deepEqual(listed.sort(), [...graph].sort());
-  assert.ok(listed.length < 15, 'keep the individual room modules out of the opening request queue');
+  assert.ok(listed.length <= 7, 'share the desk helpers without one opening request per detail');
   assert.equal(listed.some(file => file.includes('charm')), false);
+  const details = fs.globSync('packed/*/*charm*.js', { cwd: dir });
+  assert.deepEqual(details.map(file => path.basename(file)).sort(), ['charm-winter-window.js', 'desk-charms.js']);
+  const later = read(details.find(file => file.endsWith('/desk-charms.js')));
+  assert.match(later, /import\("[^"]+\/charm-winter-window\.js"\)/, 'winter stays optional');
 });
 
 test('project illustrations offer small and medium prints alongside the original', () => {
