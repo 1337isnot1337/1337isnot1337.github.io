@@ -83,6 +83,7 @@
       let id=item.dataset.object;
       if(id==='pinboard')id=pinned[boardIndex++%pinned.length].dataset.object;
       const photo=photos[id];
+      dialog.classList.toggle('showing-photo',Boolean(photo));
       dialog.querySelector('.photo-piece').hidden=!photo;
       dialog.querySelector('.sketch-piece').hidden=Boolean(photo);
       if(photo){

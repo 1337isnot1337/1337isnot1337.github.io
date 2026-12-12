@@ -996,11 +996,11 @@ details[data-citation-note] a {
   pointer-events: none;
   opacity: 0;
 }
-.spectrum:has(input:not([hidden]):focus-visible) .seek-hint,
+.spectrum-seek:focus-visible + .seek-hint,
 .spectrum:hover .seek-hint:not(:empty) {
   opacity: 1;
 }
-.spectrum:has(input:not([hidden]))::after {
+.spectrum.is-seekable::after {
   content: "Drag to seek";
   position: absolute;
   bottom: 4px;

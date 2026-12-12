@@ -747,6 +747,7 @@ function enableSeeking() {
     return;
   seek.max = audio.duration;
   seek.hidden = false;
+  seek.closest(".spectrum").classList.add("is-seekable");
   seek.setAttribute("aria-valuetext", timestamp(audio.currentTime));
 }
 audio.addEventListener("loadedmetadata", enableSeeking);

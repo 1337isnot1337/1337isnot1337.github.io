@@ -381,15 +381,17 @@ html[data-view] .is-rendered .desk-objects :is(a,button) { cursor:inherit; }
 }
 .pickup-head button { border:1px solid #a69795; border-radius:24px; padding-inline:15px; }
 .pickup-foot { margin-top:9px; flex-wrap:wrap; }
-.pickup:has(.photo-piece:not([hidden])) {
+/* The camera changes many hidden buttons per frame. Keep the photo and
+   spectrogram styles independent of those visibility changes. */
+.pickup.showing-photo {
   --photo-height:min(60dvh,510px); width:min(90vw,calc(var(--photo-height) * var(--print-ratio,1)));
   overflow:visible; padding:0; border:0;
   color:#fff9ef; background:transparent; box-shadow:none;
 }
-.pickup:has(.photo-piece:not([hidden]))::backdrop { background:#211a1ecf; }
-.pickup:has(.photo-piece:not([hidden])) .pickup-head { padding:0 0 10px; }
-.pickup:has(.photo-piece:not([hidden])) .put-down,.pickup .photo-link { color:#fff5e6; }
-.pickup:has(.photo-piece:not([hidden])) .put-down { border-color:#b7a69a; }
+.pickup.showing-photo::backdrop { background:#211a1ecf; }
+.pickup.showing-photo .pickup-head { padding:0 0 10px; }
+.pickup.showing-photo .put-down,.pickup .photo-link { color:#fff5e6; }
+.pickup.showing-photo .put-down { border-color:#b7a69a; }
 .photo-piece .pickup-foot { justify-content:center; }
 .photo-hand {
   width:100%; aspect-ratio:var(--print-ratio,1); display:grid; place-items:center;
