@@ -19,7 +19,7 @@ The catalogue preloads smaller copies of the two regular faces. Proofs that use 
 Run the following in the same directory, then copy all six WOFF2 files here.
 
 ```sh
-characters="§¬¯±²³·¹½ÁÓÖ×Üàáãäèéêëíïñóôö÷ùúüýąĆćčĐĒěıľŁłńňőřŚśŠšťźżžḠệ⅔←↑→↓↔↪∂∆∏∑−√∞∫≈≠≤≥"
+characters="§¬¯±²³·¹½ÀÁÓÖ×Üàáãäåèéêëíïñóôö÷øùúüýąĆćČčĐĒěğıľŁłńňőřŚśşŠšŢťźŻżžșḠệ⅔←↑→↓↔↪∂∆∏∑−√∞∫≈≠≤≥"
 for face in newsreader newsreader-italic geist; do
   fonttools subset "$face.woff2" --unicodes=0-7F,A0,2010-2085,2215 --text="$characters" \
     --layout-features='*' --name-IDs='*' --no-recalc-bounds --no-recalc-timestamp \
