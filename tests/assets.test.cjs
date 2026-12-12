@@ -29,6 +29,9 @@ test('the Pages build preserves content and preloads exactly the opening graph a
     if (page !== 'index.html') assert.match(packed, /href="\/reading\.css\?v=/);
   }
   const reading = read('reading.css');
+  assert.ok(!reading.includes('bricolage-title.woff2'));
+  assert.ok(reading.includes('assets/fonts/bricolage-common.woff2'));
+  assert.ok(read('projects/index.html').includes('href="/assets/fonts/bricolage-common.woff2"'));
   for (const selector of ['.project-page .hero', '.mast nav', '.skip:focus', 'details[data-citation-note]', 'prefers-reduced-motion'])
     assert.ok(reading.includes(selector), selector);
   for (const selector of ['.display-case', '.catalogue-list', '.war-cycle']) {
@@ -53,7 +56,7 @@ test('the Pages build preserves content and preloads exactly the opening graph a
     assert.ok(read(new URL(script.src).pathname));
   }
   for (const file of ['studio', 'shelf']) assert.ok(doc.querySelector('script[src*="/' + file + '.js"][onerror]'));
-  assert.ok(read('portfolio.css').includes('assets/fonts/bricolage.woff2'));
+  assert.ok(read('portfolio.css').includes('assets/fonts/bricolage-title.woff2'));
   const slider = doc.querySelector('script[data-swiper-src]').dataset.swiperSrc;
   window.eval(read(slider));
   const carousel = new window.Swiper('.swiper', { init: false });
@@ -119,6 +122,9 @@ test('only the separate shelf prioritizes its opening print and carousel', () =>
     const dom = new JSDOM(fs.readFileSync(name, 'utf8'));
     const doc = dom.window.document;
     const slider = doc.querySelector('script[data-swiper-src]').dataset.swiperSrc;
+    const face = doc.querySelector('link[rel="preload"][as="font"]').getAttribute('href');
+    assert.equal(face, '/assets/fonts/bricolage-' + (shelf ? 'common' : 'title') + '.woff2');
+    assert.ok(fs.existsSync(path.join('site', face)));
     assert.ok(fs.existsSync(path.join('site', slider)), slider);
     assert.equal(!!doc.querySelector('link[rel="preload"][href="' + slider + '"]'), shelf);
     assert.equal(!!doc.querySelector('.print-flyover img[fetchpriority="high"]:not([loading])'), shelf);

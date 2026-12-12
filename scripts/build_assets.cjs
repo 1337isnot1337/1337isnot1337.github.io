@@ -157,7 +157,8 @@ async function buildAssets(output) {
   // Let the heading font start alongside their shared stylesheet.
   const shared = read('shelf.css').replace(/\/\* shelf-only \*\/[\s\S]*?\/\* end shelf-only \*\//g, '');
   const reading = await stylesheet(output, 'reading.css', [shared, read('projects/project-pages.css')]);
-  const font = html.match(/<link rel="preload" as="font"[^>]+>/)[0];
+  const font = html.match(/<link rel="preload" as="font"[^>]+>/)[0]
+    .replace('fonts/bricolage-title.woff2', 'fonts/bricolage-common.woff2');
   await buildSchedule(output, font, reading);
   const pages = ['projects/**/index.html', 'about/index.html', 'privacy/index.html', 'research-notes/index.html'];
   for (const file of fs.globSync(pages, { cwd: site })) {

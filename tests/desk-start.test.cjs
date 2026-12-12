@@ -146,8 +146,8 @@ test('nothing of the 3D desk is fetched before the page knows it can draw it', (
     const { window } = new JSDOM(html, { url: 'https://itsdavis.com' + address, runScripts: 'dangerously',
       beforeParse(window) { window.matchMedia = () => ({ matches: false, addEventListener() {} }); } });
     const links = [...window.document.head.querySelectorAll('link[rel="modulepreload"], link[rel="preload"]')];
-    // The headline face sets the opening title and the shelf greeting, so it is the one early request.
-    assert.deepEqual(links.map(link => link.getAttribute('href')), ['/assets/fonts/bricolage.woff2'], address);
+    // The desk document can start its title before checking the graphics context.
+    assert.deepEqual(links.map(link => link.getAttribute('href')), ['/assets/fonts/bricolage-title.woff2'], address);
   }
   // The renderer, its modules and its pictures are requested only after a WebGL 2 context exists.
   const graphics = studio.indexOf("if(!context){showGraphicsFallback();return;}");

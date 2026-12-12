@@ -6,6 +6,7 @@ const home = fs.readFileSync(path.join(site, 'index.html'), 'utf8');
 const [, slider] = home.match(/data-swiper-src="([^"]+)"/);
 const shelf = home
   .replace('<html lang="en">', '<html lang="en" data-view="shelf">')
+  .replace('fonts/bricolage-title.woff2', 'fonts/bricolage-common.woff2')
   .replace(/<link rel="stylesheet" href="\/pixelation\.css\?[^"]*">/,
     '<link rel="preload" as="script" href="' + slider + '">')
   .replace(/(class="print print-flyover"[^]*?<img )loading="lazy"/, '$1fetchpriority="high"')

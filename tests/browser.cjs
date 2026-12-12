@@ -219,10 +219,10 @@ async function enterDeskRoom(page) {
    assert.equal(await page.locator('.desk-profiles').evaluate(el=>getComputedStyle(el).position),'static');
    assert.ok(await page.evaluate(()=>document.querySelector('.desk-profiles').getBoundingClientRect().top>=document.querySelector('.shop').getBoundingClientRect().bottom-1),
      `${name}: the profile links follow the shelf`);
-   await page.evaluate(() => Promise.all(["DM Sans", "Bricolage Grotesque"].map(family=>document.fonts.load("600 16px '"+family+"'", "Erdős"))));
+   await page.evaluate(() => Promise.all(["DM Sans", "Bricolage Grotesque"].map(family=>document.fonts.load("600 16px '"+family+"'", "Erdős · François"))));
    await page.evaluate(() => document.fonts.ready);
-   assert.ok(await page.evaluate(()=>(()=>{const faces=[...document.fonts].filter(font=>font.family.includes('DM Sans'));return faces.length===2 && faces.every(font=>font.weight==='100 1000' && font.status==='loaded');})()), 'DM Sans uses real variable weights');
-   assert.ok(await page.evaluate(()=>{const faces=[...document.fonts].filter(font=>font.family.includes('Bricolage'));return faces.length===2 && faces.every(font=>font.status==='loaded');}), 'headline glyphs load in the correct family');
+   assert.ok(await page.evaluate(()=>(()=>{const faces=[...document.fonts].filter(font=>font.family.includes('DM Sans'));return faces.length===3 && faces.every(font=>font.weight==='100 1000' && font.status==='loaded');})()), 'DM Sans uses real variable weights');
+   assert.ok(await page.evaluate(()=>{const faces=[...document.fonts].filter(font=>font.family.includes('Bricolage'));return faces.length===3 && faces.every(font=>font.status==='loaded');}), 'headline glyphs load in the correct family');
    await page.screenshot({path:`test-results/${name}-shelf.png`,fullPage:true});
    assert.deepEqual(mediaRequests.filter(url=>url.includes(".mp3")),[],`${name}: unopened flyover must not download audio`);
    assert.equal(await page.locator("#desk-audio").getAttribute("src"),null);
