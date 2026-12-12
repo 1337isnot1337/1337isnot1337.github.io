@@ -18,8 +18,10 @@ import { deskScale, deskOrigin, deskWidth, lightRoomSurface, shadeLambert, share
 const yieldToBrowser=()=>globalThis.scheduler?.yield?.() ?? new Promise(done=>setTimeout(done,0));
 
 export async function furnish(scene, narrow, repaint, software=false, posterMode='professional', smallGraphics=software, shadowDepth=null, performanceMode=false, thinShelves=software||performanceMode, deferFarWalls=false) {
-  // The walls are hung last, and their sheet of prints is the largest download. Ask for it now.
-  new Image().src=posterSheet(posterMode,smallGraphics);
+  // Start the wall prints early, but let pictures at the desk go first.
+  const sheet=new Image();
+  sheet.fetchPriority='low';
+  sheet.src=posterSheet(posterMode,smallGraphics);
   const width = deskWidth(narrow);
   const half = width / 2;
   const room = new T.Group();

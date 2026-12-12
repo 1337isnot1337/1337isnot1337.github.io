@@ -1,5 +1,5 @@
 import * as T from './vendor/three/three.module.min.js';
-import { furnish } from './desk-model.js?v=66';
+import { furnish } from './desk-model.js?v=67';
 import { claimDeskStage, compactDesk, deskPixelRatio, driverIdle, pixelGridQuery, restingWork } from './desk-stage.js?v=4';
 import { deskOrigin } from './desk-surfaces.js?v=3';
 import { includeBounds } from './desk-bounds.js?v=1';
@@ -143,7 +143,7 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
   let model,frame=0,visible=true,dirty=true,drawerAmount=0,opened='',fileAngle=0,bookAngle=0;
   let appliedModel=null,appliedTilt=0;
   const drawer=links.get('drawer'), posterSwitch=links.get('poster-switch');
-  let posterMode='professional';
+  let posterMode='professional',posterWanted=false;
   const roomActions=bindRoomActions(links,redraw);
   const travel=drawerTravel(drawer.getAttribute('aria-expanded')==='true');
   ray.layers.enable(posterPickLayer);
@@ -181,7 +181,7 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
         swingPrint:(id,kick)=>life.swingPrint(id,kick),
         slipPrint:()=>life.slipPrint(),
         brushVine:(name,dx,dy=0)=>{if(life.brushVine(name,dx,dy))redraw();},
-        setPosters:mode=>{if(posterMode===mode||!model)return;posterMode=mode;const frivolous=mode==='frivolous';posterSwitch.setAttribute('aria-pressed',String(frivolous));model.showPosters(mode);model.posterCap.position.y=frivolous?.034:.053;targetStyles.clear();boundsVersion++;redraw();},
+        setPosters,
       });
       wakeCharms();
     },()=>{});
@@ -299,7 +299,11 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
     for(const {material} of room)for(const texture of [material.map,material.bumpMap,material.roughnessMap,material.emissiveMap])
       if(texture)textures.add(texture);
     later.replace([
-      ()=>{scheduleFineTextures();return false;},
+      ()=>{
+        upgradeFineTexture(model.fineWood);
+        if(posterWanted)upgradeFineTexture(model.finePoster(posterMode));
+        return false;
+      },
       // First what a look around the room needs, then what lifting an object needs.
       ...compile(room,scene),
       // The pass that enlarges a moving frame.
@@ -315,7 +319,8 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
       ()=>{performance.mark('desk-prepared');return false;},
     ]);
   }
-  // Once the opening view rests, upgrade the wood grain and active wall-poster sheet to full resolution.
+  // Keep the standard prints ready for a turn. The larger sheet can wait until
+  // we look around, while the grain on the desk can sharpen independently.
   const wantFineTextures=()=>!performanceMode && !software && !smallGraphics && !saveData;
   function decodeImage(url){
     const image=new Image();
@@ -335,30 +340,25 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
     for(const texture of item.textures.slice(1))engine.initTexture(texture);
     return true;
   }
-  function upgradeFineTextures(items){
-    if(!wantFineTextures() || !model || !later)return;
+  function upgradeFineTexture(item){
+    if(!item || !wantFineTextures() || !later)return;
     const targetModel=model;
-    const pending=items.filter(item=>item && !item.textures[0].userData.fine && !item.textures[0].userData.fineLoading);
-    if(!pending.length)return;
-    for(const item of pending)item.textures[0].userData.fineLoading=true;
-    Promise.allSettled(pending.map(item=>decodeImage(item.url).then(image=>({item,image})))).then(results=>{
-      for(const item of pending)item.textures[0].userData.fineLoading=false;
+    const state=item.textures[0].userData;
+    if(state.fine || state.fineLoading)return;
+    state.fineLoading=true;
+    decodeImage(item.url).then(image=>{
+      state.fineLoading=false;
       if(model!==targetModel || contextLost || !wantFineTextures())return;
-      const ready=results.filter(result=>result.status==='fulfilled').map(result=>result.value);
-      if(!ready.length)return;
       let swapped=false;
       later.add(
-        ...ready.map(({item,image})=>()=>{
-          const done=swapTexture(targetModel,item,image);
-          swapped ||= done;
-          return done;
-        }),
+        ()=>swapped=swapTexture(targetModel,item,image),
         ()=>{if(swapped && model===targetModel && !contextLost)redraw();return false;}
       );
-    });
+    },()=>{state.fineLoading=false;});
   }
-  function scheduleFineTextures(){
-    if(wantFineTextures() && model)upgradeFineTextures([model.fineWood,model.finePoster(posterMode)]);
+  function requestFinePosters(){
+    posterWanted=true;
+    if(shadersReady)upgradeFineTexture(model.finePoster(posterMode));
   }
   let building=false,builtThin=false;
   async function rebuild(compact) {
@@ -532,6 +532,7 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
         el.toggleAttribute('data-outside',outside);state.outside=outside;
       }
       if(outside)continue;
+      if(!posterWanted && root.userData.roomPoster)requestFinePosters();
       const px=lens/depth;
       x=Math.round(x*10)/10;y=Math.round(y*10)/10;
       const width=Math.round(Math.max(40,state.width*px)*10)/10;
@@ -677,6 +678,7 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
     const posture=view.step(Math.min(.12,elapsed),motion.matches);
     const cameraMoved=posture.yaw!==lastYaw || posture.below!==lastBelow;
     const zoomMoved=posture.zoom!==lastZoom;
+    if(!posterWanted && (cameraMoved || zoomMoved))requestFinePosters();
     lastYaw=posture.yaw;lastBelow=posture.below;lastZoom=posture.zoom;
     const cameraTravel=(orbitDriven && posture.move && cameraMoved) || (zoomDriven && posture.move && zoomMoved) || drawerMotion.moving;
     if(!cameraMoved)orbitDriven=false;
@@ -1049,17 +1051,20 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
     life.drawerChange(open,open?1:-1,false);
     redraw();
   });
-  posterSwitch.addEventListener('click',()=>{
-    if(posterSwitch.hidden||!model)return;
-    const frivolous=posterMode==='professional';
-    posterMode=frivolous?'frivolous':'professional';
+  function setPosters(mode){
+    if(posterMode===mode || !model)return;
+    posterMode=mode;
+    const frivolous=mode==='frivolous';
     posterSwitch.setAttribute('aria-pressed',String(frivolous));
-    model.showPosters(posterMode);
+    model.showPosters(mode);
     model.posterCap.position.y=frivolous?.034:.053;
     targetStyles.clear();
     boundsVersion++;
     redraw();
-    if(wantFineTextures())later?.add(()=>{upgradeFineTextures([model.finePoster(posterMode)]);return false;});
+    requestFinePosters();
+  }
+  posterSwitch.addEventListener('click',()=>{
+    if(!posterSwitch.hidden)setPosters(posterMode==='professional'?'frivolous':'professional');
   });
   section.closest('#studio').addEventListener('desk-room',e=>{opened=e.detail||'';if(opened)leaveDesk();redraw();});
   function resized(){needsLayout=true;redraw();}

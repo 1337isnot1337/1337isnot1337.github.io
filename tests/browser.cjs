@@ -777,6 +777,9 @@ async function enterDeskRoom(page) {
   // renderer draws at about a frame a second: a smaller window and a short drag keep this pass quick.
   const accelerated=await browser.newPage({viewport:{width:960,height:680}});
   const acceleratedErrors=[];
+  const finePosters='/assets/furniture/room-atlas-professional-fine.webp';
+  const posterRequests=[];
+  accelerated.on('request',request=>{if(request.url().endsWith(finePosters))posterRequests.push(request.url());});
   accelerated.on('pageerror',e=>acceleratedErrors.push(e.message));
   // A detail that throws is put away with a console error, and the desk carries on without it.
   accelerated.on('console',message=>{if(message.type()==='error' && /desk detail/i.test(message.text()))acceleratedErrors.push(message.text());});
@@ -793,6 +796,7 @@ async function enterDeskRoom(page) {
     assert.deepEqual(await accelerated.evaluate(()=>performance.getEntriesByName('desk-programs')[0].detail),{late:0,spare:0},
       'the opening view uses every program compiled ahead of the furniture, and needs no other');
     await accelerated.waitForFunction(()=>performance.getEntriesByName('desk-prepared').length>0,null,{timeout:120000});
+    assert.deepEqual(posterRequests,[],'the desk needs no high-resolution wall prints at rest');
     await accelerated.locator('[data-object="plant"]').evaluate(button=>button.click());
     await accelerated.getByRole('dialog',{name:'The windowsill cutting'}).waitFor();
     await accelerated.keyboard.press('Escape');
@@ -812,6 +816,8 @@ async function enterDeskRoom(page) {
     await accelerated.mouse.up();
     await accelerated.waitForTimeout(400);
     assert.deepEqual(await accelerated.evaluate(()=>[...globalThis.__canvasSizes]),[],'turning the view keeps the canvas size');
+    await accelerated.waitForFunction(path=>performance.getEntriesByType('resource').some(r=>r.name.endsWith(path)),finePosters);
+    assert.equal(posterRequests.length,1,'turning starts one download of the sharper wall prints');
     assert.equal(await deskCanvas.evaluate(el=>el.width+'x'+el.height),resting);
     // A drag that starts on the bare hutch back names no part; the details must let it pass.
     await accelerated.locator('[data-object="desk-calendar"]').waitFor({state:'attached',timeout:120000});
