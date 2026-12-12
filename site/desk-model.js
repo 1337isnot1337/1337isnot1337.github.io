@@ -5,7 +5,7 @@ import { lampProjection } from './desk-lamp.js?v=1';
 import { paintScope, followProbe, drawGraticule } from './desk-scope.js?v=2';
 import { airframeGeometry, wingUnderside } from './model-plane.js?v=3';
 import { batchDeskMeshes } from './desk-batch.js?v=2';
-import { boundRigid } from './desk-bounds.js?v=1';
+import { roomVisibility } from './desk-bounds.js?v=2';
 import { decorateRoom, finePosterSheet } from './desk-room.js?v=39';
 import { clockHands, setClock } from './shelf-clock.js?v=2';
 import { corkMaterial, curledPrint, scopeScale } from './desk-finishes.js?v=2';
@@ -1334,6 +1334,7 @@ export async function furnish(scene, narrow, repaint, software=false, posterMode
   const roomProps=new Map(), roomClocks=new Map(), previewGeometry=new Set();
   // Keep wall batches separate so the camera can cull the geometry behind it.
   const staticRoots=new Set([room,world,...Object.values(walls)]);
+  const {boundBatch,renderVisible}=roomVisibility(new Set([...staticRoots,...shelfGardens]));
   const rigid=new Set([...staticRoots,...shelfGardens,outdoors,drawerInterior,flap,cover,...details.values(),...screenGlow.children]);
   function keepPropPart(id,root){
     if(software)return;
@@ -1434,13 +1435,13 @@ export async function furnish(scene, narrow, repaint, software=false, posterMode
       // A single, already-local mesh needs no transform bake or index expansion.
       first.material=surface;
       source.delete(first.geometry);
-      boundRigid(first.geometry);
+      boundBatch(first);
       continue;
     }
     const combined=batchDeskMeshes(meshes,parent,mat);
     meshes.forEach(m=>m.removeFromParent());
     const done=mesh(parent,combined,surface);done.castShadow=cast;done.matrixAutoUpdate=false;
-    boundRigid(combined);
+    boundBatch(done);
   }
   source.forEach(g=>{if(!previewGeometry.has(g))g.dispose();});
   const flexCable=followProbe(cableWire.children[0],cableTip,probeRest);
@@ -1508,7 +1509,7 @@ export async function furnish(scene, narrow, repaint, software=false, posterMode
       const [first]=meshes;
       if(meshes.length===1 && first.parent===parent && first.material===mat){
         wallSource.delete(first.geometry);
-        boundRigid(first.geometry);
+        boundBatch(first);
         created.push(first);
         continue;
       }
@@ -1517,7 +1518,7 @@ export async function furnish(scene, narrow, repaint, software=false, posterMode
       const done=mesh(parent,combined,mat);done.castShadow=cast;done.matrixAutoUpdate=false;
       if(parent!==wall)parent.updateMatrixWorld(true);
       done.updateMatrixWorld(true);
-      boundRigid(combined);
+      boundBatch(done);
       created.push(done);
     }
     wallSource.forEach(g=>{if(!previewGeometry.has(g))g.dispose();});
@@ -1549,5 +1550,5 @@ export async function furnish(scene, narrow, repaint, software=false, posterMode
     const atlas=posterAtlases.get(name);
     return atlas?{url:finePosterSheet(name),textures:[atlas]}:null;
   };
-  return {waitForPictures,syncPosters,cullPosters,outdoors,windowBounds,updateSky,shelfGardens,world:room,desk:world,deskScale,endPost,targets,roomProps,roomClocks,details,occluders,deskOccluders,drawer,drawerInterior,flap,cover,lamp,bulbGlass:fastMaterials.get(bulbGlass)||bulbGlass,scopeScreen:fastMaterials.get(scopeScreen)||scopeScreen,ceilingPlaster:fastMaterials.get(ceilingPlaster)||ceilingPlaster,tuneScope,contactMap,daylight,night,coveLevel,coveMode,deskTilt,coves,showPosters,posterCap,poseHover,projectLampShadow,flexCable,titleLooseFile,pencilBounds:{book:book.position.x+(narrow?.55:.71),mat:matRight-.10},sketchTexture:sketchFace.material.map,readingBulb,fineWood,finePoster,pendingWallCount:()=>pendingWalls.length-pendingIndex,stepPendingWall:()=>pendingIndex<pendingWalls.length?pendingWalls[pendingIndex++]():null};
+  return {waitForPictures,renderVisible,syncPosters,cullPosters,outdoors,windowBounds,updateSky,shelfGardens,world:room,desk:world,deskScale,endPost,targets,roomProps,roomClocks,details,occluders,deskOccluders,drawer,drawerInterior,flap,cover,lamp,bulbGlass:fastMaterials.get(bulbGlass)||bulbGlass,scopeScreen:fastMaterials.get(scopeScreen)||scopeScreen,ceilingPlaster:fastMaterials.get(ceilingPlaster)||ceilingPlaster,tuneScope,contactMap,daylight,night,coveLevel,coveMode,deskTilt,coves,showPosters,posterCap,poseHover,projectLampShadow,flexCable,titleLooseFile,pencilBounds:{book:book.position.x+(narrow?.55:.71),mat:matRight-.10},sketchTexture:sketchFace.material.map,readingBulb,fineWood,finePoster,pendingWallCount:()=>pendingWalls.length-pendingIndex,stepPendingWall:()=>pendingIndex<pendingWalls.length?pendingWalls[pendingIndex++]():null};
 }

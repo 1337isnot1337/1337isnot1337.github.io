@@ -1,8 +1,8 @@
 import * as T from './vendor/three/three.module.min.js';
-import { furnish } from './desk-model.js?v=76';
+import { furnish } from './desk-model.js?v=77';
 import { claimDeskStage, compactDesk, deskPixelRatio, driverIdle, pixelGridQuery, restingWork, seatAtDesk, setDeskLens } from './desk-stage.js?v=8';
 import { deskOrigin } from './desk-surfaces.js?v=5';
-import { includeBounds } from './desk-bounds.js?v=1';
+import { includeBounds } from './desk-bounds.js?v=2';
 import { posterPickLayer } from './desk-poster-batch.js?v=3';
 import { inspectDeskObjects, inspectionMeshes } from './desk-inspect.js?v=25';
 
@@ -839,7 +839,8 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
       ? Boolean(posture.move||drawerMotion.moving||stage.classList.contains('looking-around'))
       : cameraTravel;
     trackMotion(time,moving);
-    renderRoom();projectTargets();
+    model.renderVisible(viewFrustum,engine.shadowMap,renderRoom);
+    projectTargets();
     // A resize can rebuild the room with the shaders already linked. In
     // that case the first draw takes over from the temporary samples.
     if(model!==boundedModel)desk.settle();

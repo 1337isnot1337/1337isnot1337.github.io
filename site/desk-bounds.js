@@ -17,6 +17,34 @@ export function boundRigid(geometry){
   geometry.boundingSphere=sphere;
 }
 
+// A shelf or wall can be well behind the camera while its sphere still
+// fills the view. Test the boxes of large rigid batches before submitting them.
+export function roomVisibility(roots){
+  const batches=[],hidden=[],box=new T.Box3();
+  function boundBatch(mesh){
+    boundRigid(mesh.geometry);
+    if(roots.has(mesh.parent) && mesh.geometry.boundingSphere.radius>=.65)batches.push(mesh);
+  }
+  function renderVisible(view,shadows,draw){
+    const shadowPass=shadows.enabled && shadows.needsUpdate;
+    try{
+      for(const mesh of batches){
+        if(!mesh.visible || !mesh.frustumCulled || mesh.children.length || (shadowPass && mesh.castShadow))continue;
+        includeBounds(box.makeEmpty(),mesh.geometry.boundingBox,mesh.matrixWorld);
+        // Leave a margin for rounding at the edge of the viewport.
+        if(view.intersectsBox(box.expandByScalar(.002)))continue;
+        mesh.visible=false;hidden.push(mesh);
+      }
+      draw();
+    }finally{
+      // Picking, close inspection and other cameras use the complete room.
+      for(const mesh of hidden)mesh.visible=true;
+      hidden.length=0;
+    }
+  }
+  return {boundBatch,renderVisible};
+}
+
 // Object matrices are affine. For each world axis the sign of each coefficient
 // selects the extreme corner, so a moving joint needn't transform all eight.
 export function includeBounds(box,local,matrix){

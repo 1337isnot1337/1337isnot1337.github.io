@@ -23,6 +23,45 @@ test('rigid bounds and moving pick groups match the renderer through rotations a
   }
 });
 
+test('wide wall batches leave the view without losing shadows or changing picking', async () => {
+  const T = await import('../site/vendor/three/three.module.min.js');
+  const { roomVisibility } = await import('../site/desk-bounds.js');
+  const wall = new T.Group(), joint = new T.Group();
+  const { boundBatch, renderVisible } = roomVisibility(new Set([wall]));
+  const camera = new T.OrthographicCamera(-1,1,1,-1,.1,10);
+  const view = new T.Frustum().setFromProjectionMatrix(camera.projectionMatrix);
+  function panel(parent,x) {
+    const mesh = new T.Mesh(new T.BoxGeometry(.1,8,.1));
+    mesh.position.set(x,0,-1);
+    parent.add(mesh);
+    parent.updateMatrixWorld();
+    boundBatch(mesh);
+    return mesh;
+  }
+  const shelf = panel(wall,3), picture = panel(wall,0), hidden = panel(wall,3);
+  const handle = panel(joint,3);
+  hidden.visible = false;
+  shelf.castShadow = true;
+  assert.ok(view.intersectsObject(shelf), 'the broad sphere still touches the camera');
+  const shadowMap = {enabled:true,needsUpdate:false};
+  renderVisible(view,shadowMap,() => {
+    assert.equal(shelf.visible,false);
+    assert.ok(picture.visible && handle.visible);
+  });
+  assert.ok(shelf.visible && !hidden.visible);
+  shadowMap.needsUpdate = true;
+  renderVisible(view,shadowMap,() => assert.ok(shelf.visible));
+  shadowMap.enabled = false;
+  assert.throws(() => renderVisible(view,shadowMap,() => {
+    assert.equal(shelf.visible,false);
+    throw new Error('draw failed');
+  }),/draw failed/);
+  assert.ok(shelf.visible && !hidden.visible);
+  wall.position.x = -3;
+  wall.updateMatrixWorld();
+  renderVisible(view,shadowMap,() => assert.ok(shelf.visible && !picture.visible && !hidden.visible));
+});
+
 test('rigid batches preserve indexed and unindexed triangle corners, normals, UVs and surface finishes', async () => {
   const T = await import('../site/vendor/three/three.module.min.js');
   const { batchDeskMeshes } = await import('../site/desk-batch.js');
