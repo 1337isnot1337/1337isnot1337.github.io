@@ -181,10 +181,12 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
   const inspector=inspectDeskObjects(stage,engine,scene,camera,()=>model,redraw,life,motion);
   // Small details arrive once the desk is drawn and at rest; see desk-charms.js.
   let charms=null,charmsAsked=false,charmsPending=false,resumeCharms=null;
+  // A drag requests a frame before the camera actually starts moving.
+  const deskBusy=()=>frame!==0 || movingPixels;
   function wakeCharms(){
     charmsPending=false;
     if(software||performanceMode||!model||!stage.classList.contains('is-rendered'))return;
-    charmsPending=!visible || document.hidden || movingPixels;
+    charmsPending=!visible || document.hidden || deskBusy();
     if(charmsPending)return;
     if(charms){charms.wake();return;}
     if(charmsAsked)return;
@@ -192,7 +194,7 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
     import('./desk-charms.js?v=11').then(module=>{
       charms=module.deskCharms({
         scene,camera,stage,redraw,
-        afterTurn(){if(movingPixels)return new Promise(done=>{resumeCharms=done;});},
+        afterTurn(){if(deskBusy())return new Promise(done=>{resumeCharms=done;});},
         model:()=>model,
         shadows(){engine.shadowMap.needsUpdate=true;},
         touchable(group){group.traverse(mesh=>{if(mesh.isMesh)extraMeshes.push(mesh);});},
