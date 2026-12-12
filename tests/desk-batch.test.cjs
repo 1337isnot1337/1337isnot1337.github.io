@@ -106,13 +106,22 @@ test('wall sheets keep both print sets and release individual quads for inspecti
   const T=await import('../site/vendor/three/three.module.min.js');
   const {batchWallPosters,posterPickLayer}=await import('../site/desk-poster-batch.js');
   const wall=new T.Group(),material=new T.MeshStandardMaterial(),targets=new Map();
+  const paper=new T.MeshStandardMaterial({side:T.BackSide});
   for(const [index,id] of ['first','second','alternate'].entries()){
     const root=new T.Group(),face=new T.Mesh(new T.PlaneGeometry(2,1),material);
     root.position.x=index*3;root.userData.roomPoster=true;root.visible=id!=='alternate';
-    root.add(face);wall.add(root);targets.set(id,{root});
+    root.add(face,new T.Mesh(face.geometry,paper));wall.add(root);targets.set(id,{root});
   }
   wall.updateMatrixWorld(true);
   const {sync,cull}=batchWallPosters(targets),sheet=wall.children.find(node=>node.isMesh);
+  assert.equal(wall.children.filter(node=>node.isMesh).length,1,'only the fronts need a wall sheet');
+  const back=targets.get('first').root.children[1];
+  assert.equal(back.layers.isEnabled(0),false);
+  assert.ok(back.layers.isEnabled(posterPickLayer));
+  const copy=back.parent.clone(true);
+  copy.traverse(node=>node.layers.enable(0));
+  assert.ok(copy.children[1].layers.isEnabled(0));
+  assert.equal(copy.children[1].material.side,T.BackSide);
   const indices=sheet.geometry.index.array;
   const painted=i=>new Set(indices.slice(i*6,i*6+6)).size>1;
   const face=targets.get('first').root.children[0];

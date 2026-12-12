@@ -1,9 +1,9 @@
 import * as T from './vendor/three/three.module.min.js';
-import { furnish } from './desk-model.js?v=77';
+import { furnish } from './desk-model.js?v=78';
 import { claimDeskStage, compactDesk, deskPixelRatio, driverIdle, pixelGridQuery, restingWork, seatAtDesk, setDeskLens } from './desk-stage.js?v=8';
 import { deskOrigin } from './desk-surfaces.js?v=5';
 import { includeBounds } from './desk-bounds.js?v=2';
-import { posterPickLayer } from './desk-poster-batch.js?v=3';
+import { posterPickLayer } from './desk-poster-batch.js?v=4';
 import { inspectDeskObjects, inspectionMeshes } from './desk-inspect.js?v=25';
 
 import { attachDeskPointer } from './desk-pointer.js?v=30';
@@ -285,9 +285,9 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
     }
     const room=[],inView=[];
     scene.traverse(node=>{
-      if(!node.isMesh)return;
+      if(!node.isMesh || !camera.layers.test(node.layers))return;
       room.push(node);
-      if(!software && camera.layers.test(node.layers) && (!node.frustumCulled || viewFrustum.intersectsObject(node)))inView.push(node);
+      if(!software && (!node.frustumCulled || viewFrustum.intersectsObject(node)))inView.push(node);
     });
     // Linking alone leaves shader checks and the driver's first draw on the
     // first turn. Draw each new room program once between gestures.

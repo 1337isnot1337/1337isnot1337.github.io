@@ -6,10 +6,10 @@ import { paintScope, followProbe, drawGraticule } from './desk-scope.js?v=2';
 import { airframeGeometry, wingUnderside } from './model-plane.js?v=3';
 import { batchDeskMeshes } from './desk-batch.js?v=2';
 import { roomVisibility } from './desk-bounds.js?v=2';
-import { decorateRoom, finePosterSheet } from './desk-room.js?v=39';
+import { decorateRoom, finePosterSheet } from './desk-room.js?v=40';
 import { clockHands, setClock } from './shelf-clock.js?v=2';
 import { corkMaterial, curledPrint, scopeScale } from './desk-finishes.js?v=2';
-import { batchWallPosters } from './desk-poster-batch.js?v=3';
+import { batchWallPosters } from './desk-poster-batch.js?v=4';
 import { deskBox, deskCylinder } from './desk-box.js?v=4';
 
 import { deskScale, deskOrigin, deskWidth, lightRoomSurface, shadeLambert, shareDeskSurfacePrograms } from './desk-surfaces.js?v=5';

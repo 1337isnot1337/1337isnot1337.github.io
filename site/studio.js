@@ -191,11 +191,11 @@
     // renderer and, on some software drivers, open a second context.
     for(const href of [
       '/vendor/three/three.core.min.js','/vendor/three/three.module.min.js','/desk-stage.js?v=8',
-      '/desk-lighting.js?v=2','/room-window-view.js?v=11','/desk-surfaces.js?v=5','/furniture.js?v=106','/desk-model.js?v=77',
+      '/desk-lighting.js?v=2','/room-window-view.js?v=11','/desk-surfaces.js?v=5','/furniture.js?v=107','/desk-model.js?v=78',
       '/desk-botany.js?v=1','/desk-lamp.js?v=1','/desk-scope.js?v=2','/model-plane.js?v=3','/desk-batch.js?v=2','/desk-bounds.js?v=2',
-      '/desk-room.js?v=39','/room-objects.js?v=17','/room-print.js?v=2','/room-furnishings.js?v=5',
+      '/desk-room.js?v=40','/room-objects.js?v=18','/room-print.js?v=2','/room-furnishings.js?v=5',
       '/room-shell.js?v=22','/room-posters.js?v=3','/shelf-clock.js?v=2',
-      '/desk-finishes.js?v=2','/desk-poster-batch.js?v=3','/desk-box.js?v=4','/vendor/three/RoundedBoxGeometry.js',
+      '/desk-finishes.js?v=2','/desk-poster-batch.js?v=4','/desk-box.js?v=4','/vendor/three/RoundedBoxGeometry.js',
       '/desk-inspect.js?v=25','/desk-arrows.js?v=1','/shelf-inspection.js?v=5','/shelf-gems.js?v=4',
       '/desk-pointer.js?v=30','/desk-life.js?v=23','/desk-fidget-physics.js?v=1','/desk-pencils.js?v=2','/desk-prints.js?v=2','/desk-view.js?v=15','/desk-drawer.js?v=1',
       '/room-actions.js?v=5']){
@@ -229,7 +229,7 @@
     }
     // The stage needs only the renderer, so its shaders start compiling before the furniture arrives.
     import("./desk-stage.js?v=8").then(module=>module.prepareDeskStage(sceneCanvas,{context,software,performanceMode}),()=>{});
-    import("./furniture.js?v=106").then(module => {
+    import("./furniture.js?v=107").then(module => {
       if (!deskIsReadyToMount()) { sceneStarted=false; return; }
       setLoadStep(3);
       try {

@@ -13,6 +13,9 @@ export function batchWallPosters(targets){
     const wall=root.parent;
     for(const mesh of root.children){
       if(!mesh.isMesh)continue;
+      // The back faces the wall even during a hover. Inspection puts both
+      // sides of the picked print back on the camera layer.
+      if(mesh.material.side===T.BackSide){mesh.layers.set(posterPickLayer);continue;}
       const key=[wall.id,mesh.material.id,mesh.castShadow,mesh.receiveShadow].join('/');
       if(!groups.has(key))groups.set(key,{wall,meshes:[]});
       groups.get(key).meshes.push(mesh);

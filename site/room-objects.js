@@ -146,7 +146,7 @@ export async function furnishRoomObjects({yieldToBrowser,walls, world, half, nar
       box(p,.43,.51,.044,m,0,.256,0,.008);
       print(p,label,.386,.46,color,'botanical',0,.256,.025);
       const glass=moving(p,'plant-glass',-.205,.256,.034,true);
-      const clear=new T.MeshPhysicalMaterial({color:0xe7ebe0,transparent:true,opacity:.18,roughness:.14,depthWrite:false});
+      const clear=new T.MeshStandardMaterial({color:0xe7ebe0,transparent:true,opacity:.18,roughness:.14,depthWrite:false});
       box(glass,.398,.472,.005,clear,.205,0,0,.006);
       box(glass,.018,.042,.009,gilt,.394,.023,.005,.002);
     },
