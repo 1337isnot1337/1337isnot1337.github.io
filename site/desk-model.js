@@ -53,13 +53,18 @@ export function deskPictures(loader,repaint){
   return {load,waitForPictures};
 }
 
-export async function furnish(scene, narrow, repaint, software=false, posterMode='professional', smallGraphics=software, shadowDepth=null, performanceMode=false, thinShelves=software||performanceMode, deferFarWalls=false) {
+export async function furnish(narrow, repaint, {
+  software=false, posterMode='professional', smallGraphics=software, shadowDepth=null,
+  performanceMode=false, deferFarWalls=false, pauseForTurn,
+}={}) {
+  const thinShelves=software||performanceMode;
   // Give input a turn at natural boundaries, but keep short sections together.
   let sliceStart=performance.now();
   const inputDue=()=>performance.now()-sliceStart>=12;
   async function yieldToBrowser(){
     if(!inputDue())return;
     await (globalThis.scheduler?.yield?.() ?? new Promise(done=>setTimeout(done,0)));
+    if(pauseForTurn)await pauseForTurn();
     sliceStart=performance.now();
   }
   const width = deskWidth(narrow);
@@ -1466,7 +1471,6 @@ export async function furnish(scene, narrow, repaint, software=false, posterMode
   source.forEach(g=>{if(!previewGeometry.has(g))g.dispose();});
   const flexCable=followProbe(cableWire.children[0],cableTip,probeRest);
   await yieldToBrowser();
-  scene.add(room);
   function keepPropPart(id,root){
     if(software)return;
     const match=id==='prop-clay-cat'?['cat-tail','desk-cat-tail']

@@ -1,5 +1,5 @@
 import * as T from './vendor/three/three.module.min.js';
-import { furnish } from './desk-model.js?v=82';
+import { furnish } from './desk-model.js?v=83';
 import { claimDeskStage, compactDesk, deskPixelRatio, driverIdle, pixelGridQuery, restingWork, seatAtDesk, setDeskLens } from './desk-stage.js?v=14';
 import { deskOrigin } from './desk-surfaces.js?v=8';
 import { includeBounds } from './desk-bounds.js?v=2';
@@ -508,20 +508,48 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
     if(shadersReady)upgradeFineTexture(model.finePoster(posterMode));
   }
   let building=false,builtThin=false;
+  function disposeRoom(room){
+    room.contactMap.dispose();
+    const textures=new Set(),materials=new Set(),geometries=new Set();
+    const collect=m=>{if(m.isMesh){geometries.add(m.geometry);materials.add(m.material);for(const value of Object.values(m.material))if(value?.isTexture)textures.add(value);}};
+    room.world.traverse(collect);
+    for(const item of room.roomProps.values())item.preview.traverse(collect);
+    textures.forEach(t=>t.dispose());materials.forEach(m=>m.dispose());geometries.forEach(g=>g.dispose());
+  }
+  // A replacement room can wait while the existing one is turning. Don't
+  // depend on the old room's work queue, which stops on context loss.
+  async function pauseForTurn(){
+    while(lastMovement){
+      const remaining=lastMovement+300-performance.now();
+      if(remaining<=0)return;
+      await new Promise(done=>setTimeout(done,remaining));
+    }
+  }
   async function rebuild(compact) {
     const initialPosters=posterMode,thin=software||performanceMode;
-    const next=await furnish(scene,compact,redraw,software,initialPosters,smallGraphics,shadowDepth,performanceMode,thin,!software);
-    if(initialPosters!==posterMode)next.showPosters(posterMode);
+    const next=await furnish(compact,()=>{if(!building)redraw();},{
+      software,posterMode:initialPosters,smallGraphics,shadowDepth,performanceMode,
+      deferFarWalls:!software && !model,pauseForTurn:model && pauseForTurn,
+    });
     const firstBuild=!model;
+    let prepared;
+    if(!firstBuild){
+      // Resizing back across the breakpoint can make this entire layout obsolete.
+      const obsolete=()=>compact!==compactDesk(stage.clientWidth,stage.clientHeight,coarsePointer);
+      await pauseForTurn();
+      if(shadersReady && !contextLost && !obsolete()){
+        prepared=await prepareOpeningFrame(shaderVersion,next);
+        await pauseForTurn();
+      }
+      if(obsolete()){disposeRoom(next);return;}
+    }
+    if(initialPosters!==posterMode)next.showPosters(posterMode);
     charms?.sleep();
     if(model){
-      scene.remove(model.world);model.contactMap.dispose();
-      const textures=new Set(),materials=new Set(),geometries=new Set();
-      const collect=m=>{if(m.isMesh){geometries.add(m.geometry);materials.add(m.material);for(const value of Object.values(m.material))if(value?.isTexture)textures.add(value);}};
-      model.world.traverse(collect);
-      for(const item of model.roomProps.values())item.preview.traverse(collect);
-      textures.forEach(t=>t.dispose());materials.forEach(m=>m.dispose());geometries.forEach(g=>g.dispose());
+      scene.remove(model.world);
+      disposeRoom(model);
     }
+    scene.add(next.world);
     later.replace([]);
     viewWidth=0;narrow=compact;builtThin=thin;model=next;hitGroups.clear();extraMeshes.length=0;
     cacheRoomTransforms(model.world);lastClockSecond=-1;
@@ -565,26 +593,26 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
     if(firstBuild)reportProgress(4);
     else{
       wakeCharms();
-      if(shadersReady)prepareLater();
+      if(shadersReady)prepareLater(prepared);
     }
   }
   function layout() {
-    if(!needsLayout)return true;
+    if(!needsLayout)return !building || shadersReady;
     const w=stage.clientWidth,h=stage.clientHeight;
     // Some browsers briefly collapse a background or captured page to a 1px viewport.
     if(w<2 || h<2 || window.innerHeight<2)return false;
     const compact=compactDesk(w,h,coarsePointer);
-    if(building)return false;
-    if(!model || narrow!==compact || (!software && builtThin && !performanceMode)){
+    if(!building && (!model || narrow!==compact || (!software && builtThin && !performanceMode))){
       building=true;
       // The driver can compile this layout's programs while its furniture is built.
       if(!model)desk.frame(w,h,pixelGrid.matches);
-      desk.warm(w,h);
+      if(!shadersReady)desk.warm(w,h);
       rebuild(compact).catch(error=>{
         suspendDesk();console.error('Desk construction failed',error);
       }).finally(()=>{building=false;needsLayout=true;redraw();});
-      return false;
     }
+    // While the new room is detached, keep drawing the old one at the new size.
+    if(building && !shadersReady)return false;
     needsLayout=false;
     if(w===viewWidth && h===viewHeight)return true;
     viewWidth=w;viewHeight=h;targetStyles.clear();
@@ -694,16 +722,17 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
     'pencil','rose-pencil','cup','blotter','pinboard','robot-photo','epoch','prop-clay-cat',
   ]);
   const peek=id=>previews.get(id)||0;
-  async function prepareOpeningFrame(version){
-    const textures=new Set([scene.environment,model.contactMap]),materials=new Set(),opening=new T.Group();
+  async function prepareOpeningFrame(version,room=model){
+    const textures=new Set([scene.environment,room.contactMap]),materials=new Set(),opening=new T.Group();
     const turn=new T.Group();
-    scene.traverseVisible(node=>{
+    room.world.traverseVisible(node=>{
       if(!node.isMesh || !camera.layers.test(node.layers))return;
       const kind=surfaceKind(node);
       if(materials.has(kind))return;
+      // The replacement can open at any angle. Only cull the initial view.
       // A narrow view can miss both curtains. Retain their morph program
       // when releasing the samples and prepare their first software draw.
-      if(node.frustumCulled && !viewFrustum.intersectsObject(node)){
+      if(room===model && node.frustumCulled && !viewFrustum.intersectsObject(node)){
         if(!node.morphTargetInfluences)return;
         if(software)turn.add(sampleSurface(node));
       }
@@ -725,8 +754,8 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
       materials.add(kind);
       turn.add(sampleSurface(mesh));
     }
-    model.world.traverseVisible(addTurnSurface);
-    if(!model.outdoors.visible)model.outdoors.traverse(addTurnSurface);
+    room.world.traverseVisible(addTurnSurface);
+    if(!room.outdoors.visible)room.outdoors.traverse(addTurnSurface);
     const current=()=>!contextLost && version===shaderVersion;
     const gl=engine.getContext(),known=engine.info.programs.length;
     // Most of these programs went to the driver before the furniture existed. Wait for it to
@@ -745,10 +774,11 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
     // Three defers shader diagnostics and locations until first use. Collect
     // them together here while the driver is idle, before any draw calls.
     for(const program of engine.info.programs)program.getUniforms();
-    await model.waitForPictures(textures);
+    await room.waitForPictures(textures);
     // Split texture uploads across tasks so the opening frame doesn't do them all at once.
     let start=performance.now();
     for(const texture of textures){
+      if(room!==model)await pauseForTurn();
       if(!current())return;
       if(!texture || !(texture.isCanvasTexture || texture.isDataTexture || texture.image?.naturalWidth))continue;
       engine.initTexture(texture);
@@ -980,9 +1010,6 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
     trackMotion(time,moving);
     model.renderVisible(viewFrustum,engine.shadowMap,renderRoom);
     projectTargets();
-    // A resize can rebuild the room with the shaders already linked. In
-    // that case the first draw takes over from the temporary samples.
-    if(model!==boundedModel)desk.settle();
     paperFrame=false;
     let clockInView=false;
     if(!performanceMode && !(software && (opened || paperOpen))){

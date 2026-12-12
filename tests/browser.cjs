@@ -941,7 +941,7 @@ async function enterDeskRoom(page) {
     const {furnish}=await import('/desk-model.js');
     const {shelfInspection}=await import('/shelf-inspection.js');
     const layouts=await Promise.all([false,true].map(async narrow=>{
-      const model=await furnish(new T.Scene(),narrow,()=>{},false);
+      const model=await furnish(narrow,()=>{});
       const props=[...model.roomProps];
       const missingActions=props.filter(([,item])=>!shelfInspection(item.preview.clone(true))?.primary).map(([id])=>id);
       const overlaps=[];
@@ -962,7 +962,7 @@ async function enterDeskRoom(page) {
       }
       return {propCount:props.length,flapClearsScope,overlaps,missingActions};
     }));
-    const thinned=await furnish(new T.Scene(),false,()=>{},false,'professional',false,null,true);
+    const thinned=await furnish(false,()=>{},{performanceMode:true});
     return {layouts,thinnedPropCount:thinned.roomProps.size};
   });
   for(const layout of clearance.layouts){
