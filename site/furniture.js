@@ -1088,7 +1088,8 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
     visible=entry.isIntersecting;if(visible)resized();else leaveDesk();
     visibilityChanged();
   }).observe(stage);
-  if('ResizeObserver' in window)new ResizeObserver(resized).observe(stage);
+  // Lifting the cover removes its bottom padding without resizing the canvas.
+  if('ResizeObserver' in window)new ResizeObserver(resized).observe(stage,{box:'border-box'});
   window.addEventListener('resize',resized);
   document.addEventListener('portfolio-view',resized);
   document.addEventListener('close',redraw,true);
