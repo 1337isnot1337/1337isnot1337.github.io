@@ -39,8 +39,8 @@ async function buildDesk(outdir) {
   return '/packed/studio.js?v=' + version(code);
 }
 
-async function stylesheet(output, name, files) {
-  const { code } = await esbuild.transform(files.map(read).join('\n'), { loader: 'css', minifyWhitespace: true });
+async function stylesheet(output, name, sources) {
+  const { code } = await esbuild.transform(sources.join('\n'), { loader: 'css', minifyWhitespace: true });
   fs.writeFileSync(path.join(output, name), code);
   return '<link rel="stylesheet" href="/' + name + '?v=' + version(code) + '">';
 }
@@ -59,7 +59,7 @@ async function buildAssets(output) {
     styles.push(file);
     return styles.length === 1 ? '__STYLES__' : '';
   });
-  html = html.replace('__STYLES__', await stylesheet(output, 'portfolio.css', styles));
+  html = html.replace('__STYLES__', await stylesheet(output, 'portfolio.css', styles.map(read)));
 
   // Preserve independent error handling for the shelf, reader, workbench and graph.
   // The six paper scripts run together after studio.js in their original order.
@@ -86,7 +86,8 @@ async function buildAssets(output) {
 
   // The profile, directory and project articles use the same two stylesheets.
   // Let the heading font start alongside their shared stylesheet.
-  const reading = await stylesheet(output, 'reading.css', ['shelf.css', 'projects/project-pages.css']);
+  const shared = read('shelf.css').replace(/\/\* shelf-only \*\/[\s\S]*?\/\* end shelf-only \*\//g, '');
+  const reading = await stylesheet(output, 'reading.css', [shared, read('projects/project-pages.css')]);
   const font = html.match(/<link rel="preload" as="font"[^>]+>/)[0];
   const pages = ['projects/**/index.html', 'about/index.html', 'privacy/index.html', 'research-notes/index.html'];
   for (const file of fs.globSync(pages, { cwd: site })) {

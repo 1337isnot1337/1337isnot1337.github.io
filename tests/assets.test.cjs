@@ -28,7 +28,13 @@ test('the Pages build preserves content and preloads exactly the opening graph a
     assert.equal(packed.split('</head>')[1], original.split('</head>')[1], page);
     if (page !== 'index.html') assert.match(packed, /href="\/reading\.css\?v=/);
   }
-  assert.ok(read('reading.css').includes('.project-page .hero'));
+  const reading = read('reading.css');
+  for (const selector of ['.project-page .hero', '.mast nav', '.skip:focus', 'details[data-citation-note]', 'prefers-reduced-motion'])
+    assert.ok(reading.includes(selector), selector);
+  for (const selector of ['.display-case', '.catalogue-list', '.war-cycle']) {
+    assert.ok(!reading.includes(selector), selector);
+    assert.ok(read('portfolio.css').includes(selector), selector);
+  }
   const dom = new JSDOM(html, { url: 'https://itsdavis.com/', runScripts: 'outside-only' });
   const { window } = dom;
   t.after(() => window.close());
@@ -73,7 +79,7 @@ test('the Pages build preserves content and preloads exactly the opening graph a
   assert.equal(listed.some(file => file.includes('charm')), false);
 });
 
-test('project illustrations retain the original alongside the smaller print', () => {
+test('project illustrations offer small and medium prints alongside the original', () => {
   for (const page of ['', 'hack-cpu/', 'integer-factoring/', 'conway-99/']) {
     const dom = new JSDOM(fs.readFileSync('site/projects/' + page + 'index.html', 'utf8'));
     const images = dom.window.document.querySelectorAll('.project-card img, .hero-figure img');
@@ -81,8 +87,9 @@ test('project illustrations retain the original alongside the smaller print', ()
     for (const image of images) {
       assert.ok(image.sizes);
       assert.ok(image.srcset.includes(image.src + ' 840w'));
-      for (const candidate of image.srcset.split(',')) {
-        const [file] = candidate.trim().split(' ');
+      const candidates = image.srcset.split(',').map(candidate => candidate.trim().split(' '));
+      assert.deepEqual(candidates.map(([, width]) => width), ['420w', '640w', '840w']);
+      for (const [file] of candidates) {
         assert.ok(fs.existsSync(path.join('site', file)), file);
       }
     }
