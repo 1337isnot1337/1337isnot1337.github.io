@@ -1,5 +1,5 @@
 import * as T from './vendor/three/three.module.min.js';
-import { neutral } from './desk-surfaces.js?v=7';
+import { neutral } from './desk-surfaces.js?v=8';
 import { backZ, buildWindowView, opening, windowBounds, windowDrop } from './room-window-view.js?v=11';
 import { addRug, furnishReadingCorner, furnishSharedStudy } from './room-furnishings.js?v=5';
 

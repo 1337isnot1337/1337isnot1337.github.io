@@ -6,13 +6,13 @@ import { paintScope, followProbe, drawGraticule } from './desk-scope.js?v=2';
 import { airframeGeometry, wingUnderside } from './model-plane.js?v=3';
 import { batchDeskMeshes } from './desk-batch.js?v=2';
 import { roomVisibility } from './desk-bounds.js?v=2';
-import { decorateRoom, finePosterSheet } from './desk-room.js?v=42';
+import { decorateRoom, finePosterSheet } from './desk-room.js?v=43';
 import { clockHands, setClock } from './shelf-clock.js?v=2';
 import { corkMaterial, curledPrint, scopeScale } from './desk-finishes.js?v=2';
 import { batchWallPosters } from './desk-poster-batch.js?v=4';
 import { deskBox, deskCylinder } from './desk-box.js?v=4';
 
-import { deskScale, deskOrigin, deskWidth, lightRoomSurface, shadeLambert, shareDeskSurfacePrograms } from './desk-surfaces.js?v=7';
+import { deskScale, deskOrigin, deskWidth, lightRoomSurface, shadeLambert, shareDeskSurfacePrograms } from './desk-surfaces.js?v=8';
 
 let weaveSource;
 const nextSeed=seed=>(Math.imul(seed,1664525)+1013904223)>>>0;
@@ -967,7 +967,24 @@ export async function furnish(scene, narrow, repaint, software=false, posterMode
   bead(fallingDew,0,0,0,.008,.015,.008,water);
   fallingDew.visible=false;
   const ripple=detail('ripple',pot,.181,.002,.091);
-  const rip=mesh(ripple,new T.RingGeometry(.021,.025,18),new T.MeshStandardMaterial({color:0xded3a2,transparent:true,side:T.DoubleSide,depthWrite:false}));
+  // These small transparent faces normally draw twice, back first. Supply
+  // the reverse triangles so both sides use the same program as the ink
+  // already on the desk, and keep their original blending order.
+  function bothSides(geometry){
+    const source=geometry.index?geometry.toNonIndexed():geometry;
+    const result=new T.BufferGeometry();
+    for(const [name,attr] of Object.entries(source.attributes)){
+      const pair=new T.Float32BufferAttribute(attr.array.length*2,attr.itemSize);
+      pair.array.set(attr.array,attr.array.length);
+      for(let i=0;i<attr.count;i+=3){
+        pair.copyAt(i,attr,i+2);pair.copyAt(i+1,attr,i+1);pair.copyAt(i+2,attr,i);
+      }
+      if(name==='normal')for(let i=0;i<attr.array.length;i++)pair.array[i]*=-1;
+      result.setAttribute(name,pair);
+    }
+    return result;
+  }
+  const rip=mesh(ripple,bothSides(new T.RingGeometry(.021,.025,18)),new T.MeshStandardMaterial({color:0xded3a2,transparent:true,depthWrite:false}));
   rip.rotation.x=-Math.PI/2;ripple.visible=false;
   const sprout=detail('sprout',pot,.03,.39,-.038);
   wire(sprout,[[0,0,0],[.03,.093,0],[.055,.145,.02]],.0042,stem);
@@ -1181,8 +1198,8 @@ export async function furnish(scene, narrow, repaint, software=false, posterMode
   foldedGeometry.setAttribute('uv',new T.Float32BufferAttribute(folds.flatMap(row=>row.slice(3)),2));
   foldedGeometry.computeVertexNormals();
   mesh(folded,foldedGeometry,new T.MeshStandardMaterial({side:T.DoubleSide,color:0xfae8be,roughness:.86}));
-  const drawingFace=new T.MeshStandardMaterial({side:T.DoubleSide,map:sketchFace.material.map,transparent:true,alphaTest:.14,polygonOffset:true,polygonOffsetFactor:-2});
-  mesh(folded,foldedGeometry,drawingFace,0,.003,0);
+  const drawingFace=new T.MeshStandardMaterial({map:sketchFace.material.map,transparent:true,alphaTest:.14,polygonOffset:true,polygonOffsetFactor:-2});
+  mesh(folded,bothSides(foldedGeometry),drawingFace,0,.003,0);
   folded.visible=false;
   const flatSketch=detail('flat-sketch',deskPaper);
   for(const child of [...deskPaper.children])if(child!==folded&&child!==flatSketch)flatSketch.add(child);

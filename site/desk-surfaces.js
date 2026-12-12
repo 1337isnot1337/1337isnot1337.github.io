@@ -79,6 +79,8 @@ const unseen=1e-6;
 // Merged parts that share a draw carry their finish beside their vertex color (userData.deskFinish),
 // so paint and brass differ in data and not in program.
 function shareDeskSurface(mat){
+  // Opaque cutouts such as the chewed leaf already match the wall prints.
+  if(mat.alphaTest && !mat.transparent)return;
   const colors=mat.vertexColors,finished=Boolean(mat.userData.deskFinish);
   mat.map??=neutral();mat.vertexColors=true;
   // Cloth and plaster have relief without a roughness scan. A white one leaves their

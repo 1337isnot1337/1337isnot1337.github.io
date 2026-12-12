@@ -156,6 +156,12 @@ test('software shading shares a program without tinting labels or changing the t
   const back = shadeLambert(new T.MeshLambertMaterial({ side: T.BackSide }), true);
   assert.equal(back.map, null);
   assert.equal(front.clone().vertexColors, false);
+
+  const cutout = alphaTest => new T.MeshLambertMaterial({ map: picture, side: T.DoubleSide, alphaTest });
+  const leaf = shadeLambert(cutout(.5)), print = shadeLambert(cutout(.28), true);
+  assert.equal(leaf.customProgramCacheKey(), print.customProgramCacheKey());
+  assert.equal(leaf.vertexColors, print.vertexColors);
+  assert.equal(leaf.alphaTest, .5);
 });
 
 test('the reading shade shares the two-sided program while keeping its glow textured', async () => {
