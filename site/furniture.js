@@ -244,7 +244,11 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
     }
     if(addedProps.some(([,item])=>viewFrustum.intersectsBox(item.bounds)))redraw();
   }
-  function prepareLater(){
+  // The same paint on a flexible sheet and a rigid piece needs two programs.
+  function surfaceKind(mesh){
+    return mesh.material.id+'/'+Boolean(mesh.geometry.morphAttributes.position);
+  }
+  function prepareLater(opening=new Set()){
     if(!later)return;
     if(model.pendingWallCount()){
       const current=model;
@@ -254,7 +258,7 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
         if(finished)mountDeferredWall(finished);
         return false;
       });
-      steps.push(()=>{if(model===current)prepareLater();return false;});
+      steps.push(()=>{if(model===current)prepareLater(opening);return false;});
       later.replace(steps);
       return;
     }
@@ -271,10 +275,9 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
     // Both passes over the softened room share programs. Queue a material once,
     // giving the part already in view the first turn.
     const backdrop=new Set();
-    function compile(meshes,lights,target=null){
-      const done=target?backdrop:new Set();
+    function compile(meshes,lights,done=new Set(),target=null){
       return meshes.filter(mesh=>{
-        const kind=mesh.material.id+'/'+Boolean(mesh.geometry.morphAttributes.position);
+        const kind=surfaceKind(mesh);
         if(done.has(kind))return false;
         done.add(kind);
         return true;
@@ -311,17 +314,17 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
         return false;
       },
       // First what a look around the room needs, then what lifting an object needs.
-      ...compile(room,scene),
+      ...compile(room,scene,opening),
       // The pass that enlarges a moving frame.
       ()=>{enlarger??=makeEnlarger();engine.compile(enlarger.view,enlarger.camera);return true;},
       ...Array.from(textures,texture=>()=>{
         if(texture.isCanvasTexture || texture.isDataTexture || texture.image?.naturalWidth)engine.initTexture(texture);
         return false;
       }),
-      ...compile(inView,scene,softened),
+      ...compile(inView,scene,backdrop,softened),
       ...compile(inHand,held),
       ()=>{engine.compile(held,camera,held);return false;},
-      ...compile(room,scene,softened),
+      ...compile(room,scene,backdrop,softened),
       ()=>{performance.mark('desk-prepared');return false;},
     ]);
   }
@@ -557,8 +560,9 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
     const textures=new Set([scene.environment,model.contactMap]),materials=new Set(),opening=new T.Group();
     scene.traverseVisible(node=>{
       if(!node.isMesh || !camera.layers.test(node.layers) || (node.frustumCulled && !viewFrustum.intersectsObject(node)))return;
-      if(materials.has(node.material))return;
-      materials.add(node.material);
+      const kind=surfaceKind(node);
+      if(materials.has(kind))return;
+      materials.add(kind);
       opening.add(new T.Mesh(node.geometry,node.material));
       textures.add(node.material.map);textures.add(node.material.bumpMap);textures.add(node.material.roughnessMap);
       textures.add(node.material.emissiveMap);
@@ -586,6 +590,7 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
       }
     }
     if(current())await driverIdle(gl);
+    return materials;
   }
   function paint(time) {
     frame=0;
@@ -787,10 +792,10 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
       const version=shaderVersion;
       const job=prepareOpeningFrame(version);
       shaderJob=job;
-      job.then(()=>{
+      job.then(opening=>{
         if(shaderJob!==job)return;
         shaderJob=null;shadersReady=version===shaderVersion;redraw();
-        if(shadersReady)prepareLater();
+        if(shadersReady)prepareLater(opening);
       },error=>{
         if(shaderJob!==job)return;
         shaderJob=null;
