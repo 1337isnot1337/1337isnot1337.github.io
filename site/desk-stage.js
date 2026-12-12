@@ -130,7 +130,11 @@ function openDeskStage(canvas,{context,software,performanceMode}){
   const engine=new T.WebGLRenderer({canvas,context});
   // Drivers can specialize a program on its first draw, including the sample
   // count. Ask for the canvas setting before the driver starts compiling.
-  const sample=new T.WebGLRenderTarget(1,1,{samples:context.getParameter(context.SAMPLES),colorSpace:engine.outputColorSpace});
+  // Three r180 uses RGBA8 for the multisample buffer of a screen target.
+  // Its resolve texture must match, even when the shader outputs sRGB.
+  const sample=new T.WebGLRenderTarget(1,1,{
+    samples:context.getParameter(context.SAMPLES),colorSpace:engine.outputColorSpace,internalFormat:'RGBA8',
+  });
   // Three r180 applies the canvas tone mapping and output encoding only to
   // screen targets. A linear intermediate would use a different program.
   sample.isXRRenderTarget=true;
