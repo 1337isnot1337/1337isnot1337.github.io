@@ -77,7 +77,7 @@ const colorVertex=T.ShaderChunk.color_vertex.replace('vColor *= color;', 'if(des
 const unseen=1e-6;
 // Merged parts that share a draw carry their finish beside their vertex color (userData.deskFinish),
 // so paint and brass differ in data and not in program.
-export function shareDeskSurface(mat){
+function shareDeskSurface(mat){
   const colors=mat.vertexColors,finished=Boolean(mat.userData.deskFinish);
   mat.map??=neutral();mat.vertexColors=true;
   // Cloth and plaster have relief without a roughness scan. A white one leaves their
@@ -120,12 +120,16 @@ export function shareDeskSurfacePrograms(room,posters){
   const seen=new Set();
   for(const {root} of posters.values())if(root.userData.roomPoster)
     for(const face of root.children)seen.add(face.material);
-  room.traverse(mesh=>{
+  function share(mesh){
     const mat=mesh.material;
     if(!mat?.isMeshStandardMaterial || mat.isMeshPhysicalMaterial || seen.has(mat))return;
     seen.add(mat);
     shareDeskSurface(mat);
-  });
+    // An early pickup may already have rendered this material before the last wall was built.
+    mat.needsUpdate=true;
+  }
+  room.traverse(share);
+  return share;
 }
 
 // The opening view needs these programs whatever it shows first. Listing them lets the driver

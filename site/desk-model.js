@@ -12,7 +12,7 @@ import { corkMaterial, curledPrint, scopeScale } from './desk-finishes.js?v=2';
 import { batchWallPosters } from './desk-poster-batch.js?v=3';
 import { deskBox } from './desk-box.js?v=2';
 
-import { deskScale, deskOrigin, deskWidth, lightRoomSurface, shadeLambert, shareDeskSurface, shareDeskSurfacePrograms } from './desk-surfaces.js?v=3';
+import { deskScale, deskOrigin, deskWidth, lightRoomSurface, shadeLambert, shareDeskSurfacePrograms } from './desk-surfaces.js?v=4';
 
 // Let navigation and input run between the expensive stages of room construction.
 const yieldToBrowser=()=>globalThis.scheduler?.yield?.() ?? new Promise(done=>setTimeout(done,0));
@@ -1404,14 +1404,7 @@ export async function furnish(scene, narrow, repaint, software=false, posterMode
   room.updateMatrixWorld(true);
   const {sync:syncPosters,cull:cullPosters}=batchWallPosters(targets);
   const litMaterials=new Set(materials);
-  const sharedMaterials=new Set();
-  if(!software){
-    shareDeskSurfacePrograms(room,targets);
-    room.traverse(node=>{
-      if(node.isMesh && !node.parent?.userData.roomPoster && node.material?.isMeshStandardMaterial && !node.material.isMeshPhysicalMaterial)
-        sharedMaterials.add(node.material);
-    });
-  }
+  const share=!software && shareDeskSurfacePrograms(room,targets);
   function finalizeWall(wall, nodes, newTargets){
     const freshMaterials=new Set();
     for(const node of nodes){
@@ -1474,12 +1467,7 @@ export async function furnish(scene, narrow, repaint, software=false, posterMode
       created.push(done);
     }
     wallSource.forEach(g=>{if(!previewGeometry.has(g))g.dispose();});
-    if(!software)for(const m of created){
-      const mat=m.material;
-      if(mat?.isMeshStandardMaterial && !mat.isMeshPhysicalMaterial && !sharedMaterials.has(mat)){
-        sharedMaterials.add(mat);shareDeskSurface(mat);
-      }
-    }
+    if(share)created.forEach(share);
     return {addedProps,created};
   }
   const pendingWalls=[];
@@ -1489,6 +1477,16 @@ export async function furnish(scene, narrow, repaint, software=false, posterMode
       const {nodes,targets:newTargets}=assemble();
       return finalizeWall(wall,nodes,newTargets);
     });
+  }
+  // Finish the inspection copies last. They can still share a paint with
+  // another wall, where a white map would prevent merging the plain pieces.
+  if(share){
+    const finishCopies=()=>{
+      for(const {preview} of roomProps.values())preview.traverse(share);
+      return null;
+    };
+    if(pendingWalls.length)pendingWalls.push(finishCopies);
+    else finishCopies();
   }
   let pendingIndex=0;
   function showPosters(name){displayPosters(name);syncPosters();}

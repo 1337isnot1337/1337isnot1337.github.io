@@ -1,10 +1,10 @@
 import * as T from './vendor/three/three.module.min.js';
-import { furnish } from './desk-model.js?v=67';
-import { claimDeskStage, compactDesk, deskPixelRatio, driverIdle, pixelGridQuery, restingWork } from './desk-stage.js?v=5';
-import { deskOrigin } from './desk-surfaces.js?v=3';
+import { furnish } from './desk-model.js?v=68';
+import { claimDeskStage, compactDesk, deskPixelRatio, driverIdle, pixelGridQuery, restingWork } from './desk-stage.js?v=6';
+import { deskOrigin } from './desk-surfaces.js?v=4';
 import { includeBounds } from './desk-bounds.js?v=1';
 import { posterPickLayer } from './desk-poster-batch.js?v=3';
-import { inspectDeskObjects } from './desk-inspect.js?v=24';
+import { inspectDeskObjects, inspectionMeshes } from './desk-inspect.js?v=25';
 
 import { attachDeskPointer } from './desk-pointer.js?v=29';
 
@@ -258,15 +258,13 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
       later.replace(steps);
       return;
     }
-    const room=[],inView=[],inHand=[];
+    const room=[],inView=[];
     scene.traverse(node=>{
       if(!node.isMesh)return;
       room.push(node);
       if(camera.layers.test(node.layers) && (!node.frustumCulled || viewFrustum.intersectsObject(node)))inView.push(node);
     });
-    // A shelf prop is held as the copy made before its parts were merged with their neighbors.
-    for(const {root,preview} of model.targets.values())
-      (preview||root).traverse(node=>{if(node.isMesh)inHand.push(node);});
+    const inHand=inspectionMeshes(model);
     const held=inspector.lighting();
     // A program depends on the material, on morphing, on the lights and on where its picture goes.
     const area=new T.Vector4(),restored=new T.Vector4();

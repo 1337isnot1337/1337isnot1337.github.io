@@ -2,7 +2,7 @@
 // Opening them first lets the graphics driver compile while the room is still being built.
 import * as T from './vendor/three/three.module.min.js';
 import { makeDeskShadow } from './desk-lighting.js?v=2';
-import { warmDeskSurfaces } from './desk-surfaces.js?v=3';
+import { warmDeskSurfaces } from './desk-surfaces.js?v=4';
 
 // The same breakpoints choose the narrow desk and the programs compiled for it.
 export function compactDesk(width,height,coarsePointer){

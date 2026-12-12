@@ -82,6 +82,24 @@ test('software shading shares a program without tinting labels or changing the t
   assert.equal(front.clone().vertexColors, false);
 });
 
+test('inspection prepares the lifted parts, including unmerged shelf copies, without the furniture behind them', async () => {
+  const T = await import('../site/vendor/three/three.module.min.js');
+  const { inspectionMeshes } = await import('../site/desk-inspect.js');
+  const frame = new T.Mesh(), door = new T.Mesh(), paper = new T.Mesh(), copy = new T.Mesh();
+  frame.userData.roomPoster = true;
+  const holder = new T.Group(), airplane = new T.Mesh(), volume = new T.Mesh();
+  holder.add(airplane, new T.Mesh());
+  const prop = new T.Group();
+  prop.userData.roomProp = 'Desk clock';
+  const targets = new Map([
+    ['plane', { root: holder }], ['proof', { root: new T.Mesh() }],
+    ['study-door', { root: door }], ['room-print', { root: frame }],
+    ['prop-clock', { root: prop, preview: copy }],
+  ]);
+  const details = new Map([['airframe', airplane], ['proof-volume', volume], ['drawer-note', paper]]);
+  assert.deepEqual(new Set(inspectionMeshes({ targets, details })), new Set([airplane, volume, paper, frame, copy]));
+});
+
 test('nothing of the 3D desk is fetched before the page knows it can draw it', () => {
   for (const address of ['/', '/#about', '/boring/']) {
     const { window } = new JSDOM(html, { url: 'https://itsdavis.com' + address, runScripts: 'dangerously',

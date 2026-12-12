@@ -2,16 +2,35 @@ import * as T from './vendor/three/three.module.min.js';
 import { attachHeldArrows } from './desk-arrows.js?v=1';
 import { shelfInspection } from './shelf-inspection.js?v=5';
 
+const objects={
+  plant:['The windowsill cutting'], cup:['The pencil cup','Borrow a pencil'],
+  pencil:['Graphite pencil','Draw with it'], 'rose-pencil':['Rose pencil','Draw with it'],
+  tape:['Off the clock','Read the liner notes']
+};
+
+function inspectionItem(model,id){
+  const detail=id==='plane'?'airframe':id+'-volume';
+  const item=model.targets.get(id);
+  return model.details.get(detail)||item?.preview||item?.root||model.details.get(id);
+}
+
+// Warm exactly the parts we pick up. A shelf prop has its own unmerged copy,
+// and lifting a book or the airplane leaves its support on the desk.
+export function inspectionMeshes(model){
+  const meshes=[];
+  const collect=node=>{if(node.isMesh)meshes.push(node);};
+  for(const id of [...Object.keys(objects),'plane','scope','archive','proof','shim','drawer-note','crumb-plan','screw'])
+    inspectionItem(model,id)?.traverse(collect);
+  for(const {root,preview} of model.targets.values())
+    if(root.userData.roomProp || root.userData.roomPoster)(preview||root).traverse(collect);
+  return meshes;
+}
+
 // One renderer serves the room and the object in hand. Capture the room once per pickup.
 export function inspectDeskObjects(stage,engine,room,deskCamera,getModel,redraw,life,motion){
   const dialog=document.querySelector('.object-view'), surface=dialog.querySelector('.turn-surface');
   const use=dialog.querySelector('.use-object');
   const turnLabel=surface.getAttribute('aria-label');
-  const objects={
-    plant:['The windowsill cutting'], cup:['The pencil cup','Borrow a pencil'],
-    pencil:['Graphite pencil','Draw with it'], 'rose-pencil':['Rose pencil','Draw with it'],
-    tape:['Off the clock','Read the liner notes']
-  };
   const display=new T.Scene(), camera=new T.PerspectiveCamera(35,1,.02,40);
   const stand=new T.Group();display.add(stand);
   const sky=new T.HemisphereLight(0xfff3db,0xb0a0ad,2.3);display.add(sky);
@@ -251,8 +270,7 @@ export function inspectDeskObjects(stage,engine,room,deskCamera,getModel,redraw,
   function paint(time,dt,softBackdrop=true){
     if(!active || !dialog.open)return false;
     const model=getModel();
-    const detail=active==='plane'?'airframe':active+'-volume';
-    const item=model.details.get(detail)||(model.targets.get(active)?.preview||model.targets.get(active)?.root)||model.details.get(active);
+    const item=inspectionItem(model,active);
     const ratio=stage.clientWidth/stage.clientHeight;
     if(source!==item || ratio!==aspect){
       const firstPickup=!source;
