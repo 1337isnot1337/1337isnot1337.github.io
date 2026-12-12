@@ -53,6 +53,25 @@ test('the reflections are preloaded the way the stage loads them', () => {
   assert.ok(fs.readFileSync('site/desk-stage.js', 'utf8').includes("new T.TextureLoader().load('assets/furniture/workshop-light.webp'"));
 });
 
+test('the room shares one tick across visible clocks and cancels it when the camera turns away', async t => {
+  const { roomClockTimer } = await import('../site/furniture.js');
+  t.mock.timers.enable({ apis: ['Date', 'setTimeout'], now: 1570 });
+  let ticks = 0;
+  const show = roomClockTimer(() => ticks++);
+  show(true);
+  t.mock.timers.tick(429);
+  show(false);
+  t.mock.timers.tick(1000);
+  assert.equal(ticks, 0, 'no late redraw during the next turn');
+  show(true);
+  show(true);
+  t.mock.timers.tick(8);
+  assert.equal(ticks, 1, 'ticks stay aligned to the next second');
+  show(true);
+  t.mock.timers.tick(1000);
+  assert.equal(ticks, 2, 'a visible clock continues to advance');
+});
+
 test('the opening waits only for visible pictures, including shared sources, and skips failed requests', async t => {
   const T = await import('../site/vendor/three/three.module.min.js');
   const { deskPictures } = await import('../site/desk-model.js');

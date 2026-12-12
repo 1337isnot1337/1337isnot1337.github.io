@@ -44,6 +44,19 @@ export function motionSampler(software,performanceMode=false){
   };
 }
 
+// A pending tick after turning away would redraw the entire desk,
+// sometimes just as the next gesture starts.
+export function roomClockTimer(tick){
+  let timer=0;
+  return shown=>{
+    if(!shown){
+      if(timer){clearTimeout(timer);timer=0;}
+    }else if(!timer)timer=setTimeout(()=>{
+      timer=0;tick();
+    },1003-Date.now()%1000);
+  };
+}
+
 export function mountFurniture(stage,showGraphicsFallback,reportProgress,{context,software,performanceMode,saveData=false}) {
   const canvas = stage.querySelector('canvas');
   const navigation=stage.querySelector('.desk-objects');
@@ -250,12 +263,8 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
     for(const dialog of dialogs)if(dialog.open && !dialog.classList.contains('object-view'))return true;
     return false;
   }
-  let ambientTimer=0,ambientAt=0,clockTimer=0,centerTimer=0;
-  function scheduleClock() {
-    if(!clockTimer)clockTimer=setTimeout(()=>{
-      clockTimer=0;redraw();
-    },1003-Date.now()%1000);
-  }
+  let ambientTimer=0,ambientAt=0,centerTimer=0;
+  const scheduleClock=roomClockTimer(redraw);
   let lastPart='',lastPick='',pickedUp='',pickupTravel=0,centered='',centerUntil=0;
   let stirred=0;
   function redraw() {
@@ -741,7 +750,6 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
       for(const hands of model.roomClocks.values())setClock(hands,currentTime);
       lastClockSecond=second;
     }
-    if(model.roomClocks.has(held))scheduleClock();
     const reading=held||opened||paperOpen;
     const preview=reading?'':hovered||focused;
     if(reading)view.look(0,0);
@@ -807,6 +815,7 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
     model.bulbGlass.emissiveIntensity=.08+2.12*warmth+peek('lamp')*.31;
     if(held && movingPixels)setResolution(false);
     if(inspector.paint(time,dt,!software&&!performanceMode)){
+      scheduleClock(model.roomClocks.has(held));
       animating=true;
       if((events.active || nightTravel!==nightGoal) && !document.hidden)redraw();
       return;
@@ -907,11 +916,13 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
     // that case the first draw takes over from the temporary samples.
     if(model!==boundedModel)desk.settle();
     paperFrame=false;
+    let clockInView=false;
     if(!performanceMode && !(software && (opened || paperOpen))){
       for(const id of model.roomClocks.keys()){
-        if(!links.get(id).hidden){scheduleClock();break;}
+        if(!links.get(id).hidden){clockInView=true;break;}
       }
     }
+    scheduleClock(clockInView);
     if(!stage.classList.contains('is-rendered') || prevDrawer!==drawerAmount || prevFile!==fileAngle || prevBook!==bookAngle || model!==boundedModel || events.active || events.settled || detailMoved || previewMoved){
       detailMoved=false;
       boundsVersion++;
@@ -1217,7 +1228,7 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
     canvas.toggleAttribute('data-pixel-sampling',software||enabled||canvasGrid);
     if(!software)invalidateShaders();
     clearTimeout(ambientTimer);ambientTimer=0;ambientAt=0;
-    clearTimeout(clockTimer);clockTimer=0;
+    scheduleClock(false);
     clearTimeout(settleTimer);settleTimer=0;
     clearTimeout(hoverTimer);hovered=hoverWaiting=hoveredPart=focused='';life.aimPart('');life.aimPrint('');delete stage.dataset.lifted;
     const needsRebuild=!software && model && builtThin && !enabled;
