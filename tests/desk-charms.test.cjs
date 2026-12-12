@@ -22,3 +22,21 @@ test('deskCharms ignores empty tap and drag parts without throwing', async () =>
   assert.equal(charms.drag(undefined, 0.1, 0, 100), false);
   assert.equal(charms.drag('', 0.1, 0, 100), false);
 });
+
+test('a layout change during a turn cancels the waiting details', async () => {
+  const { deskCharms } = await import('../site/desk-charms.js');
+  let redraws = 0;
+  const turn = Promise.withResolvers();
+  const waiting = Promise.withResolvers();
+  const charms = deskCharms({
+    afterTurn() { waiting.resolve(); return turn.promise; },
+    redraw() { redraws++; },
+  });
+  const opening = charms.wake();
+  await waiting.promise;
+  assert.equal(redraws, 0);
+  charms.sleep();
+  turn.resolve();
+  await opening;
+  assert.equal(redraws, 1, 'only putting the old desk to sleep requested a redraw');
+});

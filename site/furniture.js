@@ -180,17 +180,19 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
   const life=deskLife(stage,()=>model,redraw,motion,()=>performanceMode,software);
   const inspector=inspectDeskObjects(stage,engine,scene,camera,()=>model,redraw,life,motion);
   // Small details arrive once the desk is drawn and at rest; see desk-charms.js.
-  let charms=null,charmsAsked=false,charmsPending=false;
+  let charms=null,charmsAsked=false,charmsPending=false,resumeCharms=null;
   function wakeCharms(){
+    charmsPending=false;
     if(software||performanceMode||!model||!stage.classList.contains('is-rendered'))return;
-    charmsPending=!visible || document.hidden;
+    charmsPending=!visible || document.hidden || movingPixels;
     if(charmsPending)return;
     if(charms){charms.wake();return;}
     if(charmsAsked)return;
     charmsAsked=true;
-    import('./desk-charms.js?v=10').then(module=>{
+    import('./desk-charms.js?v=11').then(module=>{
       charms=module.deskCharms({
         scene,camera,stage,redraw,
+        afterTurn(){if(movingPixels)return new Promise(done=>{resumeCharms=done;});},
         model:()=>model,
         shadows(){engine.shadowMap.needsUpdate=true;},
         touchable(group){group.traverse(mesh=>{if(mesh.isMesh)extraMeshes.push(mesh);});},
@@ -865,6 +867,10 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
     trackMotion(time,moving);
     model.renderVisible(viewFrustum,engine.shadowMap,renderRoom);
     projectTargets();
+    if(!movingPixels){
+      if(resumeCharms){resumeCharms();resumeCharms=null;}
+      if(charmsPending)wakeCharms();
+    }
     // A resize can rebuild the room with the shaders already linked. In
     // that case the first draw takes over from the temporary samples.
     if(model!==boundedModel)desk.settle();

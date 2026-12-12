@@ -97,6 +97,13 @@ export function deskCharms(host){
           if(mine!==generation)return;
           start=performance.now();
         }
+        // A turn can start during the download or between two details.
+        const turn=host.afterTurn?.();
+        if(turn){
+          await turn;
+          if(mine!==generation)return;
+          start=performance.now();
+        }
         if(result.status==='rejected'){console.error('A desk detail did not arrive',result.reason);continue;}
         mounting=true;
         try{live.push(result.value.default(desk)||{});}
