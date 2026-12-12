@@ -180,27 +180,15 @@
     sceneStarted=true;
     let context=null;
     software=false;
+    const options={alpha:false,powerPreference:'default'};
     try{
       // Antialiasing is fixed when the WebGL context opens; switching performance mode later keeps it.
-      const options={alpha:false,powerPreference:'default'};
       context=(!performanceMode && sceneCanvas.getContext('webgl2',{...options,antialias:true,failIfMajorPerformanceCaveat:true}))
         || sceneCanvas.getContext('webgl2',{...options,antialias:false});
-      const info=context?.getExtension('WEBGL_debug_renderer_info');
-      const renderer=context?.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : context.RENDERER);
-      software=/swiftshader|llvmpipe|softpipe|software rasterizer|microsoft basic render driver/i.test(renderer||'');
-      if(software && context.getContextAttributes?.().antialias){
-        // Some software renderers accept the antialiased request, and a canvas keeps its first context. They get a fresh canvas without it.
-        const plain=sceneCanvas.cloneNode(false);
-        context.getExtension('WEBGL_lose_context')?.loseContext?.();
-        sceneCanvas.replaceWith(plain);sceneCanvas=plain;
-        context=sceneCanvas.getContext('webgl2',{...options,antialias:false});
-      }
     }catch{}
     if(!context){showGraphicsFallback();return;}
-    if(software)syncTab();
-    qualityButton.hidden=false;voiceButton.hidden=false;
-    setLoadStep(2);
-    // Start every module of the room on the same round trip as the renderer, the stage's first.
+    // All renderers use these modules. Start them while we identify the
+    // renderer and, on some software drivers, open a second context.
     for(const href of [
       '/vendor/three/three.core.min.js','/vendor/three/three.module.min.js','/desk-stage.js?v=7',
       '/desk-lighting.js?v=2','/room-window-view.js?v=11','/desk-surfaces.js?v=5','/furniture.js?v=99','/desk-model.js?v=73',
@@ -215,6 +203,23 @@
       preload.rel='modulepreload';preload.href=href;
       if(!document.querySelector('link[href="'+preload.getAttribute('href')+'"]'))document.head.append(preload);
     }
+    try{
+      const info=context.getExtension('WEBGL_debug_renderer_info');
+      const renderer=context.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : context.RENDERER);
+      software=/swiftshader|llvmpipe|softpipe|software rasterizer|microsoft basic render driver/i.test(renderer||'');
+      if(software && context.getContextAttributes?.().antialias){
+        // Some software renderers accept the antialiased request, and a canvas keeps its first context. They get a fresh canvas without it.
+        const plain=sceneCanvas.cloneNode(false);
+        context.getExtension('WEBGL_lose_context')?.loseContext?.();
+        context=null;
+        sceneCanvas.replaceWith(plain);sceneCanvas=plain;
+        context=sceneCanvas.getContext('webgl2',{...options,antialias:false});
+      }
+    }catch{}
+    if(!context){showGraphicsFallback();return;}
+    if(software)syncTab();
+    qualityButton.hidden=false;voiceButton.hidden=false;
+    setLoadStep(2);
     // Every lit shader waits for the room's reflections, so they travel with the modules.
     if(!software && !performanceMode){
       const reflections=document.createElement('link');

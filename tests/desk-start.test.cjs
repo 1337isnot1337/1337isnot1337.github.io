@@ -149,8 +149,39 @@ test('nothing of the 3D desk is fetched before the page knows it can draw it', (
     // The desk document can start its title before checking the graphics context.
     assert.deepEqual(links.map(link => link.getAttribute('href')), ['/assets/fonts/bricolage-title.woff2'], address);
   }
-  // The renderer, its modules and its pictures are requested only after a WebGL 2 context exists.
-  const graphics = studio.indexOf("if(!context){showGraphicsFallback();return;}");
-  assert.ok(graphics > 0 && graphics < studio.indexOf("preload.rel='modulepreload'"));
-  assert.ok(graphics < studio.indexOf('import("./desk-stage.js') && graphics < studio.indexOf('import("./furniture.js'));
+});
+
+test('desk modules can travel during renderer setup, with images and mounting gated on the final context', () => {
+  for (const mode of ['unavailable', 'save-data', 'software', 'lost', 'hardware']) {
+    const { window } = new JSDOM(html, { url: 'https://itsdavis.com/', runScripts: 'outside-only' });
+    const doc = window.document, contexts = [], imports = [];
+    doc.documentElement.dataset.view = 'desk';
+    window.matchMedia = () => ({ matches: false, addEventListener() {} });
+    window.scrollTo = () => {};
+    if (mode === 'save-data') window.navigator.connection = { saveData: true };
+    const preloaded = () => Boolean(doc.querySelector('link[rel="modulepreload"]'));
+    window.HTMLCanvasElement.prototype.getContext = (type, options) => {
+      if (type !== 'webgl2') return null;
+      contexts.push(preloaded());
+      if (mode === 'unavailable') return null;
+      if (mode === 'lost' && !options.antialias) throw Error('Replacement context unavailable');
+      return {
+        getExtension: () => null, getContextAttributes: () => options,
+        getParameter: () => mode === 'hardware' ? 'GPU' : 'SwiftShader',
+      };
+    };
+    window.requestModule = url => {
+      if (/desk-stage|furniture/.test(url)) imports.push(url);
+      return new Promise(() => {});
+    };
+    window.eval(studio.replaceAll('import(', 'window.requestModule('));
+    const ready = mode === 'hardware' || mode === 'software';
+    assert.deepEqual(contexts, {
+      unavailable: [false, false], 'save-data': [], software: [false, true], lost: [false, true], hardware: [false],
+    }[mode], mode);
+    assert.equal(preloaded(), ready || mode === 'lost', mode);
+    assert.equal(imports.length, ready ? 2 : 0, mode);
+    assert.equal(Boolean(doc.querySelector('link[href$="workshop-light.webp"]')), mode === 'hardware', mode);
+    window.close();
+  }
 });
