@@ -139,7 +139,10 @@ export async function furnish(scene, narrow, repaint, software=false, posterMode
   function drawn(parent,w,h,paint,x,y,z,flat=false,pixelsPerUnit=220) {
     const c=document.createElement('canvas');c.width=T.MathUtils.clamp(T.MathUtils.ceilPowerOfTwo(pixelsPerUnit*w),96,1024);
     c.height=Math.max(32,Math.round(c.width*h/w));
-    const ctx=c.getContext('2d');ctx.scale(c.width/w,c.height/h);paint(ctx,w,h);
+    // The software renderer reads these pixels straight back into a texture.
+    // Keep the drawings in CPU memory to avoid a round trip through the driver.
+    const ctx=c.getContext('2d',software?{willReadFrequently:true}:undefined);
+    ctx.scale(c.width/w,c.height/h);paint(ctx,w,h);
     const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=4;
     const material=new T.MeshStandardMaterial({map:tex,transparent:true,alphaTest:.12,roughness:.94,
       depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});

@@ -319,7 +319,7 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
   // Wall assembly only builds geometry. Let it use the time spent waiting
   // for the driver and photos, without making the opening wait for a wall.
   const later=restingWork(engine.getContext(),next=>shaderJob ? next===buildNextWall :
-    !frame && stage.classList.contains('is-rendered') && performance.now()-stirred>300);
+    !deskBusy() && stage.classList.contains('is-rendered') && performance.now()-stirred>300);
   for(const type of ['pointermove','pointerdown','keydown','wheel','scroll','touchmove'])
     addEventListener(type,()=>{stirred=performance.now();},{capture:true,passive:true});
   // An object in hand is shown against a softened picture of the room, drawn off screen.
@@ -416,10 +416,20 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
     }
     for(const {material} of room)for(const texture of [material.map,material.bumpMap,material.roughnessMap,material.emissiveMap])
       if(texture)textures.add(texture);
+    // JavaScript can submit every illustration in a few milliseconds while
+    // the driver is still building mipmaps. Let it catch up between batches
+    // so a new turn never waits behind the whole shelf.
+    let queuedPixels=0;
     const steps=[
       // Upload the shelf illustrations before preparing hidden objects.
       ...Array.from(textures,texture=>()=>{
-        if(texture.isCanvasTexture || texture.isDataTexture || texture.image?.naturalWidth)engine.initTexture(texture);
+        if(!texture.isCanvasTexture && !texture.isDataTexture && !texture.image?.naturalWidth)return false;
+        const loaded=engine.info.memory.textures;
+        engine.initTexture(texture);
+        if(engine.info.memory.textures>loaded){
+          queuedPixels+=texture.image.width*texture.image.height;
+          if(queuedPixels>=(software?128000:4000000)){queuedPixels=0;return true;}
+        }
         return false;
       }),
       ()=>{
