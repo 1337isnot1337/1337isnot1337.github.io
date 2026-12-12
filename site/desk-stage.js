@@ -147,8 +147,8 @@ function openDeskStage(canvas,{context,software,performanceMode}){
   const bulb=new T.PointLight(0xffce8a,0,8,2);
   const beam=new T.SpotLight(0xffd39a,0,8,.72,.85,1.9);
   const readingLight=new T.SpotLight(0xffd19a,0,5.7,.79,.76,1.75);
-  // The software view switches off dark lamps. Compile for that same opening light count.
-  if(software)bulb.visible=beam.visible=readingLight.visible=false;
+  // Keep the light count stable. A lamp crossing the pointer during a turn
+  // would otherwise relink the whole room. The shader skips lights at zero.
   readingLight.target.position.set(-7.21,-2.3,7.60);
   scene.add(bulb,beam,beam.target,readingLight,readingLight.target);
   const shadowDepth=software?null:makeDeskShadow(sun.shadow);

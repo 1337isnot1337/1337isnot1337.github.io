@@ -1,6 +1,6 @@
 import * as T from './vendor/three/three.module.min.js';
 import { furnish } from './desk-model.js?v=80';
-import { claimDeskStage, compactDesk, deskPixelRatio, driverIdle, pixelGridQuery, restingWork, seatAtDesk, setDeskLens } from './desk-stage.js?v=10';
+import { claimDeskStage, compactDesk, deskPixelRatio, driverIdle, pixelGridQuery, restingWork, seatAtDesk, setDeskLens } from './desk-stage.js?v=11';
 import { deskOrigin } from './desk-surfaces.js?v=6';
 import { includeBounds } from './desk-bounds.js?v=2';
 import { posterPickLayer } from './desk-poster-batch.js?v=4';
@@ -695,7 +695,6 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
     fallbackWash.forEach((reflection,i)=>{
       reflection.intensity=(.35+night*4.2)*coveLevel;
       reflection.color.setHex(washDefault[i]).lerp(coveTint.setHex(washElement[i]),coveMode);
-      reflection.visible=Boolean(reflection.intensity);
     });
     readingLight.intensity=roomMotion.readingLevel*25;
     sun.intensity*=1-roomMotion.drapes*.42;
@@ -771,8 +770,6 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
     const lightScale=model.deskScale**2;
     bulb.intensity=(14*warmth+peek('lamp')*.40)*lightScale;
     beam.intensity=16*warmth*lightScale;
-    // CPU rasterizers pay for each light loop even when a lamp emits nothing.
-    if(software)bulb.visible=beam.visible=readingLight.visible=Boolean(bulb.intensity||beam.intensity||readingLight.intensity);
     model.bulbGlass.emissiveIntensity=.08+2.12*warmth+peek('lamp')*.31;
     if(held && movingPixels)setResolution(false);
     if(inspector.paint(time,dt,!software&&!performanceMode)){
