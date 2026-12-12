@@ -21,24 +21,6 @@ const SPECTRUM=[
   [.88,255,64,56],
 ];
 
-function sampleSpectrum(u){
-  if(u<=SPECTRUM[0][0])return SPECTRUM[0].slice(1);
-  const last=SPECTRUM[SPECTRUM.length-1];
-  if(u>=last[0])return last.slice(1);
-  for(let i=0;i<SPECTRUM.length-1;i++){
-    const a=SPECTRUM[i],b=SPECTRUM[i+1];
-    if(u<=b[0]){
-      const t=smoothstep(a[0],b[0],u);
-      return [
-        a[1]+(b[1]-a[1])*t,
-        a[2]+(b[2]-a[2])*t,
-        a[3]+(b[3]-a[3])*t,
-      ];
-    }
-  }
-  return last.slice(1);
-}
-
 // Compute the solar visibility and desk landing point from the real window sun.
 // Morning sun on the left of the window casts rightward; noon lands steeper near the rear center;
 // afternoon sun on the right casts leftward. Absent once the sun drops below the ridge.
@@ -61,6 +43,8 @@ function paintCausticTexture(T){
   const data=img.data;
   for(let y=0;y<H;y++){
     const v=(y+.5)/H;
+    const edgeV=smoothstep(.50,.30,Math.abs(v-.5));
+    let band=1;
     for(let x=0;x<W;x++){
       const u=(x+.5)/W;
       // Subtle slant along the facet slit; broad plateau keeps red and violet tails clear.
@@ -68,21 +52,23 @@ function paintCausticTexture(T){
       const envU=smoothstep(.03,.21,su)*smoothstep(.97,.79,su);
       const sigma=.155+.048*Math.sin(Math.PI*su);
       const dv=(v-.5)/sigma;
-      const edgeV=smoothstep(.50,.30,Math.abs(v-.5));
       const envV=Math.exp(-.5*dv*dv)*edgeV;
       const intensity=envU*envV;
       const k=(y*W+x)*4;
-      if(intensity<.001){
-        data[k]=data[k+1]=data[k+2]=data[k+3]=0;
-        continue;
-      }
-      const [r,g,b]=sampleSpectrum(su);
+      if(intensity<.001)continue;
+      // The spectrum only moves forward across a row. Interpolate between
+      // adjacent stops without allocating a color array for every pixel.
+      while(band<SPECTRUM.length-1 && su>SPECTRUM[band][0])band++;
+      const a=SPECTRUM[band-1],b=SPECTRUM[band],t=smoothstep(a[0],b[0],su);
+      const red=a[1]+(b[1]-a[1])*t;
+      const green=a[2]+(b[2]-a[2])*t;
+      const blue=a[3]+(b[3]-a[3])*t;
       // Slight sunlit overlap in the core keeps it reading as refracted daylight rather than paint.
       const core=intensity*envV*.12;
       const root=Math.sqrt(intensity);
-      data[k]=Math.min(255,Math.round((r+255*core)*root));
-      data[k+1]=Math.min(255,Math.round((g+244*core)*root));
-      data[k+2]=Math.min(255,Math.round((b+218*core)*root));
+      data[k]=Math.min(255,Math.round((red+255*core)*root));
+      data[k+1]=Math.min(255,Math.round((green+244*core)*root));
+      data[k+2]=Math.min(255,Math.round((blue+218*core)*root));
       data[k+3]=Math.min(255,Math.round(255*root));
     }
   }
