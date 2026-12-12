@@ -23,6 +23,46 @@ test('a quick drag eases from rest even after a long idle or a delayed frame', a
   assert.deepEqual(idle.step(1 / 60, false), goal, 'pitch, heading and zoom settle at the exact destination');
 });
 
+test('a late batch of pointer moves crosses the rear wall in several frames', async () => {
+  const { deskView } = await viewModule;
+  for (const direction of [1, -1]) {
+    const view = deskView(), instant = deskView();
+    for (const camera of [view, instant]) {
+      camera.drag(1.97 * direction, 0);
+      camera.step(1 / 60, true);
+      camera.drag(.13 * direction, 0);
+      camera.step(.017, false);
+    }
+    const start = view.step(0, false);
+    // Six pointer samples arrived together after a missed frame.
+    for (const camera of [view, instant]) camera.drag(.48 * direction, 0);
+    const next = view.step(.048, false);
+    const goal = instant.step(.048, true);
+    assert.equal(goal.move, false);
+    const delta = next.yaw - start.yaw;
+    const turn = Math.atan2(Math.sin(delta), Math.cos(delta));
+    assert.ok(turn * direction < 0 && Math.abs(turn) < Math.PI / 6);
+    for (let i = 0; i < 16; i++) view.step(1 / 60, false);
+    assert.deepEqual(view.step(1 / 60, false), goal);
+  }
+});
+
+test('repeated fast swipes keep their direction even if the camera falls behind', async () => {
+  const { deskView } = await viewModule;
+  const view = deskView();
+  let yaw = 0, total = 0;
+  for (let frame = 0; frame < 32; frame++) {
+    if (frame < 8) view.drag(-.72, 0);
+    const next = view.step(1 / 15, false);
+    const turn = Math.atan2(Math.sin(next.yaw - yaw), Math.cos(next.yaw - yaw));
+    assert.ok(turn >= 0 && turn < Math.PI / 2, 'no reversals or quarter-turn jumps');
+    total += turn;
+    yaw = next.yaw;
+  }
+  assert.ok(total > Math.PI * 2);
+  assert.equal(view.step(1 / 15, false).move, false);
+});
+
 test('edge steering does not leap across a wall after a delayed frame', async () => {
   const { deskView } = await viewModule;
   const view = deskView();

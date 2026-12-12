@@ -22,7 +22,14 @@ export function deskView(){
   let zoom=0, zoomTarget=0, lookX=0, lookY=0, lookDelay=0;
 
   function drag(x,y){
-    travel=wrap(travel-x,orbitTravel);
+    travel-=x;
+    // Cross the seam with the target. Picking the shortest arc instead
+    // can reverse a fast swipe when several moves arrive in one frame.
+    if(Math.abs(travel)>orbitTravel){
+      const laps=Math.round(travel/(2*orbitTravel));
+      travel-=laps*2*orbitTravel;
+      yaw-=laps*2*Math.PI;
+    }
     depth=clamp(depth+y*.98,-upwardTravel,1);
   }
 
@@ -57,14 +64,19 @@ export function deskView(){
     const side=frontLimit+Math.max(0,distance-frontTravel)*sideGain;
     const angle=Math.sign(travel)*(Math.min(distance*frontGain,side)+rearGain*(distance/orbitTravel)**4);
     const blend=reduced?1:1-Math.exp(-dt*36);
-    const turn=wrap(angle-yaw,Math.PI);
-    yaw=Math.abs(turn)<.004?angle:wrap(yaw+turn*blend,Math.PI);
+    // Discard full laps queued while the browser was busy.
+    const turn=(angle-yaw)%(2*Math.PI);
+    // The curve is steepest at the back. Spread a large jump over several
+    // frames, allowing longer steps if repeated swipes get far ahead.
+    const limit=Math.max(.35,Math.abs(turn)*.28);
+    yaw=reduced||Math.abs(turn)<.004?angle:angle-turn+clamp(turn*blend,-limit,limit);
+    const heading=wrap(yaw,Math.PI);
     pitch=Math.abs(depth-pitch)<.005?depth:pitch+(depth-pitch)*blend;
     zoom=Math.abs(zoomTarget-zoom)<.002?zoomTarget:zoom+(zoomTarget-zoom)*blend;
 
-    moving=waiting||travel!==lastTravel||depth!==lastDepth||Math.abs(wrap(yaw-angle,Math.PI))>.000001||pitch!==depth||zoom!==zoomTarget;
+    moving=waiting||travel!==lastTravel||depth!==lastDepth||Math.abs(yaw-angle)>.000001||pitch!==depth||zoom!==zoomTarget;
     return {
-      yaw, below:pitch, above:Math.max(0,-pitch)/upwardTravel, zoom:Math.exp(zoom), rear:Math.abs(yaw)>2.24?Math.sign(yaw):0,
+      yaw:heading, below:pitch, above:Math.max(0,-pitch)/upwardTravel, zoom:Math.exp(zoom), rear:Math.abs(heading)>2.24?Math.sign(heading):0,
       move:moving
     };
   }

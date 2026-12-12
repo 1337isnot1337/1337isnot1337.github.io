@@ -9,7 +9,7 @@ import { inspectDeskObjects, inspectionMeshes } from './desk-inspect.js?v=25';
 import { attachDeskPointer } from './desk-pointer.js?v=31';
 
 import { deskLife } from './desk-life.js?v=23';
-import { deskView } from './desk-view.js?v=15';
+import { deskView } from './desk-view.js?v=16';
 import { drawerTravel } from './desk-drawer.js?v=1';
 import { setClock } from './shelf-clock.js?v=2';
 import { bindRoomActions } from './room-actions.js?v=5';
