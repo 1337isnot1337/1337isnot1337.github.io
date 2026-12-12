@@ -5,7 +5,7 @@ export function attachDeskPointer(stage,{pick,track,hover=()=>{},brush=()=>{},to
   const canvas=stage.querySelector('canvas');
   const overview=stage.closest('.desk-overview');
   let press=null, frame=0, x=0, y=0, lastAimX=NaN, lastAimY=NaN, overControl=false, suppress=false;
-  let clickTarget, pointerInside=false, nextCameraPick=0;
+  let clickTarget, pointerInside=false, nextCameraPick=0, steer=false;
   const active=()=>stage.classList.contains('is-rendered') && !overview.inert;
   function setAim(target){
     const aim=target?'object':'desk';
@@ -28,9 +28,10 @@ export function attachDeskPointer(stage,{pick,track,hover=()=>{},brush=()=>{},to
     stopLook();hover('');
     delete stage.dataset.aim;
   }
-  function aim(e){
+  function aim(e,allowSteering=true){
     if(e.pointerType!=='mouse')return;
     pointerInside=true;
+    steer=allowSteering;
     x=e.clientX;y=e.clientY;
     overControl=Boolean(e.target.closest('[data-object]'));
     if(!frame)frame=requestAnimationFrame(()=>{
@@ -46,7 +47,7 @@ export function attachDeskPointer(stage,{pick,track,hover=()=>{},brush=()=>{},to
         }
         lastAimX=x;lastAimY=y;
         hover(target?.dataset.object||'');
-        track((x-r.left)/r.width*2-1,(y-r.top)/r.height*2-1,overControl||Boolean(target)||hitPart.startsWith('hutch-vine-'));
+        if(steer)track((x-r.left)/r.width*2-1,(y-r.top)/r.height*2-1,overControl||Boolean(target)||hitPart.startsWith('hutch-vine-'));
         nextCameraPick=performance.now()+100;
       }
       setAim(target);
@@ -107,7 +108,10 @@ export function attachDeskPointer(stage,{pick,track,hover=()=>{},brush=()=>{},to
     if(press?.id!==e.pointerId)return;
     clickTarget=press.target;
     suppress=Boolean(press.mode || (press.part && tapPart(press.part)));
-    endPress();if(active())aim(e);
+    // Refresh the cursor on release. Steering at the end of an orbit would
+    // immediately turn back the other way if the drag ended near an edge.
+    const orbited=press.mode==='orbit';
+    endPress();if(active())aim(e,!orbited);
   });
   stage.addEventListener('pointercancel',e=>{if(press?.id===e.pointerId)leave();});
   stage.addEventListener('lostpointercapture',e=>{

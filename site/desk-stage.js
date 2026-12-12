@@ -72,8 +72,8 @@ export function driverIdle(gl){
 }
 
 // Work for views not yet seen: the far walls, an object in the hand. Each step is a function
-// that returns true when it gave the driver a program to link. Steps run only while the desk
-// rests, and the driver finishes each program before it is given the next.
+// that returns true when it gave the driver a program to link or a first draw to finish.
+// Steps run only while the desk rests, with a pause between driver jobs.
 export function restingWork(gl,resting){
   let steps=[],running=false,visible=true;
   const pause=time=>new Promise(resolve=>setTimeout(resolve,time));
@@ -113,6 +113,12 @@ export function restingWork(gl,resting){
 
 function openDeskStage(canvas,{context,software,performanceMode}){
   const engine=new T.WebGLRenderer({canvas,context});
+  // Drivers can specialize a program on its first draw, including the sample
+  // count. Ask for the canvas setting before the driver starts compiling.
+  const sample=new T.WebGLRenderTarget(1,1,{samples:context.getParameter(context.SAMPLES),colorSpace:engine.outputColorSpace});
+  // Three r180 applies the canvas tone mapping and output encoding only to
+  // screen targets. A linear intermediate would use a different program.
+  sample.isXRRenderTarget=true;
   const coarsePointer=matchMedia('(pointer: coarse)').matches;
   const smallGraphics=software || coarsePointer;
   // Use the renderer's own sampling where SVG tiling would run in software.
@@ -154,7 +160,7 @@ function openDeskStage(canvas,{context,software,performanceMode}){
   let atlasRequested=false, reflectionAtlas=null, layout=null, release=null, warmed='';
   const size=new T.Vector2();
   const stage={
-    canvas,engine,scene,camera,daySky,sky,sun,fill,bulb,beam,readingLight,shadowDepth,fallbackWash,
+    canvas,engine,scene,camera,sample,daySky,sky,sun,fill,bulb,beam,readingLight,shadowDepth,fallbackWash,
     coarsePointer,smallGraphics,canvasGrid,performanceMode,atlasReady:false,claimed:false,
     // Called when the reflections arrive and the room can be drawn.
     lit(){},

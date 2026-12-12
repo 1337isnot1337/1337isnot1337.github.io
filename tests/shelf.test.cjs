@@ -146,7 +146,7 @@ test('desk controls preserve keyboard focus, browser zoom, and shelf arrow keys'
   dom.window.attachDeskPointer(stage, {
     pick: () => pickedObject, track: (x,y,blocked) => overObject.push(blocked),
     zoomBy: delta => zoomDeltas.push(delta),
-    orbitBy: (x, y) => cameraMoves.push([x,y]), endOrbit() {}
+    orbitBy: (x, y) => cameraMoves.push([x,y]), endOrbit() {}, gesture: () => false
   });
   let activations = 0;
   lamp.addEventListener('click', () => activations++);
@@ -194,6 +194,24 @@ test('desk controls preserve keyboard focus, browser zoom, and shelf arrow keys'
   document.documentElement.dataset.view = 'shelf';
   assert.equal(arrow('ArrowRight'), false);
   assert.equal(cameraMoves.length,4);
+  document.documentElement.dataset.view = 'desk';
+  Object.defineProperties(stage, { clientWidth: {value:100}, clientHeight: {value:100} });
+  stage.setPointerCapture = () => {};
+  stage.hasPointerCapture = () => false;
+  function mouse(type,clientX,buttons) {
+    canvas.dispatchEvent(new dom.window.PointerEvent(type, {
+      bubbles:true, pointerId:1, pointerType:'mouse', isPrimary:true, clientX, clientY:50, buttons
+    }));
+  }
+  mouse('pointerdown',90,1);
+  mouse('pointermove',4,1);
+  mouse('pointerup',4,0);
+  nextFrame();
+  assert.deepEqual(cameraMoves.at(-1),[-.86,0]);
+  assert.equal(overObject.length,2,'releasing a drag near the edge cannot steer back across the room');
+  mouse('pointermove',2,0);
+  nextFrame();
+  assert.equal(overObject.length,3,'the next pointer movement can steer normally');
   dom.window.close();
 });
 test('catalogue matches accents, case, and whitespace; empty search can recover', () => {

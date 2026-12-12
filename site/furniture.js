@@ -1,12 +1,12 @@
 import * as T from './vendor/three/three.module.min.js';
 import { furnish } from './desk-model.js?v=76';
-import { claimDeskStage, compactDesk, deskPixelRatio, driverIdle, pixelGridQuery, restingWork, seatAtDesk, setDeskLens } from './desk-stage.js?v=7';
+import { claimDeskStage, compactDesk, deskPixelRatio, driverIdle, pixelGridQuery, restingWork, seatAtDesk, setDeskLens } from './desk-stage.js?v=8';
 import { deskOrigin } from './desk-surfaces.js?v=5';
 import { includeBounds } from './desk-bounds.js?v=1';
 import { posterPickLayer } from './desk-poster-batch.js?v=3';
 import { inspectDeskObjects, inspectionMeshes } from './desk-inspect.js?v=25';
 
-import { attachDeskPointer } from './desk-pointer.js?v=29';
+import { attachDeskPointer } from './desk-pointer.js?v=30';
 
 import { deskLife } from './desk-life.js?v=23';
 import { deskView } from './desk-view.js?v=15';
@@ -84,7 +84,20 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
       coarsePointer,grid,canvasGrid,moving,scale:sampling.scale})/ratio):1;
   }
   const fullFrame=new T.Vector2(),copies=new Map();
-  let enlarger=null;
+  const area=new T.Vector4(),restored=new T.Vector4();
+  function offscreen(target,work){
+    if(!target)return work();
+    engine.getCurrentViewport(area);
+    engine.setRenderTarget(target);
+    try{return work();}
+    finally{
+      // Three rounds a fractional viewport down on returning to the canvas,
+      // whereas sizing it rounds to nearest. Keep the original picture exact.
+      engine.setRenderTarget(null);
+      if(!engine.getCurrentViewport(restored).equals(area))engine.setViewport(engine.getViewport(restored));
+    }
+  }
+  const enlarger=makeEnlarger();
   function makeEnlarger(){
     const material=new T.ShaderMaterial({
       uniforms:{frame:{value:null}},
@@ -96,6 +109,12 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
     const quad=new T.Mesh(new T.PlaneGeometry(2,2),material);quad.frustumCulled=false;
     const view=new T.Scene();view.add(quad);
     return {material,view,camera:new T.OrthographicCamera(-1,1,1,-1,0,1)};
+  }
+  function prepareEnlarger(){
+    if(enlarger.ready)return false;
+    offscreen(desk.sample,()=>engine.render(enlarger.view,enlarger.camera));
+    enlarger.ready=true;
+    return true;
   }
   // One copy per moving size: the sampler steps through only a few.
   function frameCopy(width,height){
@@ -113,7 +132,6 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
   }
   function renderRoom(){
     if(motionScale>=1){engine.render(scene,camera);return;}
-    enlarger??=makeEnlarger();
     engine.getDrawingBufferSize(fullFrame);
     const ratio=engine.getPixelRatio();
     const width=Math.max(1,Math.round(fullFrame.x*motionScale)),height=Math.max(1,Math.round(fullFrame.y*motionScale));
@@ -127,7 +145,7 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
     engine.setViewport(0,0,viewWidth,viewHeight);
     // The enlarged picture covers every pixel, so nothing needs clearing first.
     const clear=engine.autoClear;engine.autoClear=false;
-    try{engine.render(enlarger.view,enlarger.camera);}
+    try{engine.render(enlarger.view,enlarger.camera);enlarger.ready=true;}
     finally{engine.autoClear=clear;}
   }
   const viewFrustum=new T.Frustum(),projectionView=new T.Matrix4();
@@ -217,11 +235,11 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
   }
   // Looking around the room or lifting an object for the first time needs programs and
   // textures the opening view did not. Prepare them between gestures instead of during one.
-  const later=software?null:restingWork(engine.getContext(),()=>!frame && !shaderJob && stage.classList.contains('is-rendered') && performance.now()-stirred>300);
-  if(later)for(const type of ['pointermove','pointerdown','keydown','wheel','scroll','touchmove'])
+  const later=restingWork(engine.getContext(),()=>!frame && !shaderJob && stage.classList.contains('is-rendered') && performance.now()-stirred>300);
+  for(const type of ['pointermove','pointerdown','keydown','wheel','scroll','touchmove'])
     addEventListener(type,()=>{stirred=performance.now();},{capture:true,passive:true});
   // An object in hand is shown against a softened picture of the room, drawn off screen.
-  const softened=later && new T.WebGLRenderTarget(1,1);
+  const softened=!software && new T.WebGLRenderTarget(1,1);
   function addRoomPropButtons(entries){
     for(const [id,{root}] of entries){
       if(links.has(id))continue;
@@ -253,7 +271,6 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
     return mesh.material.id+'/'+Boolean(mesh.geometry.morphAttributes.position);
   }
   function prepareLater(opening=new Set()){
-    if(!later)return;
     if(model.pendingWallCount()){
       const current=model;
       const steps=Array.from({length:current.pendingWallCount()},()=>()=>{
@@ -270,12 +287,23 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
     scene.traverse(node=>{
       if(!node.isMesh)return;
       room.push(node);
-      if(camera.layers.test(node.layers) && (!node.frustumCulled || viewFrustum.intersectsObject(node)))inView.push(node);
+      if(!software && camera.layers.test(node.layers) && (!node.frustumCulled || viewFrustum.intersectsObject(node)))inView.push(node);
     });
-    const inHand=inspectionMeshes(model);
-    const held=inspector.lighting();
-    // A program depends on the material, on morphing, on the lights and on where its picture goes.
-    const area=new T.Vector4(),restored=new T.Vector4();
+    // Linking alone leaves shader checks and the driver's first draw on the
+    // first turn. Draw each new room program once between gestures.
+    function preview(mesh){
+      const surface=new T.Mesh(mesh.geometry,mesh.material);
+      surface.frustumCulled=false;
+      const world=model.world,visible=world.visible,shadow=engine.shadowMap.needsUpdate;
+      scene.add(surface);
+      world.visible=false;engine.shadowMap.needsUpdate=false;
+      try{offscreen(desk.sample,()=>engine.render(scene,camera));}
+      finally{
+        scene.remove(surface);
+        world.visible=visible;engine.shadowMap.needsUpdate=shadow;
+      }
+      return true;
+    }
     // Both passes over the softened room share programs. Queue a material once,
     // giving the part already in view the first turn.
     const backdrop=new Set();
@@ -290,28 +318,18 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
         // All room lights are on the stage. Keep the renderer from searching
         // through the entire furniture tree once for every material.
         const world=model.world,wasVisible=world.visible;
-        if(target){
-          engine.getCurrentViewport(area);
-          engine.setRenderTarget(target);
-        }
         if(lights===scene)world.visible=false;
-        try{engine.compile(mesh,camera,lights);}
-        finally{
-          world.visible=wasVisible;
-          if(target){
-            // Returning to the canvas rounds a fractional viewport down where sizing it rounds
-            // to nearest. Leave the picture on exactly the pixels it had.
-            engine.setRenderTarget(null);
-            if(!engine.getCurrentViewport(restored).equals(area))engine.setViewport(engine.getViewport(restored));
-          }
-        }
-        return engine.info.programs.length>known;
+        try{offscreen(target,()=>engine.compile(mesh,camera,lights));}
+        finally{world.visible=wasVisible;}
+        if(engine.info.programs.length===known)return false;
+        if(lights===scene && !target)later.add(()=>preview(mesh));
+        return true;
       });
     }
     const textures=new Set();
     for(const {material} of room)for(const texture of [material.map,material.bumpMap,material.roughnessMap,material.emissiveMap])
       if(texture)textures.add(texture);
-    later.replace([
+    const steps=[
       ()=>{
         upgradeFineTexture(model.fineWood);
         if(posterWanted)upgradeFineTexture(model.finePoster(posterMode));
@@ -319,18 +337,22 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
       },
       // First what a look around the room needs, then what lifting an object needs.
       ...compile(room,scene,opening),
-      // The pass that enlarges a moving frame.
-      ()=>{enlarger??=makeEnlarger();engine.compile(enlarger.view,enlarger.camera);return true;},
       ...Array.from(textures,texture=>()=>{
         if(texture.isCanvasTexture || texture.isDataTexture || texture.image?.naturalWidth)engine.initTexture(texture);
         return false;
       }),
-      ...compile(inView,scene,backdrop,softened),
-      ...compile(inHand,held),
-      ()=>{engine.compile(held,camera,held);return false;},
-      ...compile(room,scene,backdrop,softened),
-      ()=>{performance.mark('desk-prepared');return false;},
-    ]);
+    ];
+    if(!software){
+      const held=inspector.lighting();
+      steps.push(
+        ...compile(inView,scene,backdrop,softened),
+        ...compile(inspectionMeshes(model),held),
+        ()=>{engine.compile(held,camera,held);return false;},
+        ...compile(room,scene,backdrop,softened),
+      );
+    }
+    steps.push(()=>{performance.mark('desk-prepared');return false;});
+    later.replace(steps);
   }
   // Keep the standard prints ready for a turn. The larger sheet can wait until
   // we look around, while the grain on the desk can sharpen independently.
@@ -354,7 +376,7 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
     return true;
   }
   function upgradeFineTexture(item){
-    if(!item || !wantFineTextures() || !later)return;
+    if(!item || !wantFineTextures())return;
     const targetModel=model;
     const state=item.textures[0].userData;
     if(state.fine || state.fineLoading)return;
@@ -388,7 +410,7 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
       for(const item of model.roomProps.values())item.preview.traverse(collect);
       textures.forEach(t=>t.dispose());materials.forEach(m=>m.dispose());geometries.forEach(g=>g.dispose());
     }
-    later?.replace([]);
+    later.replace([]);
     viewWidth=0;narrow=compact;builtThin=thin;model=next;hitGroups.clear();extraMeshes.length=0;
     cacheRoomTransforms(model.world);lastClockSecond=-1;
     for(const group of model.shelfGardens)group.visible=!performanceMode;
@@ -579,9 +601,15 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
     const late=engine.info.programs.length-known;
     desk.settle();
     performance.mark('desk-programs',{detail:{late,spare:known+late-engine.info.programs.length}});
+    // A turn may start as soon as the desk appears. Link its scaling pass
+    // alongside the opening work, before the first moving frame needs it.
+    engine.compile(enlarger.view,enlarger.camera);
     await compiled;
     await driverIdle(gl);
     if(!current())return;
+    // Three defers shader diagnostics and locations until first use. Collect
+    // them together here while the driver is idle, before any draw calls.
+    for(const program of engine.info.programs)program.getUniforms();
     await model.waitForPictures(textures);
     // Split texture uploads across tasks so the opening frame doesn't do them all at once.
     let start=performance.now();
@@ -735,7 +763,7 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
           clearTimeout(ambientTimer);ambientAt=nextAt;
           ambientTimer=setTimeout(function wake(){
             // On a slow renderer a frame every nine seconds leaves no quiet moment to finish preparing the room, so drift waits for that.
-            if(later?.busy()){ambientTimer=setTimeout(wake,600);return;}
+            if(later.busy()){ambientTimer=setTimeout(wake,600);return;}
             ambientTimer=0;ambientAt=0;if(!opened&&!paperDialogOpen())redraw();
           },delay);
         }
@@ -797,7 +825,7 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
       job.then(opening=>{
         if(shaderJob!==job)return;
         shaderJob=null;shadersReady=version===shaderVersion;redraw();
-        if(shadersReady)prepareLater(opening);
+        if(shadersReady){prepareLater(opening);later.add(prepareEnlarger);}
       },error=>{
         if(shaderJob!==job)return;
         shaderJob=null;
@@ -1077,7 +1105,7 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
   function resized(){needsLayout=true;redraw();}
   function visibilityChanged(){
     const shown=visible && !document.hidden;
-    later?.setVisible(shown);
+    later.setVisible(shown);
     if(shown && charmsPending)wakeCharms();
   }
   if('IntersectionObserver' in window)new IntersectionObserver(([entry])=>{
@@ -1115,7 +1143,7 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
   }
   canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();suspendDesk();});
   canvas.addEventListener('webglcontextrestored',()=>{
-    contextLost=false;shaderJob=null;
+    contextLost=false;shaderJob=null;enlarger.ready=false;
     invalidateShaders();engine.shadowMap.needsUpdate=true;redraw();
   });
   desk.lit=redraw;
