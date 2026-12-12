@@ -1098,6 +1098,10 @@ async function enterDeskRoom(page) {
    await printable.emulateMedia({media:'print'});
    assert.equal(await printable.locator('body > main').isVisible(),false,'printed reader omits background page');
    assert.equal(await printable.locator('.modal-top').isVisible(),false,'printed reader omits navigation');
+   assert.ok(await printable.locator('.open-project').evaluate(el=>{
+    const style=getComputedStyle(el);
+    return style.animationName==='none' && style.opacity==='1' && style.transform==='none';
+   }),`${project}: printing cannot catch the opening fade`);
    assert.ok(await printable.locator('.open-project').evaluate(el=>el.scrollHeight<=el.clientHeight+1),`${project}: print reader is not clipped`);
    if (engineName === 'chromium') await printable.pdf({path:`test-results/project-${project}-${printWidth}-print.pdf`,format:'Letter'});
    await printable.evaluate(()=>window.dispatchEvent(new Event('afterprint')));

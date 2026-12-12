@@ -1473,6 +1473,7 @@ html {
   body.modal-open { overflow: visible; background: white; }
   body.modal-open > :not(.open-project) { display: none !important; }
   .open-project[open] {
+    animation: none;
     position: static;
     width: auto;
     max-width: none;
