@@ -72,7 +72,10 @@ test('the Pages build preserves content and preloads exactly the opening graph a
   };
   const canvas = doc.querySelector('.furniture-canvas');
   canvas.getContext = () => ({ getExtension: () => null, getParameter: () => 'GPU' });
+  window.HTMLDialogElement.prototype.showModal = function () {};
   window.eval(read('packed/studio.js'));
+  assert.deepEqual([...doc.querySelectorAll('[data-keepsake][hidden]')].map(button => button.dataset.object),
+    ['plant'], 'the paper controls are available before any later script or 3D download');
   const preloads = () => [...doc.querySelectorAll('link[rel="modulepreload"]')].map(link => new URL(link.href).pathname);
   assert.deepEqual(preloads(), []);
   enter();

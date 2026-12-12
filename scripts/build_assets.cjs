@@ -34,10 +34,10 @@ async function packDetails() {
   };
 }
 
-async function buildDesk(outdir) {
+async function buildDesk(outdir, controls) {
   // In the source tree the preload list names individual modules. In the published
   // loader use the bundle's graph, still behind the same WebGL and data saver checks.
-  const contents = read('studio.js').replace(/for\(const href of \[[^\]]+\]\)/,
+  const contents = ['studio.js', ...controls].map(read).join('\n;\n').replace(/for\(const href of \[[^\]]+\]\)/,
     'for(const href of __DESK_PRELOADS__)');
   const { metafile } = await esbuild.build({
     stdin: { contents, sourcefile: 'studio.js', resolveDir: site },
@@ -116,7 +116,9 @@ async function buildSchedule(output, font, reading) {
 async function buildAssets(output) {
   const packed = path.join(output, 'packed');
   fs.mkdirSync(packed, { recursive: true });
-  const studio = await buildDesk(packed);
+  // Reveal all the paper buttons together, even if the next download stalls.
+  const controls = ['paper-turn.js', 'desk-keepsakes.js'];
+  const studio = await buildDesk(packed, controls);
   const slider = await buildSlider(packed);
   let html = read('index.html').replace('/vendor/swiper-bundle.min.js', slider.src);
 
@@ -131,11 +133,11 @@ async function buildAssets(output) {
   html = html.replace('__STYLES__', await stylesheet(output, 'portfolio.css', styles));
 
   // Preserve independent error handling for the shelf, reader, workbench and graph.
-  // The six paper scripts run together after studio.js in their original order.
-  const paperScripts = ['paper-turn.js', 'desk-keepsakes.js', 'internship-card.js',
-    'paper-dismiss.js', 'desk-paper-extras.js', 'project-paper.js'];
+  // Keep the remaining paper scripts in their original order.
+  const paperScripts = ['internship-card.js', 'paper-dismiss.js', 'desk-paper-extras.js', 'project-paper.js'];
   const paper = [];
   html = html.replace(/<script defer src="\/([\w-]+\.js)\?[^"]+"><\/script>/g, (tag, name) => {
+    if (controls.includes(name)) return '';
     if (!paperScripts.includes(name)) return tag;
     paper.push(read(name));
     return paper.length === 1 ? '<script defer src="/paper.js?v=build"></script>' : '';
