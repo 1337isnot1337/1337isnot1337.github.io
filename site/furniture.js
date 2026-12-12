@@ -686,7 +686,10 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
   async function prepareOpeningFrame(version){
     const textures=new Set([scene.environment,model.contactMap]),materials=new Set(),opening=new T.Group();
     scene.traverseVisible(node=>{
-      if(!node.isMesh || !camera.layers.test(node.layers) || (node.frustumCulled && !viewFrustum.intersectsObject(node)))return;
+      if(!node.isMesh || !camera.layers.test(node.layers))return;
+      // A narrow view can miss both curtains. Keep their morph program
+      // when the temporary samples are released, before the first turn.
+      if(node.frustumCulled && !node.morphTargetInfluences && !viewFrustum.intersectsObject(node))return;
       const kind=surfaceKind(node);
       if(materials.has(kind))return;
       materials.add(kind);
