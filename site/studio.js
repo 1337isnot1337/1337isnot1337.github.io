@@ -53,7 +53,7 @@
   setView(page.dataset.view||"desk");
   if (location.pathname === "/" && page.dataset.view === "shelf") {
     sceneCanvas?.remove();
-    document.querySelector('link[href^="/pixelation.css"]')?.remove();
+    document.querySelector('link[href^="/pixelation.css"], style[data-desk-filter]')?.remove();
     const fragment=location.hash==="#projects" ? "" : location.hash;
     history.replaceState(history.state, "", modeAddress("shelf")+fragment);
   }

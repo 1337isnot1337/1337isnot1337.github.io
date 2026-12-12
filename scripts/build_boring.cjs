@@ -7,7 +7,7 @@ const [, slider] = home.match(/data-swiper-src="([^"]+)"/);
 const shelf = home
   .replace('<html lang="en">', '<html lang="en" data-view="shelf">')
   .replace('fonts/bricolage-title.woff2', 'fonts/bricolage-common.woff2')
-  .replace(/<link rel="stylesheet" href="\/pixelation\.css\?[^"]*">/,
+  .replace(/<link rel="stylesheet" href="\/pixelation\.css\?[^"]*">|<style data-desk-filter>[^<]*<\/style>/,
     '<link rel="preload" as="script" href="' + slider + '">')
   .replace(/(class="print print-flyover"[^]*?<img )loading="lazy"/, '$1fetchpriority="high"')
   .replace(/^\s*<canvas class="furniture-canvas"[^>]*><\/canvas>\n/m, '\n')

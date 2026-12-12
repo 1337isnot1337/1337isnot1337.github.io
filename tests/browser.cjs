@@ -203,7 +203,7 @@ async function enterDeskRoom(page) {
    await page.locator('.mode-switch').click();
    await page.locator('.swiper-initialized').waitFor();
    assert.equal(new URL(page.url()).pathname, '/boring/');
-   assert.equal(await page.locator('.furniture-canvas, link[href^="/pixelation.css"]').count(),0,
+   assert.equal(await page.locator('.furniture-canvas, link[href^="/pixelation.css"], style[data-desk-filter]').count(),0,
      `${name}: switching to Boring mode releases the 3D desk`);
    assert.equal(await page.evaluate(()=>performance.getEntriesByType('resource').some(r=>/\/vendor\/three\/|\/furniture\.js/.test(r.name))),false,
      `${name}: Boring mode does not request the renderer`);
@@ -899,7 +899,7 @@ async function enterDeskRoom(page) {
   await shelfMouse.mouse.up();
   assert.notEqual(await centerPrint.getAttribute('data-project'),'flyover','mouse drag moves through the shelf');
   assert.equal(await shelfMouse.locator('dialog[open]').count(),0,'releasing a drag keeps the reader closed');
-  assert.equal(await shelfMouse.locator('.furniture-canvas, link[href^="/pixelation.css"]').count(),0,
+  assert.equal(await shelfMouse.locator('.furniture-canvas, link[href^="/pixelation.css"], style[data-desk-filter]').count(),0,
     'Boring mode ships neither a desk canvas nor its pixel filter');
   await shelfMouse.locator('.mode-switch').click();
   await shelfMouse.locator('.graphics-warning:visible').waitFor();

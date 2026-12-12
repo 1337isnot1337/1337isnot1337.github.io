@@ -50,7 +50,8 @@ test('the Pages build preserves content and preloads exactly the opening graph a
   const { window } = dom;
   t.after(() => window.close());
   const doc = window.document;
-  assert.equal(doc.querySelectorAll('link[rel="stylesheet"]').length, 2);
+  assert.equal(doc.querySelectorAll('link[rel="stylesheet"]').length, 1);
+  assert.equal(doc.querySelector('style[data-desk-filter]').textContent, fs.readFileSync('site/pixelation.css', 'utf8'));
   for (const script of doc.querySelectorAll('script[src]')) {
     assert.ok(script.defer);
     assert.ok(read(new URL(script.src).pathname));

@@ -122,11 +122,11 @@ async function buildAssets(output) {
   const slider = await buildSlider(packed);
   let html = read('index.html').replace('/vendor/swiper-bundle.min.js', slider.src);
 
-  // All styles share the root URL for fonts and pictures. Keep their cascade order
-  // and leave pixelation separate so the shelf build can omit it.
+  // Inline the small desk filter so it costs no blocking request and the shelf
+  // can still omit it. All other styles share the same root URL and cascade.
   const styles = [];
   html = html.replace(/<link rel="stylesheet" href="\/([^"?]+\.css)(?:\?[^"]+)?"\s*\/?>/g, (tag, file) => {
-    if (file === 'pixelation.css') return tag;
+    if (file === 'pixelation.css') return '<style data-desk-filter>' + read(file) + '</style>';
     styles.push(file === 'vendor/swiper-bundle.min.css' ? slider.css : read(file));
     return styles.length === 1 ? '__STYLES__' : '';
   });
