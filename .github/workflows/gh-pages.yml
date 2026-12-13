@@ -185,7 +185,7 @@ jobs:
     needs: build
     if: ${{ !cancelled() && needs.build.result == 'success' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 28
     permissions:
       contents: read
       pages: write
@@ -203,7 +203,7 @@ jobs:
       # blocks the next Pages build even after this deployment is live.
       - name: Verify the live catalogue matches the validated source
         id: catalogue-freshness
-        timeout-minutes: 5
+        timeout-minutes: 16
         env:
           EXPECTED_SHA: ${{ needs.build.outputs.catalogue_commit }}
           CATALOGUE_MODE: ${{ needs.build.outputs.catalogue_mode }}
@@ -216,7 +216,9 @@ jobs:
           sha = os.environ["EXPECTED_SHA"]
           website_sha = os.environ["WEBSITE_SHA"]
           root = "https://itsdavis.com/solved-conjectures/"
-          for attempt in range(12):
+          # Pages can serve the previous JSON for ten minutes even with a query string.
+          # Allow fifteen minutes for both files to refresh, returning as soon as they match.
+          for attempt in range(45):
               try:
                   def read(name):
                       url = root + name + "?deploy=" + os.environ["GITHUB_RUN_ID"] + "-" + str(attempt)
@@ -237,7 +239,7 @@ jobs:
                   print("Live revision has not caught up:", p.get("rendered_source"), m.get("source_commit"))
               except Exception as error:
                   print("Could not verify live release:", error)
-              time.sleep(10)
+              time.sleep(20)
           else:
               raise SystemExit("Live catalogue did not match the validated deployment")
           PY
