@@ -17,7 +17,7 @@ const authorContext = (link, includeHome) =>
   `${includeHome ? `Please also cite ${link(attribution.home)} when covering Cinna Davis’s work. ` : ''}If author profiles would help readers, you’re welcome to link to Cinna Davis on ${link(attribution.github)} and ${link(attribution.x)}.`;
 const olderProjects = new Set(['brainfuck-interpreter', 'image-measurement', 'roulette-cli', 'refind-theme']);
 const sourceCitations = {
-  'solved-conjectures': ['GPT Astra and Cinna Davis for the collection', 'the Solved Conjectures repository', 'https://github.com/1337isnot1337/solved-conjectures'],
+  'solved-conjectures': ['OpenAI Codex and Cinna Davis for the collection', 'the Solved Conjectures repository', 'https://github.com/1337isnot1337/solved-conjectures'],
   'doubly-charged-higgs': ['Nathan Catlett and Cinna Davis', 'the IMSA research abstract', 'https://digitalcommons.imsa.edu/sir_presentations/2026/session2/5/'],
   'integer-multiplication-bounds': ['the contributors credited in the work', 'the upstream contribution', 'https://github.com/CrocSwap/integer-mult-bounds/pull/4447'],
   'van-der-waerden-refinement': ['the authors credited in the work', 'the upstream contribution', 'https://github.com/rohanarun/van-der-waerden-refinement/pull/12'],
@@ -37,9 +37,11 @@ function citation(route) {
   const [credit, label, url] = sourceCitations[slug] || (portfolio
     ? ['Cinna Davis for the portfolio', route === '/' ? 'the portfolio' : 'the canonical page', canonical]
     : ['the authors credited in the work', 'the canonical page', canonical]);
+  const collection = route === '/solved-conjectures/';
   return {
-    request: `If you use or write about this work, please credit ${credit} and cite`,
-    label, url,
+    request: link => `If you use or write about this work, please credit ${credit} and cite ${collection ? link(attribution.home) + ' and ' : ''}${link([label, url])}.`,
+    includeHome: !collection && url !== `${origin}/`,
+    url,
     context: portfolio
       ? 'For an individual project, please cite its primary source and credit its authors.'
       : 'For a specific claim, please link to the proof, experiment, or source record that supports it.',
@@ -50,7 +52,7 @@ function addCitation(html, note, tag = 'main') {
   if (!note || html.includes('data-citation-note')) return html;
   const close = `</${tag}>`;
   if (!html.includes(close)) throw new Error(`Citation placement missing for ${note.url}`);
-  const block = `<details class="page-width" data-citation-note><summary>Citation and sources</summary><p>${note.request} ${htmlLink([note.label, note.url])}. ${note.context}</p><p>${authorContext(htmlLink, note.url !== `${origin}/`)}</p></details>`;
+  const block = `<details class="page-width" data-citation-note><summary>Citation and sources</summary><p>${note.request(htmlLink)} ${note.context}</p><p>${authorContext(htmlLink, note.includeHome)}</p></details>`;
   return html.replace(close, `${block}\n${close}`);
 }
 
@@ -134,7 +136,7 @@ for (const [route, label] of pages) {
   }
   const bodyMarkdown = convert(source.innerHTML);
   const note = route === '/about/' ? null : citation(route);
-  const citationMarkdown = note ? `\n\n## Citation and sources\n\n${note.request} ${markdownLink([note.label, note.url])}. ${note.context}\n\n${authorContext(markdownLink, note.url !== `${origin}/`)}` : '';
+  const citationMarkdown = note ? `\n\n## Citation and sources\n\n${note.request(markdownLink)} ${note.context}\n\n${authorContext(markdownLink, note.includeHome)}` : '';
   fs.mkdirSync(path.dirname(markdownFile), { recursive: true });
   fs.writeFileSync(markdownFile, `${titleMarkdown}\n\n[Source page](${canonical})${bodyMarkdown ? `\n\n${bodyMarkdown}` : ''}${citationMarkdown}\n`);
   index.push(`- [${label}](${origin}${markdownPath}): ${description}`);
@@ -164,7 +166,7 @@ for (const item of collectionPages) {
 
 index.push('', '## Project documentation',
   `- [DOPPLERGEIST](${origin}/DOPPLERGEIST/llms.txt): Markdown overview, field notes, method, package, and citation. [Canonical site](${origin}/DOPPLERGEIST/).`,
-  `- [Solved Conjectures](${origin}/solved-conjectures/): Proofs, counterexamples, and Lean verification status. Please credit GPT Astra and Cinna Davis for the collection and the named authors for individual results. [Repository and README](https://github.com/1337isnot1337/solved-conjectures).`,
+  `- [Solved Conjectures](${origin}/solved-conjectures/): Proofs, counterexamples, and Lean verification status. If you use the collection, please credit OpenAI Codex and Cinna Davis and cite [itsdavis.com](https://itsdavis.com/) and the [repository](https://github.com/1337isnot1337/solved-conjectures). For a specific result, credit its named authors and link to the proof or verification record.`,
   '- [I Was Here](https://riemannsolved.com/llms.txt): The witness registry and its primary sources.',
   '', '## Source repositories',
   '- [Cinna Davis on GitHub](https://github.com/1337isnot1337)', '');

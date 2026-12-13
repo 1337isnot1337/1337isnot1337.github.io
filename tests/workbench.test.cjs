@@ -192,8 +192,8 @@ test('sound actions have one notes route, with search sources inside the disclos
  assert.ok(sound.querySelector('#desk-map a[href="/DOPPLERGEIST/examples.html#livermore"]'));
  assert.ok(sound.querySelector('.desk-permalink[href="#desk-sound"]'));
  assert.equal(d.querySelectorAll('.notebook-current').length,0);
- assert.match(d.querySelector('.desk-cards .desk-copy .desk-small').textContent,/GPT Astra and Cinna Davis.*Lean status/);
- assert.match(d.querySelector('#conjectures > p').textContent,/GPT Astra and I curate/);
+ assert.match(d.querySelector('.desk-cards .desk-copy .desk-small').textContent,/OpenAI Codex and Cinna Davis.*Lean status/);
+ assert.match(d.querySelector('#conjectures > p').textContent,/OpenAI Codex and I curate/);
  assert.equal(d.querySelector('meta[name="google-site-verification"]').content,'h4ySSSK_u3l1oEaAhd7lgn_6gM3ePOdC6Iz_FDDQC1o');
  dom.window.close();
 });
