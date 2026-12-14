@@ -77,7 +77,13 @@ class StatusCompatibility(unittest.TestCase):
             return [None, None, None, None, [{"t": "Plain", "c": [{"t": "Str", "c": text}]}]]
         row = [None, [cell("Erdős–Gyárfás abelian covers"),
                       cell("Complete for the stated theorem"), cell("General conjecture remains outside this result.")]]
-        table = {"t": "Table", "c": [None, None, None, None, [[None, None, None, [row]]]]}
+        def status_table(rows):
+            return {"t": "Table", "c": [None, None, None, None, [[None, None, None, rows]]]}
+
+        status_pages = getattr(module, "LEAN_STATUS_PAGES", ("docs/lean-status.md",))
+        status_rows = {page: [] for page in status_pages}
+        status_rows[status_pages[0]].append(row)
+        written_page = getattr(module, "LEAN_STATUS_WRITTEN", status_pages[0])
         builder = object.__new__(module.Builder)
         # Newer upstream requires the actual ranked README table; older snapshots
         # only use the Lean-status document in this isolated check.
@@ -91,14 +97,17 @@ class StatusCompatibility(unittest.TestCase):
                                     ["results/hegyvari-floor-doubling/", ""]]},
             ]
             ranked_row = [None, [leader, cell("⬜"), cell(""), cell("")]]
-            table["c"][4][0][3].append([None, [cell("Hegyvári’s conjecture"),
-                                              cell("Not formalized"), cell("Fixture result.")]])
+            status_rows[written_page].append([None, [cell("Hegyvári’s conjecture"),
+                                                     cell("Not formalized"), cell("Fixture result.")]])
             readme_blocks.append({"t": "Table", "c": [
                 None, None, None, [None, [[None, [cell(label) for label in labels]]]],
                 [[None, None, None, [ranked_row]]],
             ]})
-        builder.documents = {"docs/lean-status.md": SimpleNamespace(ast={"blocks": [table]}),
-                             "README.md": SimpleNamespace(ast={"blocks": readme_blocks})}
+        builder.documents = {
+            page: SimpleNamespace(ast={"blocks": [status_table(rows)]})
+            for page, rows in status_rows.items()
+        }
+        builder.documents["README.md"] = SimpleNamespace(ast={"blocks": readme_blocks})
         result = SimpleNamespace(status="full", scope="partial", checked_scope="")
         results = {"erdos-gyarfas-abelian-covers": result}
         if readme_blocks:
