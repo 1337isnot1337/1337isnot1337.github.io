@@ -69,6 +69,7 @@ jobs:
     outputs:
       catalogue_commit: ${{ steps.catalogue.outputs.commit }}
       catalogue_mode: ${{ steps.catalogue.outputs.mode }}
+      pages_artifact: ${{ steps.pages-artifact.outputs.name }}
     # Package mirrors can be slow; browser checks remain mandatory.
     timeout-minutes: 30
     steps:
@@ -175,9 +176,15 @@ jobs:
           name: browser-checks
           path: test-results/
           retention-days: 7
+      - name: Record the Pages artifact for this build attempt
+        id: pages-artifact
+        env:
+          PAGES_ARTIFACT: github-pages-${{ github.run_attempt }}
+        run: printf 'name=%s\n' "$PAGES_ARTIFACT" >> "$GITHUB_OUTPUT"
       - name: Upload the complete website
         uses: actions/upload-pages-artifact@v5
         with:
+          name: ${{ steps.pages-artifact.outputs.name }}
           path: site
 
   # An intentional skip of refresh must not skip the rest of the chain.
@@ -198,6 +205,8 @@ jobs:
       - uses: actions/deploy-pages@v5
         id: deploy
         timeout-minutes: 10
+        with:
+          artifact_name: ${{ needs.build.outputs.pages_artifact }}
 
       # Verify before releasing this runner. Waiting for a fresh one here
       # blocks the next Pages build even after this deployment is live.
