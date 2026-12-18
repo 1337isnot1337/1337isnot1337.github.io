@@ -575,7 +575,7 @@ async function enterDeskRoom(page) {
    const scheduleExample = page.locator('.schedule-example');
    assert.ok(await scheduleExample.isVisible());
    assert.equal(await scheduleExample.locator('[data-example-day]').count(),5);
-   assert.match(await scheduleExample.textContent(),/Example data, not my class schedule/);
+   assert.match(await scheduleExample.locator('.schedule-example-scope').innerText(),/\bsample schedule\b/i);
    assert.ok(await scheduleExample.evaluate(node => node.scrollWidth <= node.clientWidth), `${name}: schedule example overflow`);
    await scheduleExample.screenshot({path:`test-results/${name}-schedule-example.png`});
    await scheduleExample.locator(".schedule-example-input").screenshot({path:`test-results/${name}-schedule-input.png`});
