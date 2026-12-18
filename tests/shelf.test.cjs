@@ -241,6 +241,23 @@ test('catalogue matches accents, case, and whitespace; empty search can recover'
   assert.equal(p.d.querySelectorAll('.catalogue-list li:not([hidden])').length, 31);
   p.dom.window.close();
 });
+test('the catalogue finds a subject, an object on the desk, or a team abbreviation', () => {
+  const p = page();
+  for (const [query, title] of [
+    ['physics', 'Doubly charged Higgs search'],
+    ['particle   CMS', 'Doubly charged Higgs search'],
+    ['plane', 'DOPPLERGEIST'],
+    ['microphone', 'DOPPLERGEIST'],
+    ['FRC', 'Titan Robotics'],
+    ['math', 'Solved conjectures'],
+  ]) {
+    p.input('#find-project', query);
+    assert.equal(p.d.querySelector('.catalogue-list li:not([hidden]) strong')?.textContent, title, query);
+  }
+  p.input('#find-project', 'half-planes');
+  assert.equal(p.d.querySelector('.catalogue-list li:not([hidden]) strong').textContent, 'Zero-free half-planes');
+  p.dom.window.close();
+});
 test('the War demo repeats the entire deal, not just the exposed cards', () => {
   const p = page();
   const initial = p.d.querySelector('#war-queues').textContent;

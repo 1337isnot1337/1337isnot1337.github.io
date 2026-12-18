@@ -93,7 +93,7 @@ html[data-view] .is-loading .desk-load-status {
 .stationery[data-open] .desktop-picture:not(.is-rendered) { background:none; }
 .stationery[data-open] .desktop-picture:not(.is-rendered) > :is(.desk-cover,.desk-objects,.graphics-warning) { visibility:hidden; }
 @media (max-height:520px) {
-  .desktop-picture { --cover-top:34px; }
+  .desktop-picture { --cover-top:72px; }
   .desk-cover { gap:12px; }
   .desk-cover h1 { gap:6px; }
   .desk-cover-name { font-size:clamp(34px,6vw,46px); }
@@ -137,7 +137,7 @@ html[data-view] .is-loading .desk-load-status {
   transform:translateX(-50%); width:max-content; max-width:90%; margin:0;
   font:500 13px/1.4 var(--headline); border-radius:3px; padding:9px 13px;
 }
-.is-rendered .graphics-warning { top:auto; bottom:12px; font-size:13px; pointer-events:none; }
+.is-rendered .graphics-warning { top:auto; bottom:78px; font-size:13px; pointer-events:none; }
 .desk-reading { position:relative; background:#f6ebdb; }
 .studio-ready .desk-reading {
   scroll-margin-top:clamp(22px,6svh,65px); grid-area:1/1; align-self:start; z-index:3; width:min(94%,1220px); margin:var(--opening,20vh) auto 42px;
@@ -298,6 +298,7 @@ html[data-view] .is-loading .desk-load-status {
 html[data-view] #studio:not(.studio-ready) .desk-reading,
 html[data-view="desk"] .shop, html[data-view="shelf"] .desk-overview,
 html[data-view="shelf"] .studio-ready:not([data-open]), .mode-shelf { display:none; }
+html[data-paper] .studio-ready:not([data-open]):has(.drawer-post[open]) { display:contents; }
 html[data-view="shelf"] .mode-desk { display:none; }
 html[data-view="shelf"] .mode-shelf { display:inline; }
 html[data-view] .desk-overview, html[data-view] .desktop-picture {
@@ -318,10 +319,6 @@ html[data-view="shelf"] .desk-reading { grid-area:auto; }
   content:"On the desk"; flex:1 0 100%; text-align:center; margin-bottom:4px;
   color:var(--muted,#5c4b59); font:400 11px/1.3 var(--mono); letter-spacing:.16em; text-transform:uppercase;
 }
-.desktop-picture:not(.is-loading,.is-rendered) .desk-objects::after {
-  content:"Paper edition · 0 WebGL frames"; flex:1 0 100%; text-align:center; margin-top:8px;
-  color:var(--muted,#5c4b59); font:400 11px/1.3 var(--mono); letter-spacing:.08em; opacity:.82;
-}
 .desktop-picture:not(.is-rendered) .desk-objects :is(a,button) {
   position:static; display:inline-grid; place-items:center; min-height:38px; padding:7px 13px;
   border:1px solid #bba68e; border-radius:2px; background:#f8eccd; box-shadow:2px 3px 0 #37261e2e;
@@ -337,9 +334,12 @@ html[data-view="shelf"] .desk-reading { grid-area:auto; }
   box-shadow:2px 5px 0 #37261e38; color:var(--berry,#7d3251);
 }
 /* The list arrives a beat after the name, so a desk that opens quickly shows only its title. */
-.studio-ready .is-loading .desk-objects { animation:desk-index-arrive .4s .75s ease-out backwards; }
+.studio-ready .is-loading .desk-objects {
+  min-height:0; overflow:auto; padding:6px 3px;
+  animation:desk-index-arrive .4s .75s ease-out backwards;
+}
 @keyframes desk-index-arrive { from { opacity:0; } }
-/* Without WebGL the same page is the whole desk, and it grows with its list. */
+/* The optional 3D start on data-saving connections leaves room for all the keepsakes. */
 html[data-view] .desk-overview:has(> .desktop-picture:not(.is-loading,.is-rendered)),
 html[data-view] .desktop-picture:not(.is-loading,.is-rendered) { height:auto; min-height:100svh; }
 .desktop-picture:not(.is-rendered) .graphics-warning {
@@ -352,6 +352,8 @@ html[data-view] .desktop-picture:not(.is-loading,.is-rendered) { height:auto; mi
   .desktop-picture:not(.is-rendered) .desk-objects :is(a,button) { padding:7px 11px; font-size:14px; }
 }
 @media (max-height:520px) {
+  .desktop-picture.is-loading { padding-bottom:72px; gap:10px; }
+  .desktop-picture.is-loading .desk-objects::before { display:none; }
   .desktop-picture:not(.is-rendered) .desk-objects { gap:7px 9px; }
   .desktop-picture:not(.is-rendered) .desk-objects::before { margin-bottom:2px; }
   .desktop-picture:not(.is-rendered) .desk-objects :is(a,button) { min-height:32px; padding:5px 10px; font-size:13.5px; }
@@ -446,6 +448,93 @@ html[data-view="desk"] .desk-overview, html[data-view="desk"] .desktop-picture {
   font:670 15px/1 var(--headline); text-decoration:none; white-space:nowrap;
   color:#4c3945; background:#fff9ef; box-shadow:0 2px 0 #826e63,0 3px 13px #30241c30; touch-action:manipulation;
 }
+.mode-desk small { display:block; margin-top:2px; color:var(--muted); font:500 12px/1.2 var(--headline); }
+.desk-nameplate,.desk-guide-toggle { display:none; }
+@supports not selector(:popover-open) {
+  #desk-guide,.desk-guide-toggle { display:none !important; }
+}
+@media screen {
+  .studio-ready:not([data-open]) .desk-overview:has(.is-rendered:not(.inspecting)) > :is(.desk-nameplate,.desk-guide-toggle) {
+    display:grid; place-content:center; z-index:3; position:absolute; text-align:center;
+  }
+}
+/* A dark enamel plate with a hairline of brass and two slotted screws. */
+.desk-nameplate {
+  top:max(14px,env(safe-area-inset-top)); left:max(16px,env(safe-area-inset-left));
+  min-height:48px; padding:6px 24px; background:#432738; color:#fff4d8;
+  border:2px solid #e0b879; border-radius:5px; text-decoration:none;
+  box-shadow:inset 0 0 0 2px #432738,inset 0 0 0 3px #ba956c,0 3px 0 #593d2e,1px 5px 9px #2016235c;
+}
+.desk-nameplate::before,.desk-nameplate::after {
+  content:""; position:absolute; top:calc(50% - 3px); width:6px; height:6px; border-radius:50%;
+  background:linear-gradient(135deg,#ebca86 40%,#735035 42% 56%,#dfb474 58%);
+}
+.desk-nameplate::before { left:9px; }
+.desk-nameplate::after { right:9px; transform:rotate(65deg); }
+.desk-nameplate b { font:660 19px/1.05 var(--headline); letter-spacing:var(--track-title); }
+.desk-nameplate small { font-size:12px; font-weight:500; line-height:1.2; color:#ffe4a9; }
+.desk-nameplate:hover small { text-decoration:underline; text-underline-offset:2px; }
+.desk-guide-toggle {
+  bottom:max(14px,env(safe-area-inset-bottom)); left:calc(max(16px,env(safe-area-inset-left)) + 162px);
+  min-height:46px; padding:6px 17px; border:1px solid #8b6f54; border-radius:3px;
+  color:var(--ink); background:#ffefd1; font:650 16px/1.1 var(--headline);
+  box-shadow:0 2px #b29874,0 4px #f6e4c2,0 5px #7b563f,0 6px 12px #20162340;
+}
+.desk-guide-toggle:hover { background:#fff9eb; }
+.desk-guide-toggle:focus-visible,.desk-nameplate:focus-visible { outline:3px solid white; outline-offset:4px; }
+#desk-guide {
+  position:fixed; inset:auto auto max(78px,env(safe-area-inset-bottom) + 64px) max(16px,env(safe-area-inset-left)); margin:auto;
+  width:min(440px,94vw); max-height:calc(100dvh - 96px); padding:12px clamp(12px,4vw,21px); overflow:auto;
+  color:var(--ink); background:#fff7e7; border:1px solid #81684e; border-radius:4px;
+  box-shadow:0 2px #b99b76,0 5px #fbe9ca,0 11px 24px #2414224d;
+}
+#desk-guide::backdrop { background:#32182947; }
+#desk-guide h2 { padding:4px 0 10px; font:650 25px/1.2 var(--headline); letter-spacing:var(--track-title); }
+#desk-guide button { position:absolute; top:9px; right:10px; width:44px; height:44px; border:0; background:none; font-size:26px; }
+#desk-guide a {
+  display:block; position:relative; padding:9px 0 9px 60px; border-top:1px solid #d8c6af;
+  font-size:15px; line-height:1.35; text-decoration:none;
+}
+#desk-guide:popover-open a::before {
+  content:""; position:absolute; left:0; top:50%; transform:translateY(-50%);
+  width:50px; aspect-ratio:56/52;
+  background:url(/assets/furniture/desk-index.svg) calc(var(--item,0) * 100% / 6) 0 / 700% 100% no-repeat;
+}
+#desk-guide [data-item="proof"] { --item:1; }
+#desk-guide [data-item="archive"] { --item:2; }
+#desk-guide [data-item="scope"] { --item:3; }
+#desk-guide [data-item="file"] { --item:4; }
+#desk-guide [data-item="journal"] { --item:5; }
+#desk-guide [data-item="book"] { --item:6; }
+@media(max-width:380px) {
+  #desk-guide a { padding:7px 0 7px 47px; font-size:14px; }
+  #desk-guide:popover-open a::before { width:40px; }
+}
+#desk-guide b { display:block; font:640 17px/1.35 var(--headline); color:var(--berry); }
+#desk-guide a:is(:hover,:focus-visible) b { text-decoration:underline; }
+.desk-hint {
+  position:absolute; z-index:2; bottom:78px; left:50%; transform:translateX(-50%); pointer-events:none;
+  width:max-content; max-width:min(90%,38ch); padding:9px 14px; margin:0;
+  color:#fff7ea; background:#30261ef5; font:540 16px/1.35 var(--headline); text-align:center; text-wrap:balance; border-radius:4px;
+}
+.stationery[data-open] .desk-hint,.inspecting ~ .desk-hint,
+.desk-overview:has(.desk-hint:not([hidden])) .is-rendered .graphics-warning { visibility:hidden; }
+@media (prefers-reduced-motion:no-preference) {
+  .is-rendered .graphics-warning { animation:desk-notice 5s ease-in forwards; }
+  @keyframes desk-notice { 0%,80% { opacity:1; } 100% { opacity:0; } }
+}
+.paper-drawer { margin-block:24px 36px; border-top:1px solid #b5a18c; }
+.paper-drawer summary { padding:15px 0; font:650 18px var(--headline); }
+.paper-drawer p { font-size:15px; margin-bottom:12px; }
+.paper-drawer .desk-objects {
+  position:static; display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr)); gap:2px 20px;
+}
+.paper-drawer .desk-objects :is(a,button) {
+  display:flex; align-items:center; padding:8px 0; min-height:44px;
+  border:0; border-bottom:1px solid #bdabba80; text-align:left; background:none; font-size:15px;
+}
+.paper-drawer .desk-objects a { font-weight:650; color:var(--berry); }
+.paper-drawer .desk-objects :is(a,button):hover { text-decoration:underline; }
 .desk-corner-tools {
   position:absolute; z-index:2; bottom:max(8px,env(safe-area-inset-bottom)); right:max(8px,env(safe-area-inset-right));
   display:flex; flex-direction:row; align-items:center; gap:4px; pointer-events:none;
@@ -576,7 +665,12 @@ body:has(.object-view[open]) .mode-switch,.inspecting .graphics-warning { visibi
   html[data-view="shelf"] .mast-inner { padding-right:172px; flex-wrap:wrap; }
   html[data-view="shelf"] .mast nav { width:auto; gap:10px; }
   .use-object { bottom:7%; }
-  .studio-ready .is-rendered .graphics-warning { bottom:68px; }
+  #desk-guide { inset-inline:0; }
+  .desk-guide-toggle { left:168px; right:108px; margin:auto; max-width:118px; padding:4px; font-size:15px; }
+  .desk-nameplate { left:max(10px,env(safe-area-inset-left)); padding:5px 18px; }
+  .desk-nameplate b { font-size:17px; }
+  .mode-switch { right:max(10px,env(safe-area-inset-right)); padding:0 11px; font-size:14px; }
+  .studio-ready .is-rendered .graphics-warning { bottom:74px; }
 }
 
 @media (max-width:390px) {
@@ -584,8 +678,16 @@ body:has(.object-view[open]) .mode-switch,.inspecting .graphics-warning { visibi
 }
 /* The five links of a sheet's rail need about 330px. On a narrower sheet the way back takes its own row. */
 @media (max-width:380px) {
+  .desktop-picture { --cover-top:clamp(72px,14svh,160px); }
+  .desktop-picture:not(.is-rendered) .desk-objects { width:calc(100% - 24px); }
+  .desktop-picture:not(.is-rendered) .desk-objects :is(a,button) { padding-inline:7px; }
   .desk-rail { flex-wrap:wrap; row-gap:0; }
   .desk-rail .back-to-desk { flex-basis:100%; padding-bottom:0; }
+  html[data-view="desk"] .desk-profiles { left:5px; gap:0; padding:1px; }
+  .desk-corner-tools { right:5px; gap:0; }
+  .desk-guide-toggle { left:147px; right:99px; font-size:14px; }
+  .desk-nameplate b { font-size:16px; }
+  html[data-view="shelf"] .mast nav { gap:14px; }
 }
 html:not([data-view]):not(:has(#projects:target)) .mast { display:none; }
 .put-down-surface {
@@ -601,10 +703,12 @@ html:not([data-view]):not(:has(#projects:target)) .mast { display:none; }
     width:calc(100% - 24px); margin:66px auto 28px; scroll-margin-top:66px;
   }
 }
-@media (max-width:520px) {
-  html[data-view="shelf"] .mast-inner { display:grid; grid-template-columns:1fr; padding:0 0 8px; gap:0; }
+@media (max-width:600px) {
+  html[data-view="shelf"] .mast-inner { display:grid; grid-template-columns:1fr; padding:0; gap:0; }
   html[data-view="shelf"] .byline { display:flex; align-items:center; min-height:56px; width:max-content; }
   html[data-view="shelf"] .mast nav { width:100%; justify-content:start; gap:22px; }
+  html[data-view="shelf"] .mast nav a { display:grid; align-items:center; min-height:44px; padding:0; }
+  .welcome-note a { padding-block:12px; margin-top:0; }
 }
 
 /* The science-wall Neuralink poster opens a personal internship card. */

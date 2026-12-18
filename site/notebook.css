@@ -16,6 +16,7 @@
 .notebook-tabs a:nth-child(2) { background:#c5d7c5; }
 .notebook-tabs a:nth-child(3) { background:#ecdbb7; }
 .notebook-tabs a:nth-child(4) { background:#cec8e2; }
+.notebook-tabs a[href="#journal"] { background:#ffea94; }
 .notebook-tabs a:is(:hover,[aria-current]) { text-decoration:underline; text-underline-offset:3px; color:#372936; }
 .notebook-tabs [aria-current] { border-top:3px solid currentColor; }
 .notebook-spread {
@@ -30,6 +31,7 @@
   transform:none; border-radius:0; box-shadow:none; max-width:none;
 }
 .notebook-spread .notebook-page[hidden] { display:none; }
+.studio-ready #journal { scroll-margin-top:260px; }
 .notebook-spread .notebook-page::before { content:none; }
 .leaf-art {
   display:grid; align-items:center; padding:clamp(18px,2.6vw,39px);
@@ -58,16 +60,37 @@
 .notebook-favorites .leaf-writing li { border-bottom:1px solid #cbbb9e; }
 .notebook-favorites .leaf-writing a { padding:7px 0; display:block; font-size:15px; }
 .leaf-pager { justify-content:end; margin-top:18px; }
+.notebook-spread .notebook-journal { grid-template-columns:1fr 1fr; }
+.notebook-journal .leaf-writing { align-content:start; line-height:1.55; font-size:15px; }
+.notebook-journal .leaf-writing:first-child { border-right:1px solid #cfbfa4; box-shadow:inset -12px 0 20px -16px #9e7950; }
+.notebook-journal h3 { font-size:clamp(24px,2.4vw,35px); text-wrap:balance; }
+.notebook-journal time { display:block; font:500 13px/1.4 var(--mono); color:#873e44; margin-bottom:9px; }
+.notebook-journal time:not(:first-child) { margin-top:24px; padding-top:23px; border-top:1px solid #ccb89b; }
+.notebook-journal a { color:var(--berry); font-weight:600; }
+.marble-walk { margin:18px auto; max-width:410px; }
+.marble-walk svg { display:block; width:100%; background:#faf4e0; }
+.marble-walk figcaption { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; column-gap:10px; }
+.marble-walk label { display:flex; align-items:center; gap:8px; min-height:44px; cursor:pointer; }
+.marble-walk input { width:19px; height:19px; margin:0; accent-color:#813541; }
+.marble-walk strong { color:#873e44; font-size:17px; }
+.marble-walk:not(:has(:checked)) .turn,.marble-walk:has(:checked) .straight { display:none; }
 @media(max-width:720px) {
   .notebook-heading {display:block;}
   .notebook-heading p { margin-top:9px; font-size:15px; }
-  .notebook-tabs {margin:0 2px;gap:2px;}
-  .notebook-tabs a {padding:8px 6px;font-size:12px;}
+  .notebook-tabs { margin:0; gap:2px; flex-wrap:nowrap; }
+  .notebook-tabs a { display:grid; place-items:center; flex:auto; padding:4px; min-height:44px; text-align:center; font-size:13px; line-height:1.1; }
   .notebook-spread .notebook-page { display:block; }
   .leaf-art { display:block; border:0; padding:0; background:#f4ead6; }
   .leaf-art img { height:clamp(135px,45vw,245px); object-fit:cover; width:100%; transform:none!important; border:0; box-shadow:none; }
   .leaf-writing {padding:20px;}
   .leaf-writing p {font-size:15px;}
+  .notebook-journal .leaf-writing:first-child { border:0; box-shadow:none; border-bottom:1px solid #cfbfa4; }
+}
+@media(max-width:360px) {
+  .notebook-tabs a { padding-inline:2px; font-size:12px; }
+  .notebook-journal .leaf-writing { padding:16px; }
+  .marble-walk figcaption { font-size:14px; }
+  .marble-walk strong { font-size:15px; }
 }
 @media print {
   .notebook-spread { box-shadow:none; border:0; }

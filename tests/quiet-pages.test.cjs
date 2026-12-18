@@ -83,7 +83,7 @@ test('loading rule uses five assembly captions and keeps a stable progressbar na
     assert.ok(js.includes(step), 'missing load step caption: ' + step);
   assert.match(css, /\.desk-load-rule::before/);
   assert.match(css, /\.desk-load-rule::after/);
-  assert.match(css, /Paper edition · 0 WebGL frames/);
+  assert.ok(doc.querySelector('.shop .paper-drawer[hidden]'), 'keepsakes stay on the desk until a graphics failure');
   dom.window.close();
 });
 

@@ -484,6 +484,13 @@ export async function furnish(narrow, repaint, {
   box(zine,.50,.53,.048,paper,0,.268,0,.008);
   box(zine,.512,.54,.012,cloth(0x738082),0,.27,.029,.006);
   letter(zine,'Epoch',.445,.14,0,.30,.039,{ink:'#f2e4ce',bold:true});
+  // The yellow slip hangs from its glued top edge above the club booklet.
+  const slipW=narrow?.79:1.02,slipH=slipW*274/336;
+  const journalSlip=tag(group(world,narrow?1.80:3.35,2.92,-2.117),'journal',[0,-slipH/2,.02],slipW,slipH);
+  journalSlip.rotation.z=.065;
+  mesh(journalSlip,curledPrint(slipW,slipH,slipW,slipH),new T.MeshStandardMaterial({
+    map:photo('assets/furniture/marble-note.svg'),roughness:.94,
+  }),0,-slipH/2,0);
   // One row across the wide hutch, two rows in the narrow one.
   const boardWidth=narrow?1.93:4.02,boardHeight=narrow?1.27:1.10;
   const pinboard=tag(group(world,narrow?.24:.08,.75,-1.58),'pinboard',[0,0,.08],boardWidth,boardHeight);

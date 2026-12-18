@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="336" height="274" viewBox="0 0 336 274">
+  <title>4 in a row?</title>
+  <path fill="#ffec93" d="M0 0H336V274H0z"/>
+  <path fill="#f8d770" opacity=".53" d="M0 0H336V36L0 38z"/>
+  <!-- Two strokes of the pencil, then the question in blue pen. -->
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <g stroke="#36324c" stroke-width="7" transform="translate(33 47) rotate(-3) skewX(-9)">
+      <path d="M24 2 2 37 38 35M29 18 28 57 M64 24Q59 58 65 54M65 10v1
+        M78 25l-2 29Q85 20 94 26C101 28 92 55 101 53
+        M145 30C135 11 116 52 128 54Q137 56 147 26Q141 56 151 52
+        M175 22l-2 29Q178 16 190 22M202 23C187 29 191 57 204 50C219 43 215 16 201 25
+        M225 19Q224 84 240 24Q241 77 257 15
+        M265 8C274 -8 305 1 288 19Q274 29 277 37M277 50v1"/>
+    </g>
+    <path stroke="#6c5740" opacity=".55" stroke-width="2" d="M34 108Q126 102 242 98M215 103l82-8"/>
+    <path stroke="#463653" stroke-width="6" d="M39 242l28-1 1-28 28-1 -1-58 30 1 -1 29 28 1 1 28 57-1 1-57 87-1"/>
+    <path stroke="#b34831" stroke-width="3" stroke-dasharray="7 7" d="M58 183l251 2"/>
+    <path stroke="#b34831" stroke-width="4" d="M269 157q-1 11 1 24l-8-8m8 8 6-9"/>
+  </g>
+  <g fill="#bf4234" stroke="#853532" stroke-width="2">
+    <circle cx="96" cy="184" r="10"/><circle cx="153" cy="184" r="10"/>
+    <circle cx="211" cy="184" r="10"/><circle cx="298" cy="154" r="10"/>
+  </g>
+</svg>

@@ -10,6 +10,24 @@
   const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
   const reader = studio.querySelector(".desk-reading");
   const stage = overview.querySelector(".desktop-picture");
+  const objects = stage.querySelector(".desk-objects");
+  const guide = overview.querySelector("#desk-guide");
+  const indexButton = overview.querySelector(".desk-guide-toggle");
+  const nameplate = overview.querySelector(".desk-nameplate");
+  // The guide gives touch and keyboard visitors the same clues as a mouse over the model.
+  for (const object of objects.querySelectorAll("a[aria-description]")) {
+    const link = document.createElement("a");
+    link.href = object.getAttribute("href");
+    link.dataset.item = object.dataset.object;
+    if (object.dataset.project) link.dataset.project = object.dataset.project;
+    const label = document.createElement("b");
+    label.textContent = object.textContent;
+    link.append(label, object.getAttribute("aria-description"));
+    guide.append(link);
+  }
+  guide.addEventListener("click", event => {
+    if (event.target.closest("a")) guide.hidePopover?.();
+  });
   let sceneCanvas = stage.querySelector("canvas");
   const deskProgress = stage.querySelector(".desk-load-progress");
   const loadStatus = stage.querySelector(".desk-load-status");
@@ -34,10 +52,12 @@
   const modeAddress = view => (view === "shelf" ? "/boring/" : "/") + location.search;
   let sceneNearby=false, sceneStarted=false;
   function setView(view) {
+    if (page.hasAttribute("data-paper")) view = "shelf";
     const changed=page.dataset.view!==view;
     page.dataset.view=view;
     switcher.href = modeAddress(view === "desk" ? "shelf" : "desk");
-    switcher.title=view==="desk" ? "Boring mode" : "Back to the desk";
+    switcher.title = view === "desk" ? "Project shelf (Boring mode)"
+      : page.hasAttribute("data-paper") ? "Retry 3D desk" : "Back to the desk";
     switcher.setAttribute("aria-label",switcher.title);
     const back=rail.querySelector(".back-to-desk");
     back.hash=view==="desk" ? "#studio" : "#projects";
@@ -159,12 +179,20 @@
   if(lampButton)new MutationObserver(syncTab).observe(lampButton,{attributes:true,attributeFilter:['aria-pressed']});
   document.addEventListener('visibilitychange',syncTab);
   document.addEventListener('portfolio-view',syncTab);
-  function showGraphicsFallback(message) {
+  function showGraphicsFallback() {
+    if (page.hasAttribute("data-paper")) return;
+    const wasBrowsing = overview.contains(document.activeElement);
     qualityButton.hidden=true;voiceButton.hidden=true;
     stage.classList.remove("is-loading","is-rendered");
-    const warning=stage.querySelector(".graphics-warning");
-    if(message)warning.textContent=message;
-    warning.hidden=false;
+    // Stay on the original URL. Reloading it can retry 3D, and Back never lands on a failed canvas.
+    page.setAttribute("data-paper", "");
+    guide.hidePopover?.();
+    switcher.querySelector("span.mode-shelf").textContent = "Retry 3D desk";
+    const tray = document.querySelector(".paper-drawer");
+    tray.hidden = false;
+    tray.append(objects);
+    setView("shelf");
+    if (wasBrowsing) switcher.focus({preventScroll: true});
   }
   function deskIsReadyToMount() {
     return sceneCanvas?.isConnected && page.dataset.view==='desk' && sceneNearby && !studio.dataset.open && !document.querySelector('.open-project[open]');
@@ -191,7 +219,7 @@
     // renderer and, on some software drivers, open a second context.
     for(const href of [
       '/vendor/three/three.core.min.js','/vendor/three/three.module.min.js','/desk-stage.js?v=14',
-      '/desk-lighting.js?v=2','/room-window-view.js?v=11','/desk-surfaces.js?v=8','/furniture.js?v=126','/desk-model.js?v=83',
+      '/desk-lighting.js?v=2','/room-window-view.js?v=11','/desk-surfaces.js?v=8','/furniture.js?v=127','/desk-model.js?v=84',
       '/desk-botany.js?v=1','/desk-lamp.js?v=1','/desk-scope.js?v=2','/model-plane.js?v=3','/desk-batch.js?v=2','/desk-bounds.js?v=2',
       '/desk-room.js?v=43','/room-objects.js?v=18','/room-print.js?v=2','/room-furnishings.js?v=5',
       '/room-shell.js?v=24','/room-posters.js?v=3','/shelf-clock.js?v=2',
@@ -229,7 +257,7 @@
     }
     // The stage needs only the renderer, so its shaders start compiling before the furniture arrives.
     import("./desk-stage.js?v=14").then(module=>module.prepareDeskStage(sceneCanvas,{context,software,performanceMode}),()=>{});
-    import("./furniture.js?v=126").then(module => {
+    import("./furniture.js?v=127").then(module => {
       if (!deskIsReadyToMount()) { sceneStarted=false; return; }
       setLoadStep(3);
       try {
@@ -239,7 +267,7 @@
         },{context,software,performanceMode,saveData});
       }
       catch { showGraphicsFallback(); }
-    }, () => showGraphicsFallback("The 3D desk couldn’t download. Reload to try again."));
+    }, showGraphicsFallback);
   }
   if (sceneCanvas?.isConnected) {
     start3D.addEventListener('click',()=>{
@@ -265,7 +293,7 @@
 
   const stops = new Map([
     ["desk", "The workbench"], ["catalogue", "The project files"], ["about-robotics", "Robot code"],
-    ["about-physics", "Particle physics"], ["about-teaching", "Teaching"],
+    ["about-physics", "Particle physics"], ["about-teaching", "Teaching"], ["journal", "Research journal"],
     ["off-the-clock", "Off the clock"], ["elsewhere", "Letters"],
     ["desk-numbers", "The number line"],
   ]);
@@ -277,7 +305,8 @@
     if (art) stampImages.set(id, art);
   }
   for (const leaf of leaves) {
-    stampImages.set(leaf.dataset.leaf, leaf.querySelector(".leaf-art img"));
+    const art = leaf.querySelector(".leaf-art img");
+    if (art) stampImages.set(leaf.dataset.leaf, art);
   }
   const deskStops = {sound:"flyover", cards:"conjectures", bits:"cpu", numbers:"desk-numbers"};
   let route = [];
@@ -312,6 +341,9 @@
   function selectLeaf(id) {
     const active = leaves.find(leaf => leaf.dataset.leaf === id) || leaves[0];
     const index = leaves.indexOf(active);
+    const journal = active.id === "journal";
+    notebook.querySelector("#notebook-title").textContent = journal ? "Research journal" : "My notebook";
+    notebook.querySelector(".notebook-heading p").hidden = journal;
     for (const leaf of leaves) leaf.hidden = leaf !== active;
     for (const link of bookmarks.querySelectorAll("a")) {
       if (link.hash === "#" + active.dataset.leaf) link.setAttribute("aria-current", "page");
@@ -388,21 +420,23 @@
     if(link.hash==="#projects" || link.hash==="#studio"){
       event.preventDefault();
       const view=link.hash==="#studio" ? "desk" : "shelf";
-      const address = modeAddress(view);
+      const address = modeAddress(page.hasAttribute("data-paper") ? "desk" : view);
       if(page.dataset.view!==view){location.assign(address);return;}
       if (location.pathname + location.search + location.hash !== address) history.pushState(null, "", address);
-      const focus=link.classList.contains("back-to-desk") && page.dataset.view==="desk" && opener ? opener : switcher;
+      const focus=link.classList.contains("back-to-desk") && opener?.isConnected ? opener : switcher;
+      const top=focus===switcher ? 0 : returnY ?? 0;
       reveal(studio);returnY=null;opener=null;
-      window.scrollTo({top:0,behavior:"instant"});
+      window.scrollTo({top,behavior:"instant"});
       focus.focus({preventScroll:true});
       return;
     }
     if (!target || !studio.contains(target) || link.matches(".desk-permalink")) return;
     event.preventDefault();
     if (location.hash !== link.hash) history.pushState({view:page.dataset.view}, "", link.hash);
-    if ((overview.contains(link) && link.dataset.object) || link.dataset.originObject) {
+    if (objects.contains(link) || link.dataset.originObject || link === nameplate || guide.contains(link) || link.closest(".welcome-note,.mast")) {
       returnY = window.scrollY;
-      opener = link.dataset.originObject ? overview.querySelector('[data-object="'+link.dataset.originObject+'"]') : link;
+      opener = guide.contains(link) ? indexButton
+        : link.dataset.originObject ? objects.querySelector('[data-object="'+link.dataset.originObject+'"]') : link;
     }
     reveal(target, true);
   });
@@ -411,7 +445,7 @@
     // A text field on the sheet keeps its own Escape, and browser chords are left alone.
     if (event.key === "Escape" && !event.altKey && !event.ctrlKey && !event.metaKey && current
         && !document.querySelector("dialog[open]") && (reader.contains(document.activeElement) || document.activeElement === document.body)
-        && !event.target?.closest?.("input, textarea, select, [contenteditable]")) {
+        && !event.target?.closest?.("input:not([type=checkbox]), textarea, select, [contenteditable]")) {
       event.preventDefault();rail.querySelector(".back-to-desk").click();
     }
   });
@@ -507,8 +541,8 @@
       }
     });
   }
-  const drawer=stage.querySelector('[data-object="drawer"]');
-  const card=stage.querySelector('[data-object="keepsake"]');
+  const drawer=objects.querySelector('[data-object="drawer"]');
+  const card=objects.querySelector('[data-object="keepsake"]');
   const post=studio.querySelector('.drawer-post');
   drawer.hidden=false;
   stage.addEventListener('drawer-position',event=>{

@@ -74,7 +74,16 @@ async function enterDeskRoom(page) {
    assert.equal(await page.locator('.mast').isVisible(),false);
    assert.equal(await page.locator('script[src$="/swiper-bundle.min.js"]').count(),0,
      'the desk does not request the carousel library');
-   assert.equal(await page.locator('.mode-switch span:visible').innerText(),'Boring mode');
+   assert.match(await page.locator('.mode-switch span:visible').innerText(),/^Project shelf\s*Boring mode$/);
+   const badge=await page.locator('.desk-nameplate').boundingBox();
+   const mode=await page.locator('.mode-switch').boundingBox();
+   assert.ok(badge && badge.x+badge.width<mode.x,`${name}: name and shelf control are separate`);
+   const guide=page.locator('.desk-guide-toggle');
+   await guide.click();
+   assert.ok(await page.locator('#desk-guide [href="#journal"]').isVisible());
+   assert.match(await page.locator('#desk-guide [href="#flyover"]').textContent(),/microphone/);
+   await page.keyboard.press('Escape');
+   await page.locator('#desk-guide').waitFor({state:'hidden'});
    assert.equal(await page.evaluate(()=>getComputedStyle(document.documentElement,'::after').backdropFilter||'none'),
      'none','the desk treats the canvas and the page separately');
    const social=page.locator('.desk-profiles a:visible');
@@ -447,13 +456,20 @@ async function enterDeskRoom(page) {
    await page.locator('.desk-rail [href="#about"]').click();
    assert.ok(await page.locator('#about-physics').isVisible());
    assert.equal(await page.locator('.notebook-tabs [aria-current="page"]').getAttribute('href'),'#about-physics');
-   assert.equal(await page.locator('#leaf-count').textContent(),'1 / 4');
+   assert.equal(await page.locator('#leaf-count').textContent(),'1 / 5');
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),`${name}: notebook fits page`);
    assert.equal(await page.locator('#about .favorites a').count(),4);
    await page.locator('#about').screenshot({path:`test-results/${name}-notebook.png`});
    await page.locator('#leaf-next').click();
    assert.ok(await page.locator('#about-robotics .notebook-season a').isVisible());
    assert.ok(page.url().endsWith('#about-robotics'));
+   await page.locator('.notebook-tabs [href="#journal"]').click();
+   const score=page.locator('#journal figcaption strong');
+   assert.equal(await score.innerText(),'3 in a row');
+   await page.locator('#journal input').check();
+   assert.equal(await score.innerText(),'4 in a row');
+   assert.ok(await page.locator('#journal use.turn').isVisible());
+   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),`${name}: journal fits page`);
    await page.locator('.back-to-desk').click();
    if(await page.locator('html').getAttribute('data-view')==='shelf')await page.locator('.mode-switch').click();
    await page.locator('.object-letters').click();
@@ -713,7 +729,7 @@ async function enterDeskRoom(page) {
   for(const [width,height] of [[1280,960],[390,844],[844,390]]){
     await cold.setViewportSize({width,height});
     assert.deepEqual(await cold.locator('.desk-objects a:visible').evaluateAll(links=>links.map(link=>link.dataset.object)),
-      ['plane','proof','archive','scope','file','epoch','book','tape','letters']);
+      ['plane','proof','archive','scope','file','journal','epoch','book','tape','letters']);
     const files=cold.locator('.object-file');
     await files.click();
     await cold.locator('#catalogue:visible').waitFor();
@@ -722,7 +738,7 @@ async function enterDeskRoom(page) {
   }
   assert.deepEqual(previews,[]);
   releaseRenderer();
-  await cold.locator('.graphics-warning:visible').waitFor();
+  await cold.locator('html[data-paper] .paper-drawer summary').click();
   await cold.locator('.desk-objects a:visible').first().waitFor();
   assert.equal(await cold.locator('.desk-load-status').isVisible(),false);
   const plane=cold.locator('.object-plane');
@@ -752,7 +768,7 @@ async function enterDeskRoom(page) {
   await saver.locator('.back-to-desk').tap();
   assert.deepEqual(sceneRequests,[],'the data-saving desk can open projects without downloading WebGL');
   await saver.locator('.desk-start-3d').press('Enter');
-  await saver.locator('.graphics-warning:visible').waitFor();
+  await saver.locator('html[data-paper] .shop').waitFor();
   if(!sceneRequests.some(url=>url.includes('furniture.js'))){
     assert.equal(await saver.evaluate(()=>Boolean(document.querySelector('.furniture-canvas').getContext('webgl2'))),false,
       'a browser without WebGL shows the native desk without downloading the renderer');
@@ -767,9 +783,13 @@ async function enterDeskRoom(page) {
     HTMLCanvasElement.prototype.getContext=function(type,...args){return type==='webgl2' ? null : original.call(this,type,...args);};
   });
   await withoutWebgl.goto(base);
-  await withoutWebgl.locator('.graphics-warning:visible').waitFor();
+  await withoutWebgl.locator('html[data-paper] .swiper-initialized').waitFor();
+  assert.equal(await withoutWebgl.locator('.mode-switch').getAttribute('href'),'/');
+  assert.equal(await withoutWebgl.locator('.mode-switch span:visible').innerText(),'Retry 3D desk');
+  assert.ok(await withoutWebgl.locator('.shelf-greeting').isVisible());
+  await withoutWebgl.locator('.paper-drawer summary').click();
   await withoutWebgl.locator('.desk-objects a:visible').first().waitFor();
-  assert.deepEqual(rendererRequests,[],'a browser without WebGL shows the native desk without downloading the renderer');
+  assert.deepEqual(rendererRequests,[],'a browser without WebGL shows the illustrated shelf without downloading the renderer');
   await withoutWebgl.close();
   // A software renderer gets the desk's simpler materials. Mask its name once so the full
   // materials, the programs they share and the list compiled ahead of the furniture run too.
@@ -902,7 +922,7 @@ async function enterDeskRoom(page) {
   assert.equal(await shelfMouse.locator('.furniture-canvas, link[href^="/pixelation.css"], style[data-desk-filter]').count(),0,
     'Boring mode ships neither a desk canvas nor its pixel filter');
   await shelfMouse.locator('.mode-switch').click();
-  await shelfMouse.locator('.graphics-warning:visible').waitFor();
+  await shelfMouse.locator('html[data-paper] .paper-drawer summary').click();
   const pickup=shelfMouse.locator('.pickup');
   for(const [object,caption] of [['robot-photo','Before the bumpers'],['flyover-print','One plane'],['conway-print','fourteen neighbors'],['pinboard','One plane'],['factoring-print','Three primes'],['cpu-print','A register'],['schedule-print','room numbers'],['conjectures-print','Ninety turns']]){
     await shelfMouse.locator('[data-object="'+object+'"]').click();
@@ -998,6 +1018,7 @@ async function enterDeskRoom(page) {
   await shelfMouse.reload();
   assert.equal(await shelfMouse.locator('.drawer-post').isVisible(),false);
   await shelfMouse.locator('.back-to-desk').click();
+  await shelfMouse.locator('html[data-paper] .paper-drawer summary').click();
   await shelfMouse.locator('[data-object="drawer"]').click();
   await shelfMouse.locator('[data-object="keepsake"]').click();
   const postalHand=shelfMouse.locator('.post-hand');

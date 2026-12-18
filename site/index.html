@@ -54,7 +54,7 @@
     <link rel="stylesheet" href="/shelf.css?v=35" />
     <link rel="stylesheet" href="/welcome.css?v=desk-2" />
     <link rel="stylesheet" href="/workbench.css?v=7" />
-    <link rel="stylesheet" href="/notebook.css?v=5" />
+    <link rel="stylesheet" href="/notebook.css?v=6" />
     <link rel="stylesheet" href="/numberline.css?v=1" />
     <script defer src="/numberline.js?v=3"></script>
     <script defer src="/workbench.js?v=10"></script>
@@ -65,7 +65,7 @@
     <link rel="stylesheet" href="/schedule-example.css?v=2" />
     <link rel="stylesheet" href="/incident-note.css?v=3" />
     <script defer src="/cpu-trace.js?v=3"></script>
-    <script defer src="/shelf.js?v=48" data-swiper-src="/vendor/swiper-bundle.min.js" onerror="
+    <script defer src="/shelf.js?v=49" data-swiper-src="/vendor/swiper-bundle.min.js" onerror="
       const restoreReading = () => {
         document.documentElement.classList.add('script-unavailable');
         document.querySelector('.shelf-heading p').textContent = 'The interactive shelf could not load. You can still read the project notes below.';
@@ -78,13 +78,13 @@
       else restoreReading();
     "></script>
     <script defer src="/rook-graph.js?v=3"></script>
-    <link rel="stylesheet" href="/studio.css?v=38" />
-    <script defer src="/studio.js?v=132" onerror="if (!location.pathname.startsWith('/boring')) delete document.documentElement.dataset.view"></script>
+    <link rel="stylesheet" href="/studio.css?v=39" />
+    <script defer src="/studio.js?v=133" onerror="if (!location.pathname.startsWith('/boring')) delete document.documentElement.dataset.view"></script>
     <script defer src="/paper-turn.js?v=5"></script>
     <script defer src="/desk-keepsakes.js?v=14"></script>
     <script defer src="/internship-card.js?v=1"></script>
     <script defer src="/paper-dismiss.js?v=2"></script>
-    <script defer src="/desk-paper-extras.js?v=15"></script>
+    <script defer src="/desk-paper-extras.js?v=16"></script>
     <script defer src="/project-paper.js?v=2"></script>
     <link rel="stylesheet" href="/desk-extras.css?v=12" />
     <noscript
@@ -103,16 +103,16 @@
   <body>
     <svg class="brand-symbols" width="0" height="0" aria-hidden="true"><defs><symbol id="brand-github" viewBox="0 0 24 24"><path d="M12 .8a11.3 11.3 0 0 0-3.57 22.02c.56.1.77-.24.77-.54v-2.1c-3.14.68-3.8-1.33-3.8-1.33-.51-1.3-1.25-1.64-1.25-1.64-1.02-.7.08-.69.08-.69 1.13.08 1.73 1.16 1.73 1.16 1.01 1.73 2.65 1.23 3.3.94.1-.73.4-1.23.71-1.51-2.51-.29-5.15-1.26-5.15-5.59 0-1.23.44-2.23 1.16-3.02-.12-.29-.5-1.44.11-3 0 0 .95-.3 3.11 1.15a10.83 10.83 0 0 1 5.65 0c2.16-1.45 3.1-1.15 3.1-1.15.62 1.56.24 2.71.12 3 .72.79 1.16 1.79 1.16 3.02 0 4.34-2.64 5.3-5.16 5.58.41.35.76 1.04.76 2.1v3.08c0 .3.21.65.78.54A11.3 11.3 0 0 0 12 .8z"/></symbol><symbol id="brand-linkedin" viewBox="0 0 24 24"><path d="M3 2h18a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1zm2.4 7.1v9.8h3.1V9.1H5.4zm1.55-4.7a1.8 1.8 0 1 0 0 3.6 1.8 1.8 0 0 0 0-3.6zM10.5 9.1v9.8h3.1v-5.3c0-1.5.3-2.4 1.7-2.4 1.3 0 1.5 1 1.5 2.4v5.3h3.1v-6c0-2.9-1-4.1-3.4-4.1-1.4 0-2.4.6-3 1.5V9.1z" fill-rule="evenodd"/></symbol><symbol id="brand-x" viewBox="0 0 24 24"><path d="M18.901 1.153h3.68l-8.04 9.19L24 22.846h-7.406l-5.8-7.584-6.64 7.584H.47l8.6-9.835L0 1.154h7.594l5.243 6.932zm-1.29 19.49h2.039L6.487 3.24H4.3z"/></symbol></defs></svg>
     <a href="#projects" class="skip">Skip to projects</a>
-    <a class="mode-switch" href="/boring/" aria-label="Boring mode" title="Boring mode">
+    <a class="mode-switch" href="/boring/" aria-label="Project shelf (Boring mode)" title="Project shelf (Boring mode)">
       <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g class="mode-desk"><path d="M3 19h18M5 16.5V6h3.4v10.5zM10 16.5v-12h3.4v12zM15.4 6.7l3.1-.9 2.7 10.1-3.1.8z"/></g><g class="mode-shelf"><path d="M2.5 12.5h19M4 13v6m16-6v6M6 12V5.5h11.5v6M8 8.5h4m1.5 7h4"/></g></svg>
-      <span class="mode-desk">Boring mode</span><span class="mode-shelf">Back to desk</span>
+      <span class="mode-desk">Project shelf<small>Boring mode</small></span><span class="mode-shelf">Back to desk</span>
     </a>
     <nav class="profile-links desk-profiles" aria-label="Social profiles"><span class="profile-byline">Cinna Davis · Software, mathematics &amp; research</span><a href="https://github.com/1337isnot1337" aria-label="GitHub" title="GitHub"><svg width="22" height="22" aria-hidden="true"><use href="#brand-github"/></svg></a><a href="https://www.linkedin.com/in/cinna-davis/" aria-label="LinkedIn" title="LinkedIn"><svg width="22" height="22" aria-hidden="true"><use href="#brand-linkedin"/></svg></a><a href="https://x.com/1337isnot1337" aria-label="X" title="X"><svg width="22" height="22" aria-hidden="true"><use href="#brand-x"/></svg></a></nav>
     <header class="mast">
       <div class="page-width mast-inner">
         <a class="byline" href="/">Cinna Davis</a>
         <nav aria-label="Main">
-          <a href="#catalogue">Catalogue</a><a href="#about">About me</a
+          <a href="#catalogue">Find a project</a><a href="#about">About me</a
           ><a href="#elsewhere">Elsewhere</a>
         </nav>
       </div>
@@ -120,7 +120,12 @@
     <main>
       <div class="stationery" id="studio">
         <section class="desk-overview" aria-labelledby="studio-title">
-
+          <a class="desk-nameplate" href="#about"><b>Cinna Davis</b><small>About me</small></a>
+          <button class="desk-guide-toggle" type="button" popovertarget="desk-guide">Desk index</button>
+          <nav id="desk-guide" popover aria-label="Desk index">
+            <button type="button" popovertarget="desk-guide" popovertargetaction="hide" aria-label="Close desk index">×</button>
+            <h2>On the desk</h2>
+          </nav>
           <div class="desk-corner-tools">
             <button class="desk-voice" type="button" aria-label="Desk sound" aria-describedby="desk-voice-note" aria-pressed="false" hidden>
               <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="voice-cone" d="M11 5.5 6.5 9H3.5v6h3l4.5 3.5z"/><path class="voice-on" d="M15 9.2a4 4 0 0 1 0 5.6M17.8 6.8a7.4 7.4 0 0 1 0 10.4"/><path class="voice-off" d="M15.5 9.5l5 5m0-5-5 5"/></svg>
@@ -142,11 +147,12 @@
             </header>
             <canvas class="furniture-canvas" aria-hidden="true"></canvas>
             <nav class="desk-objects" aria-label="Objects on the desk">
-              <a class="object-plane" aria-label="DOPPLERGEIST model airplane" data-object="plane" data-project="flyover" href="#flyover"><span>DOPPLERGEIST</span></a>
-              <a class="object-proof" data-object="proof" data-project="conjectures" href="#conjectures"><span>Solved conjectures</span></a>
-              <a class="object-archive" data-object="archive" href="/research-notes/"><span>Research notes</span></a>
-              <a class="object-scope" data-object="scope" href="#desk"><span>Experiments</span></a>
-              <a class="object-file" data-object="file" href="#catalogue"><span>Project files</span></a>
+              <a class="object-plane" aria-label="DOPPLERGEIST model airplane" aria-description="Can you find a microphone by listening to a plane fly past it?" data-object="plane" data-project="flyover" href="#flyover"><span>DOPPLERGEIST</span></a>
+              <a class="object-proof" aria-description="Deal a game of War that lasts forever." data-object="proof" data-project="conjectures" href="#conjectures"><span>Solved conjectures</span></a>
+              <a class="object-archive" aria-description="Check the calculations behind a proof." data-object="archive" href="/research-notes/"><span>Research notes</span></a>
+              <a class="object-scope" aria-description="Listen to the flyover or wire up a CPU instruction." data-object="scope" href="#desk"><span>Experiments</span></a>
+              <a class="object-file" aria-description="Find a project by name or subject." data-object="file" href="#catalogue"><span>Project files</span></a>
+              <a data-object="journal" aria-description="Can one turn put four marbles in a line?" href="#journal"><span>Research journal</span></a>
               <button type="button" data-object="flyover-print" data-board-print="flyover" data-keepsake aria-haspopup="dialog" hidden><span>DOPPLERGEIST photograph</span></button>
               <button type="button" data-object="factoring-print" data-board-print="factoring-bead" data-keepsake aria-haspopup="dialog" hidden><span>Integer factoring print</span></button>
               <button type="button" data-object="cpu-print" data-board-print="cpu-switch" data-keepsake aria-haspopup="dialog" hidden><span>Hack CPU print</span></button>
@@ -247,7 +253,7 @@
               <a data-object="room-baby-hollywood" data-room-poster href="https://store.jeremysaffer.com/products/babychaos-old-hollywood-signed-limited-edition-8x12-metallic-print" target="_blank" rel="noopener" hidden><span>Babychaos · Old Hollywood</span></a>
               <a data-object="room-book-672172" data-room-poster href="https://www.penguinrandomhouse.com/books/658457/avatar-the-last-airbender--the-search-omnibus-by-written-by-gene-luen-yang-with-art-by-gurihiru/" target="_blank" rel="noopener" hidden><span>Avatar: The Last Airbender–The Search Omnibus</span></a>
               <a class="object-epoch" data-object="epoch" href="#about-teaching"><span>Epoch computing club</span></a>
-              <a class="object-book" data-object="book" href="#about"><span>My notebook</span></a>
+              <a class="object-book" data-object="book" href="#about" aria-description="Particle physics, robot code and life after school."><span>My notebook</span></a>
               <a class="object-tape" data-object="tape" href="#off-the-clock"><span>Off the clock</span></a>
               <a class="object-letters" data-object="letters" href="#elsewhere"><span>Letters</span></a>
               <button type="button" data-object="plant" data-keepsake aria-haspopup="dialog" hidden><span>Potted plant</span></button>
@@ -275,6 +281,7 @@
             <p class="graphics-warning" role="status" hidden>The 3D desk needs canvas and WebGL. Enable graphics acceleration in your browser to see it.</p>
             <noscript><p class="graphics-warning">Enable JavaScript, canvas and WebGL to see the 3D desk.</p></noscript>
           </div>
+          <p class="desk-hint" aria-hidden="true" hidden></p>
           <aside class="desk-print-ledger" aria-label="Desk session inventory" hidden></aside>
         </section>
         <button type="button" class="put-down-surface" aria-label="Put back on the desk" tabindex="-1" hidden></button>
@@ -405,6 +412,15 @@
               ></a
             >
           </li>
+          <li data-category="Software" data-terms="aircraft airplane flight audio geolocation">
+            <a href="/DOPPLERGEIST/"
+              ><strong>DOPPLERGEIST</strong
+              ><span
+                >Can you locate a microphone from a recording of a passing plane?
+                Compare the Doppler shift with historical flight tracks.</span
+              ></a
+            >
+          </li>
           <li data-category="Mathematics">
             <a href="https://github.com/1337isnot1337/matrix-mult-bounds"
               ><strong>Matrix multiplication bounds</strong
@@ -479,7 +495,7 @@
               ></a
             >
           </li>
-          <li data-category="Collaborations">
+          <li data-category="Collaborations" data-terms="FIRST FRC 2022">
             <a href="https://github.com/titan2022/FRC-2026-JAVA/pull/4"
               ><strong>Titan Robotics</strong
               ><span
@@ -569,22 +585,13 @@
               ></a
             >
           </li>
-          <li data-category="Collaborations">
+          <li data-category="Collaborations" data-terms="Fermilab CMS boson">
             <a
               href="https://digitalcommons.imsa.edu/sir_presentations/2026/session2/5/"
               ><strong>Doubly charged Higgs search</strong
               ><span
-                >An IMSA research abstract with Nathan Catlett on estimating the
+                >An IMSA particle physics abstract with Nathan Catlett on estimating the
                 background when high-mass simulations are sparse.</span
-              ></a
-            >
-          </li>
-          <li data-category="Software">
-            <a href="/DOPPLERGEIST/"
-              ><strong>DOPPLERGEIST</strong
-              ><span
-                >Aircraft audio geolocation from a recording’s Doppler shift and
-                historical flight tracks.</span
               ></a
             >
           </li>
@@ -727,10 +734,10 @@
 <section data-room="about" class="notebook page-width" id="about" aria-labelledby="notebook-title">
   <header class="notebook-heading">
     <h2 id="notebook-title">My notebook</h2>
-    <p>I’m Cinna Davis, a senior at the Illinois Mathematics and Science Academy and an incoming Software Engineer Intern on Neuralink’s implant team (summer 2027). Some of my work lives in proofs and code. Some of it has to run a robot. <a href="/about/">Read more about me</a>.</p>
+    <p>I’m Cinna Davis. I lead programming for Titan Robotics and work on a Higgs boson search at the Illinois Mathematics and Science Academy, where I’m a senior. I’m an incoming Software Engineer Intern on Neuralink’s implant team (summer 2027). <a href="/about/">More about me</a></p>
   </header>
   <nav class="notebook-tabs" aria-label="Notebook pages" hidden>
-    <a href="#about-physics">Physics</a><a href="#about-robotics">Robot code</a><a href="#about-teaching">Teaching</a><a href="#off-the-clock">Off the clock</a>
+    <a href="#about-physics">Physics</a><a href="#about-robotics">Robot code</a><a href="#about-teaching">Teaching</a><a href="#off-the-clock">Off the clock</a><a href="#journal">Journal</a>
   </nav>
   <div class="notebook-spread">
     <article id="about-physics" data-leaf="about-physics" class="notebook-page notebook-physics" aria-labelledby="physics-story-title">
@@ -777,9 +784,65 @@
       </ul>
       </div>
     </aside>
+    <article id="journal" data-leaf="journal" class="notebook-page notebook-journal" aria-label="Research journal">
+      <div class="leaf-writing">
+        <time datetime="2026-12-16">16 December 2026</time>
+        <h3>Four marbles in a row?</h3>
+        <p>Walk sixteen edges of a square grid without visiting a point twice. Drop a marble every fourth step. How many can you line up?</p>
+        <figure class="marble-walk">
+          <svg viewBox="0 0 352 170" role="img" aria-label="The first three marbles lie on a horizontal line. At step sixteen, going straight misses the line by one square. Turning south lands on it.">
+            <defs>
+              <pattern id="walk-grid" width="32" height="32" y="16" patternUnits="userSpaceOnUse">
+                <path d="M32 0H0V32" fill="none" stroke="#99b7bb" stroke-width="1.4"/>
+              </pattern>
+              <g id="walk-marble">
+                <circle cy="2" r="8" fill="#653445"/>
+                <circle r="8" fill="#c44943"/>
+                <circle cx="-2" cy="-3" r="2.3" fill="#ffdec1"/>
+              </g>
+            </defs>
+            <rect width="352" height="170" fill="url(#walk-grid)"/>
+            <path d="M65 80H337" stroke="#a54039" stroke-width="2" stroke-dasharray="5 4"/>
+            <g fill="none" stroke="#245b72" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M32 144H64V112H96V48H128V80H160V112H224V48H288"/>
+              <path class="straight" d="M288 48h32"/>
+              <path class="turn" d="M288 48v32"/>
+            </g>
+            <circle cx="32" cy="144" r="5" fill="#245b72"/>
+            <use href="#walk-marble" x="96" y="80"/><use href="#walk-marble" x="160" y="80"/>
+            <use href="#walk-marble" x="224" y="80"/><use href="#walk-marble" class="straight" x="320" y="48"/>
+            <use href="#walk-marble" class="turn" x="288" y="80"/>
+            <g font-size="16" font-weight="600" fill="#613443" text-anchor="middle">
+              <text x="29" y="129">Start</text><text x="78" y="68">4</text>
+              <text x="161" y="64">8</text><text x="203" y="68">12</text>
+              <text class="straight" x="320" y="32">16</text><text class="turn" x="288" y="107">16</text>
+            </g>
+          </svg>
+          <figcaption>
+            <label><input type="checkbox" /> Turn at step 16</label>
+            <strong aria-live="polite" aria-atomic="true"><span class="straight">3</span><span class="turn">4</span> in a row</strong>
+          </figcaption>
+        </figure>
+        <p>The tricky word in <a href="https://xkcd.com/2529/">Randall Munroe’s comic</a> is “random.” Say you pick a direction at each step. At one corner you have a one-in-three chance of going east. At another you’ve boxed yourself in and east is the only way out.</p>
+        <p>What if you put every finished walk in a hat and drew one? Of the 17,245,332 walks from a fixed start, 240,500 line up all four marbles. I’d like to know what happens on a much longer walk.</p>
+        <a href="https://github.com/1337isnot1337/solved-conjectures/issues/2573#issuecomment-7758178565">The count and Lean check</a> · <a href="https://github.com/1337isnot1337/solved-conjectures/issues/2573">Unreviewed work in progress</a>
+      </div>
+      <div class="leaf-writing">
+        <time datetime="2026-12-08">8 December 2026</time>
+        <h3>The test mouse was too good.</h3>
+        <p>Hover over the model plane on this desk. Now wiggle the mouse a pixel. That used to be enough to stop the propeller.</p>
+        <p>Every little movement restarted the 120-millisecond wait. The test cursor could sit perfectly still. A hand on a trackpad had a much harder time.</p>
+        <p>Now the timer starts when you reach the plane and leaves you alone until you move off it. <a href="https://github.com/1337isnot1337/1337isnot1337.github.io/commit/94ef1d60a43a7d75adf23262ea223e954ec720e7">The fix</a></p>
+        <time datetime="2026-11-19">19 November 2026</time>
+        <h3>Where was the microphone?</h3>
+        <p>There’s a star on <a href="/DOPPLERGEIST/examples.html#livermore">the Livermore map</a>. It marks the best match for the sound of a plane in Praveen Pathak’s recording.</p>
+        <p>It’s tempting to measure the 476 meters from the star to the reference point and call that the error. But the reference point itself was an estimate, and 187 flight track evaluations fell outside the model’s limits. This one’s still inconclusive.</p>
+        <a href="#flyover" data-project="flyover">Listen to the recording</a>
+      </div>
+    </article>
   </div>
   <nav class="leaf-pager" aria-label="Turn notebook pages" hidden>
-    <a href="#off-the-clock" id="leaf-prev" aria-label="Previous notebook page">←</a>
+    <a href="#journal" id="leaf-prev" aria-label="Previous notebook page">←</a>
     <span id="leaf-count"></span>
     <a href="#about-robotics" id="leaf-next" aria-label="Next notebook page">→</a>
   </nav>
@@ -833,9 +896,8 @@
           <div class="welcome-note">
             <p>I build software, work on mathematical proofs, and lead programming
               for Titan Robotics. I’m a senior at the Illinois Mathematics and Science Academy and an incoming Software Engineer Intern on Neuralink’s implant team (summer 2027).</p>
-            <p>This is a little home for what I’m making.</p>
-            <a href="#desk">Try something on the desk</a>
-            <a href="#about">A bit about me</a>
+            <a href="#desk">Try an experiment</a>
+            <a href="#journal">Read my journal</a>
           </div>
         </div>
         <div class="shelf-heading page-width">
@@ -1028,6 +1090,10 @@
             >Listen to a flyover</a
           ><button type="button" id="next" aria-label="Next print">→</button>
         </div>
+        <details class="paper-drawer page-width" hidden>
+          <summary>What’s on the desk?</summary>
+          <p>The 3D desk couldn’t open. You can still turn the photos over, sketch in pencil or take a postcard.</p>
+        </details>
       </section>
 
       <div class="project-details page-width">

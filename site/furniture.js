@@ -1,5 +1,5 @@
 import * as T from './vendor/three/three.module.min.js';
-import { furnish } from './desk-model.js?v=83';
+import { furnish } from './desk-model.js?v=84';
 import { claimDeskStage, compactDesk, deskPixelRatio, driverIdle, pixelGridQuery, restingWork, seatAtDesk, setDeskLens } from './desk-stage.js?v=14';
 import { deskOrigin } from './desk-surfaces.js?v=8';
 import { includeBounds } from './desk-bounds.js?v=2';
@@ -60,6 +60,13 @@ export function roomClockTimer(tick){
 export function mountFurniture(stage,showGraphicsFallback,reportProgress,{context,software,performanceMode,saveData=false}) {
   const canvas = stage.querySelector('canvas');
   const navigation=stage.querySelector('.desk-objects');
+  const hint=stage.closest('.desk-overview').querySelector('.desk-hint');
+  function describeObject(element) {
+    const text=element?.getAttribute('aria-description')||'';
+    if(hint.textContent===text)return;
+    hint.textContent=text;
+    hint.hidden=!text;
+  }
   if (!document.createElement('canvas').getContext('2d'))throw new Error('Canvas drawing unavailable');
   const desk=claimDeskStage(canvas,{context,software,performanceMode});
   const {engine,scene,camera,daySky,sky,sun,fill,bulb,beam,readingLight,shadowDepth,fallbackWash,coarsePointer,smallGraphics,canvasGrid}=desk;
@@ -651,10 +658,11 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
     const state=targetStyles.get(id);
     if(state?.rect)placeTarget(event.target,state.rect,type==='focusin');
     const keyboard=!('pointerInput' in stage.dataset);
+    if(keyboard)describeObject(type==='focusin'?event.target:null);
     if(id==='plant'&&!performanceMode&&!software){
       life.focusPlant(type==='focusin',keyboard);redraw();
     }
-    const focusable=['file','letters','book','scope','prop-clay-cat'].includes(id)||roomActions.handles(id);
+    const focusable=['file','letters','book','scope','journal','prop-clay-cat'].includes(id)||roomActions.handles(id);
     const next=type==='focusin'&&!performanceMode&&keyboard&&focusable?id:'';
     if(focused!==next){
       focused=next;
@@ -718,7 +726,7 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
   let boundedModel=null,hovered='',hoveredPart='',focused='',hoverWaiting='',hoverTimer=0;
   const previews=new Map();
   const hoverable=new Set([
-    'plane','file','proof','archive','scope','book','letters','tape','drawer','lamp','plant',
+    'plane','file','proof','archive','scope','book','journal','letters','tape','drawer','lamp','plant',
     'pencil','rose-pencil','cup','blotter','pinboard','robot-photo','epoch','prop-clay-cat',
   ]);
   const peek=id=>previews.get(id)||0;
@@ -864,6 +872,7 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
     }
     model.details.get('proof-volume').position.z=-1.56+peek('proof')*.102;
     model.details.get('archive-volume').position.z=-1.56+peek('archive')*.102;
+    model.targets.get('journal').root.rotation.x=-peek('journal')*.23;
     model.scopeScreen.emissiveIntensity=.035+peek('scope')*.46;
     const drawerMotion=travel.step(dt,motion.matches||software||performanceMode);
     drawerAmount=drawerMotion.amount;
@@ -1060,6 +1069,7 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
   const {leave:leaveDesk,refreshHover}=attachDeskPointer(stage,{
     targets:links,
     hover(id){
+      describeObject(links.get(id));
       if(performanceMode)return;
       const part=id?lastPart:'';
       if(!software)life.aimPrint(id);

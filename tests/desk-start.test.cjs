@@ -278,6 +278,30 @@ test('desk modules can travel during renderer setup, with images and mounting ga
     assert.equal(preloaded(), ready || mode === 'lost', mode);
     assert.equal(imports.length, ready ? 2 : 0, mode);
     assert.equal(Boolean(doc.querySelector('link[href$="workshop-light.webp"]')), mode === 'hardware', mode);
+    if (mode === 'unavailable' || mode === 'lost') {
+      assert.equal(doc.documentElement.dataset.view, 'shelf');
+      assert.equal(doc.querySelector('.mode-switch').getAttribute('aria-label'), 'Retry 3D desk');
+      assert.equal(doc.querySelector('.paper-drawer').hidden, false);
+      assert.ok(doc.querySelector('.paper-drawer [data-object="pencil"]'));
+      window.dispatchEvent(new window.Event('hashchange'));
+      assert.equal(doc.documentElement.dataset.view, 'shelf', 'Back cannot restore a broken desk');
+      window.HTMLElement.prototype.scrollIntoView = window.scrollTo = () => {};
+      window.HTMLElement.prototype.animate = () => {};
+      const tray = doc.querySelector('.paper-drawer');
+      tray.open = true;
+      const note = tray.querySelector('[data-object="journal"]');
+      note.click();
+      assert.equal(doc.querySelector('#journal').hidden, false);
+      assert.equal(doc.querySelector('.notebook-tabs [aria-current]').hash, '#journal');
+      const turn = doc.querySelector('#journal input');
+      turn.focus();
+      turn.dispatchEvent(new window.KeyboardEvent('keydown', {key:'Escape', bubbles:true}));
+      assert.equal(doc.activeElement, note);
+      assert.equal(window.location.href, 'https://itsdavis.com/');
+      assert.equal(doc.documentElement.dataset.view, 'shelf');
+    } else {
+      assert.equal(doc.documentElement.dataset.view, 'desk');
+    }
     window.close();
   }
 });

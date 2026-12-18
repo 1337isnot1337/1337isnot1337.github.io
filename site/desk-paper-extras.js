@@ -588,7 +588,7 @@
   document.addEventListener('desk-bookmark-leaf',event=>{
     bookmarked=journal.querySelectorAll('[data-leaf]')[event.detail]?.dataset.leaf||'';
   });
-  const cover=studio.querySelector('[data-object=book]');
+  const cover=document.querySelector('[data-object=book]');
   cover.addEventListener('click',event=>{
     if(event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
     cover.href=bookmarked?'#'+bookmarked:'#about';

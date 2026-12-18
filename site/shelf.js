@@ -515,7 +515,8 @@ function displayFromHash() {
   mobileLink.firstElementChild.textContent=website.firstChild.textContent.trim();
   const paperColor=getComputedStyle(print).getPropertyValue('--stock').trim();
   dialog.style.setProperty('--reader-stock',paperColor||'#f7e9d3');
-  document.querySelector("#close-dialog").textContent = opener?.closest("#studio") ? "Back to desk" : "Back to shelf";
+  document.querySelector("#close-dialog").textContent = opener?.closest("#journal") ? "Back to journal"
+    : opener?.closest("#studio") ? "Back to desk" : "Back to shelf";
   loadArticleMedia(article);
   const recording = article.querySelector("audio");
   if (recording){
@@ -604,6 +605,7 @@ if (typeof dialog.showModal === "function") {
     }
     opener = projectIndex.contains(link)
       ? projectIndex.querySelector("summary")
+      : link.closest('#desk-guide') ? document.querySelector('.desk-guide-toggle')
       : link.dataset.originObject ? document.querySelector('[data-object="'+link.dataset.originObject+'"]') : link;
     projectIndex.open = false;
     const id = link.dataset.project;
@@ -1079,6 +1081,9 @@ const searchText = (text) => text.normalize("NFD")
 const searchBox = document.querySelector("#find-project");
 const filterBar = document.querySelector(".catalogue-filters");
 const entries = [...document.querySelectorAll(".catalogue-list li")];
+const catalogueText = new Map(entries.map(entry => [
+  entry, searchText([entry.dataset.category, entry.dataset.terms, entry.textContent].join(" ")),
+]));
 const more = document.querySelector("#more-projects");
 const count = document.querySelector("#result-count");
 let category = "All";
@@ -1096,7 +1101,7 @@ function filterCatalogue() {
   const filtered = entries.filter(
     (entry) =>
       (category === "All" || entry.dataset.category === category) &&
-      terms.every((term) => searchText(entry.textContent).includes(term)),
+      terms.every((term) => catalogueText.get(entry).includes(term)),
   );
   const compact = !expanded && !query && category === "All";
   const pages = Math.ceil(filtered.length / filesPerPage);
