@@ -22,7 +22,7 @@ test('the Pages build preserves content and preloads exactly the opening graph a
   await buildAssets(dir);
   const read = name => fs.readFileSync(path.join(dir, name), 'utf8');
   const html = read('index.html');
-  for (const page of ['index.html', 'projects/index.html', 'projects/all/index.html', 'about/index.html', 'research-notes/index.html']) {
+  for (const page of ['index.html', 'projects/index.html', 'projects/all/index.html', 'about/index.html', 'pgp/index.html', 'research-notes/index.html']) {
     const original = fs.readFileSync(path.join('site', page), 'utf8');
     const packed = read(page);
     assert.equal(packed.split('</head>')[1], original.split('</head>')[1], page);

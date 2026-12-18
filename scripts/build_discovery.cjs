@@ -33,7 +33,7 @@ function citation(route) {
   const slug = route.split('/').filter(Boolean).at(-1);
   if (olderProjects.has(slug)) return null;
   const canonical = origin + route;
-  const portfolio = ['/', '/about/', '/projects/', '/projects/all/'].includes(route);
+  const portfolio = ['/', '/about/', '/pgp/', '/projects/', '/projects/all/'].includes(route);
   const [credit, label, url] = sourceCitations[slug] || (portfolio
     ? ['Cinna Davis for the portfolio', route === '/' ? 'the portfolio' : 'the canonical page', canonical]
     : ['the authors credited in the work', 'the canonical page', canonical]);
@@ -58,6 +58,7 @@ function addCitation(html, note, tag = 'main') {
 
 const pages = [
   ['/about/', 'About Cinna Davis'],
+  ['/pgp/', 'Cinna Davis’s PGP public key'],
   ['/projects/', 'Software, mathematics, and research projects'],
   ['/projects/all/', 'Project and repository index'],
   ['/projects/integer-factoring/', 'Deterministic integer factoring'],

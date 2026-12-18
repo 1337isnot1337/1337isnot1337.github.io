@@ -76,6 +76,7 @@ def main():
     cards = [
         ("portfolio", "Cinna Davis", "Software, mathematics\nand research", collection_art(photos), 86),
         ("about", "About\nCinna Davis", "Research, software\nand robotics", ASSETS / "studio/reefscape.webp", 82),
+        ("pgp", "Cinna Davis", "PGP public key\npgp@itsdavis.com", ASSETS / "studio/night-mail.webp", 86),
         ("projects", "Project shelf", "Software, experiments\nand mathematical results", collection_art(photos), 80),
         ("factoring", "Deterministic\ninteger factoring", "Worst-case bounds and\na Lean-checked proof", photos / "factoring-bead.webp", 65),
         ("hack-cpu", "The Hack CPU", "Branch prediction on a\ntwo-stage processor", photos / "cpu-switch.webp", 80),

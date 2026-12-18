@@ -162,7 +162,7 @@ async function buildAssets(output) {
   const font = html.match(/<link rel="preload" as="font"[^>]+>/)[0]
     .replace('fonts/bricolage-title.woff2', 'fonts/bricolage-common.woff2?v=2');
   await buildSchedule(output, font, reading);
-  const pages = ['projects/**/index.html', 'about/index.html', 'privacy/index.html', 'research-notes/index.html'];
+  const pages = ['projects/**/index.html', 'about/index.html', 'pgp/index.html', 'privacy/index.html', 'research-notes/index.html'];
   for (const file of fs.globSync(pages, { cwd: site })) {
     const page = read(file);
     const packedPage = page.replace(/<link rel="stylesheet" href="\/shelf\.css\?[^"]+">\s*<link rel="stylesheet" href="\/projects\/project-pages\.css\?[^"]+">/,

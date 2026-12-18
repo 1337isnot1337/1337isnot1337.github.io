@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#fffbf6">
+  <title>PGP public key | Cinna Davis</title>
+  <meta name="description" content="Download Cinna Davis’s OpenPGP public key for pgp@itsdavis.com and check its fingerprint.">
+  <meta name="robots" content="index,follow,max-image-preview:large">
+  <link rel="canonical" href="https://itsdavis.com/pgp/">
+  <link rel="alternate" type="application/pgp-keys" href="/pgp.asc" title="Cinna Davis’s public key">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://itsdavis.com/pgp/">
+  <meta property="og:site_name" content="Cinna Davis">
+  <meta property="og:title" content="Cinna Davis’s PGP public key">
+  <meta property="og:description" content="Download my public key for pgp@itsdavis.com and check its fingerprint.">
+  <meta property="og:image" content="https://itsdavis.com/assets/share/pgp-v1.jpg">
+  <meta property="og:image:type" content="image/jpeg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Cinna Davis’s PGP public key for pgp@itsdavis.com. A calico cat carries a sealed envelope.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:image" content="https://itsdavis.com/assets/share/pgp-v1.jpg">
+  <meta name="twitter:image:alt" content="Cinna Davis’s PGP public key for pgp@itsdavis.com. A calico cat carries a sealed envelope.">
+  <link rel="icon" type="image/png" sizes="48x48" href="/assets/prints/favicon.png">
+  <link rel="stylesheet" href="/shelf.css?v=36">
+  <link rel="stylesheet" href="/projects/project-pages.css?v=5">
+  <style>
+    .project-page .hero {grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}
+    .project-page .hero-figure {padding:12px;background:#fffdf7;transform:rotate(2deg)}
+    .project-page .lead a {color:var(--berry);overflow-wrap:anywhere}
+    .key-label {font:12px/1.5 var(--mono);color:var(--berry);letter-spacing:.07em;text-transform:uppercase;margin-bottom:6px}
+    #fingerprint {display:block;max-width:24.5ch;font:clamp(17px,2vw,24px)/1.5 var(--mono);user-select:all}
+    .project-page .hero-actions {gap:8px clamp(12px,2vw,20px)}
+    .project-page .hero-actions a.primary {border:1px solid currentColor;padding:11px 14px}
+    #copy {background:none;border:0;padding:11px 0;font-size:14px;text-decoration:underline;text-underline-offset:4px}
+    #copy:hover {color:var(--berry)}
+    .project-page .hero-actions a.primary:hover {background:#68425d;color:white}
+    #copy-status {display:block;min-height:1.5em;margin-top:4px;font-size:14px;color:var(--berry)}
+    .guide {max-width:64ch;margin-top:24px;line-height:1.65}
+    .guide summary {width:fit-content;padding:8px 0;font:630 19px/1.5 var(--headline)}
+    .guide p {margin:12px 0}
+    .guide code {font:15px/1.5 var(--mono);overflow-wrap:anywhere}
+    @media (max-width:760px) {
+      .project-page .hero {grid-template-columns:minmax(0,1fr);padding-bottom:32px}
+      .project-page .hero-figure {max-width:420px;transform:none}
+    }
+  </style>
+  <script type="application/ld+json">
+    {"@context":"https://schema.org","@graph":[
+      {"@type":"WebPage","@id":"https://itsdavis.com/pgp/#page","url":"https://itsdavis.com/pgp/","name":"PGP public key | Cinna Davis","author":{"@id":"https://itsdavis.com/#person"},"isPartOf":{"@id":"https://itsdavis.com/#website"},"mainEntity":{"@type":"MediaObject","contentUrl":"https://itsdavis.com/pgp.asc","encodingFormat":"application/pgp-keys","name":"Cinna Davis’s OpenPGP public key"}}
+    ]}
+  </script>
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="mast"><div class="page-width mast-inner"><a class="byline" href="/">Cinna Davis</a><nav aria-label="Main navigation"><a href="/">Home</a><a href="/projects/">Projects</a><a href="/about/">About</a></nav></div></header>
+<main id="content" class="project-page">
+  <nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a> <span aria-hidden="true">/</span> <span aria-current="page">PGP</span></nav>
+  <section class="hero">
+    <div>
+      <h1>PGP public key</h1>
+      <p class="lead">Use this key to verify my signatures or send me encrypted mail at <a href="mailto:pgp@itsdavis.com">pgp@itsdavis.com</a>.</p>
+      <h2 class="key-label">Fingerprint</h2>
+      <code id="fingerprint">54D9 E86A E8AB 5AF1 D0B9 BD1D 0932 7CB8 0BF8 16DF</code>
+      <div class="hero-actions">
+        <a class="primary" download href="/pgp.asc" type="application/pgp-keys">Download key (.asc)</a>
+        <button id="copy" type="button" hidden>Copy fingerprint</button>
+      </div>
+      <output id="copy-status"></output>
+    </div>
+    <figure class="hero-figure">
+      <img src="/assets/studio/night-mail.webp" width="1200" height="800"
+        srcset="/assets/studio/432-night-mail.webp 432w, /assets/studio/720-night-mail.webp 720w, /assets/studio/936-night-mail.webp 936w, /assets/studio/night-mail.webp 1200w"
+        sizes="(max-width: 760px) min(90vw, 420px), min(40vw, 500px)"
+        alt="A calico cat in a blue cap delivers a pink envelope through a moonlit window.">
+    </figure>
+  </section>
+  <details class="guide">
+    <summary>Import with GnuPG</summary>
+    <p>Download the key, then run this in the folder where you saved it.</p>
+    <code>gpg --show-keys --fingerprint pgp.asc</code>
+    <p>Compare all 40 characters of the primary fingerprint with a copy you got from me through another channel. If they match, import the key.</p>
+    <code>gpg --import pgp.asc</code>
+    <p>Turn on OpenPGP encryption in your mail app before sending.</p>
+  </details>
+</main>
+<footer class="project-footer"><div class="page-width"><p>Cinna Davis · Software, mathematics &amp; research</p><nav aria-label="Elsewhere"><a href="https://github.com/1337isnot1337">GitHub</a><a href="https://x.com/1337isnot1337">X</a><a href="/boring/">Project shelf</a></nav></div></footer>
+<script>
+  const copy = document.getElementById('copy');
+  if (navigator.clipboard?.writeText) {
+    copy.hidden = false;
+    copy.addEventListener('click', async () => {
+      const status = document.getElementById('copy-status');
+      try {
+        await navigator.clipboard.writeText(document.getElementById('fingerprint').textContent.replace(/\s/g, ''));
+        status.textContent = 'Copied';
+      } catch {
+        status.textContent = 'Select the fingerprint above to copy it manually.';
+      }
+    });
+  }
+</script>
+</body>
+</html>
