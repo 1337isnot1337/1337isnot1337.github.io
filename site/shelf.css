@@ -208,18 +208,7 @@ h1 {
   position: relative;
   z-index: 3;
 }
-.shelf-heading-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 4px 12px;
-}
-.shelf-edition {
-  font: 400 11px/1.3 var(--mono);
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--berry);
-}
+.shelf-heading p:empty { display: none; }
 .shelf-heading p,
 .favorites p {
   color: var(--muted);

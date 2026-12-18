@@ -208,8 +208,8 @@
   <body class="missing-page">
     <main class="missing-desk">
       <section class="missing-slip" aria-labelledby="missing-title">
-        <h1 id="missing-title">The desk ate this page.</h1>
-        <p class="misfile-stamp">404 · Page not found</p>
+        <h1 id="missing-title">Page not found</h1>
+        <p class="misfile-stamp">404</p>
         <div class="misfile-ledger" hidden>
           <p class="misfile-path"></p>
           <p class="misfile-match" hidden></p>
@@ -235,7 +235,7 @@
             <path class="crumb" d="m104 15 7 3-2 8-9 3-4-7 5-6Z" fill="#dcac73" />
             <path class="crumb crumb-b" d="m126 11 7-2 5 5-2 6-8-1Z" fill="#dcac73" />
           </svg>
-          <p>One paperclip. Two crumbs. Still no page.</p>
+          <p><a href="/projects/all/">All projects</a></p>
         </div>
       </details>
     </main>
@@ -251,7 +251,7 @@
           const shown = rawPath.length > 64 ? rawPath.slice(0, 64) + "…" : rawPath;
           const code = document.createElement("code");
           code.textContent = shown;
-          pathLine.append("Requested: ", code, " · not in this drawer");
+          pathLine.append(code);
           ledger.hidden = false;
         }
         const files = [
@@ -315,22 +315,15 @@
           const link = document.createElement("a");
           link.href = found[0];
           link.textContent = found[1] + " →";
-          matchLine.append("Closest file on the desk: ", link);
+          matchLine.append("Did you mean ", link, "?");
           matchLine.hidden = false;
         }
         const drawer = document.querySelector(".lost-drawer");
-        const note = drawer?.querySelector(".drawer-contents p");
-        const lines = [
-          "One paperclip. Two crumbs. Still no page.",
-          "One paperclip. One crumb. Still no page.",
-          "One paperclip. Whoever ate the crumbs left no forwarding address."
-        ];
         let opens = 0;
         drawer?.addEventListener("toggle", () => {
           if (!drawer.open) return;
-          opens = Math.min(opens + 1, lines.length);
+          opens = Math.min(opens + 1, 3);
           drawer.dataset.opens = String(opens);
-          if (note) note.textContent = lines[opens - 1];
         });
       })();
     </script>

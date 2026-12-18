@@ -60,17 +60,10 @@ export function roomClockTimer(tick){
 export function mountFurniture(stage,showGraphicsFallback,reportProgress,{context,software,performanceMode,saveData=false}) {
   const canvas = stage.querySelector('canvas');
   const navigation=stage.querySelector('.desk-objects');
-  const hint=stage.closest('.desk-overview').querySelector('.desk-hint');
-  function describeObject(element) {
-    const text=element?.getAttribute('aria-description')||'';
-    if(hint.textContent===text)return;
-    hint.textContent=text;
-    hint.hidden=!text;
-  }
   if (!document.createElement('canvas').getContext('2d'))throw new Error('Canvas drawing unavailable');
   const desk=claimDeskStage(canvas,{context,software,performanceMode});
   const {engine,scene,camera,daySky,sky,sun,fill,bulb,beam,readingLight,shadowDepth,fallbackWash,coarsePointer,smallGraphics,canvasGrid}=desk;
-  const warning=stage.querySelector('.graphics-warning');
+  const warning=document.querySelector('#desk-guide .graphics-warning');
   const unavailable=warning.textContent;
   canvas.toggleAttribute('data-pixel-sampling',software||performanceMode||canvasGrid);
   const pixelGrid=matchMedia(pixelGridQuery);
@@ -658,7 +651,6 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
     const state=targetStyles.get(id);
     if(state?.rect)placeTarget(event.target,state.rect,type==='focusin');
     const keyboard=!('pointerInput' in stage.dataset);
-    if(keyboard)describeObject(type==='focusin'?event.target:null);
     if(id==='plant'&&!performanceMode&&!software){
       life.focusPlant(type==='focusin',keyboard);redraw();
     }
@@ -1035,7 +1027,7 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
     if(!stage.classList.contains('is-rendered')){
       reportProgress(5);
       stage.classList.remove('is-loading');stage.classList.add('is-rendered');
-      if(software)warning.textContent='The desk is using software rendering. Enable graphics acceleration for smoother movement.';
+      if(software)warning.textContent='Software rendering is on.';
       warning.hidden=!software;
       lamp.hidden=false;links.get('plant').hidden=false;
       setTimeout(wakeCharms,900);
@@ -1069,7 +1061,6 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
   const {leave:leaveDesk,refreshHover}=attachDeskPointer(stage,{
     targets:links,
     hover(id){
-      describeObject(links.get(id));
       if(performanceMode)return;
       const part=id?lastPart:'';
       if(!software)life.aimPrint(id);

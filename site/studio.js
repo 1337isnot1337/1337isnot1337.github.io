@@ -11,39 +11,27 @@
   const reader = studio.querySelector(".desk-reading");
   const stage = overview.querySelector(".desktop-picture");
   const objects = stage.querySelector(".desk-objects");
-  const guide = overview.querySelector("#desk-guide");
-  const indexButton = overview.querySelector(".desk-guide-toggle");
-  const nameplate = overview.querySelector(".desk-nameplate");
-  // The guide gives touch and keyboard visitors the same clues as a mouse over the model.
-  for (const object of objects.querySelectorAll("a[aria-description]")) {
+  const guide = document.querySelector("#desk-guide");
+  const indexButton = document.querySelector(".desk-guide-toggle");
+  const menuLinks = guide.querySelector(".desk-guide-links");
+  for (const id of ["book", "file", "journal", "scope", "plane", "proof", "archive"]) {
+    const object = objects.querySelector('[data-object="' + id + '"]');
     const link = document.createElement("a");
     link.href = object.getAttribute("href");
-    link.dataset.item = object.dataset.object;
     if (object.dataset.project) link.dataset.project = object.dataset.project;
-    const label = document.createElement("b");
-    label.textContent = object.textContent;
-    link.append(label, object.getAttribute("aria-description"));
-    guide.append(link);
+    link.dataset.item = id;
+    link.textContent = object.textContent;
+    menuLinks.append(link);
   }
   guide.addEventListener("click", event => {
-    if (event.target.closest("a")) guide.hidePopover?.();
+    if (event.target.closest("a") && guide.hasAttribute("popover")) guide.hidePopover();
   });
   let sceneCanvas = stage.querySelector("canvas");
   const deskProgress = stage.querySelector(".desk-load-progress");
   const loadStatus = stage.querySelector(".desk-load-status");
-  const loadLabel = stage.querySelector("#desk-load-label");
-  const loadSteps = [
-    "Opening the desk…",
-    "Warming the room’s light…",
-    "Cutting the wood and paper…",
-    "Pinning the six prints…",
-    "Ready.",
-  ];
   function setLoadStep(step) {
-    const clamped = Math.max(1, Math.min(loadSteps.length, step));
-    if (deskProgress) deskProgress.value = clamped;
-    if (loadStatus) loadStatus.style.setProperty("--load-fraction", String(clamped / loadSteps.length));
-    if (loadLabel) loadLabel.textContent = loadSteps[clamped - 1];
+    deskProgress.value = step;
+    loadStatus.style.setProperty("--load-fraction", String(deskProgress.position));
   }
   let opener = null;
   let returnY = null;
@@ -55,13 +43,16 @@
     if (page.hasAttribute("data-paper")) view = "shelf";
     const changed=page.dataset.view!==view;
     page.dataset.view=view;
+    const useMenu = view === "desk" && typeof guide.showPopover === "function";
+    guide.toggleAttribute("popover", useMenu);
+    indexButton.hidden = !useMenu;
     switcher.href = modeAddress(view === "desk" ? "shelf" : "desk");
-    switcher.title = view === "desk" ? "Project shelf (Boring mode)"
+    switcher.title = view === "desk" ? "Boring mode (project shelf)"
       : page.hasAttribute("data-paper") ? "Retry 3D desk" : "Back to the desk";
     switcher.setAttribute("aria-label",switcher.title);
     const back=rail.querySelector(".back-to-desk");
     back.hash=view==="desk" ? "#studio" : "#projects";
-    back.querySelector("span").textContent=view==="desk" ? "Put it back" : "Back to shelf";
+    back.querySelector("span").textContent=view==="desk" ? "Back" : "Back to shelf";
     if(changed){
       if(view==='shelf'){
         const audio=workbench.querySelector('audio');
@@ -77,9 +68,9 @@
     const fragment=location.hash==="#projects" ? "" : location.hash;
     history.replaceState(history.state, "", modeAddress("shelf")+fragment);
   }
-  const qualityButton=overview.querySelector('.desk-performance');
-  const voiceButton=overview.querySelector('.desk-voice');
-  let performanceMode=false, software=false, setPerformanceMode, soundMode='unset', deskSound=null, soundLoading=null, toolNamed=0;
+  const qualityButton=guide.querySelector('.desk-performance');
+  const voiceButton=guide.querySelector('.desk-voice');
+  let performanceMode=false, software=false, setPerformanceMode, soundMode='unset', deskSound=null, soundLoading=null;
   try{performanceMode=localStorage.getItem('desk-performance-mode')==='on';}catch{}
   try{
     const savedSound=localStorage.getItem('desk-sound-mode');
@@ -88,13 +79,6 @@
   qualityButton.setAttribute('aria-pressed',String(performanceMode));
   voiceButton.setAttribute('aria-pressed',String(soundMode==='on'));
   if(soundMode!=='unset')stage.dataset.soundMode=soundMode;
-  function nameCornerTool(button){
-    // The switches show no words at rest. Name the active one briefly, for a touch that cannot hover.
-    delete qualityButton.dataset.named;delete voiceButton.dataset.named;
-    button.dataset.named='';
-    clearTimeout(toolNamed);
-    toolNamed=setTimeout(()=>delete button.dataset.named,2200);
-  }
   function loadDeskSound(unlock){
     if(deskSound){deskSound.setEnabled(soundMode==='on',unlock);return;}
     soundLoading??=import('./desk-sound.js?v=2').then(module=>{
@@ -108,7 +92,6 @@
     try{localStorage.setItem('desk-performance-mode',performanceMode?'on':'off');}catch{}
     setPerformanceMode?.(performanceMode);
     syncTab();
-    nameCornerTool(qualityButton);
   });
   voiceButton.addEventListener('click',()=>{
     soundMode=soundMode==='on'?'off':'on';
@@ -117,7 +100,6 @@
     try{localStorage.setItem('desk-sound-mode',soundMode);}catch{}
     if(soundMode==='on')loadDeskSound(true);
     else deskSound?.setEnabled(false);
-    nameCornerTool(voiceButton);
   });
   const homeTitle=document.title;
   const lampButton=stage.querySelector('[data-object="lamp"]');
@@ -181,12 +163,11 @@
   document.addEventListener('portfolio-view',syncTab);
   function showGraphicsFallback() {
     if (page.hasAttribute("data-paper")) return;
-    const wasBrowsing = overview.contains(document.activeElement);
+    const wasBrowsing = overview.contains(document.activeElement) || guide.contains(document.activeElement) || document.activeElement === indexButton;
     qualityButton.hidden=true;voiceButton.hidden=true;
     stage.classList.remove("is-loading","is-rendered");
     // Stay on the original URL. Reloading it can retry 3D, and Back never lands on a failed canvas.
     page.setAttribute("data-paper", "");
-    guide.hidePopover?.();
     switcher.querySelector("span.mode-shelf").textContent = "Retry 3D desk";
     const tray = document.querySelector(".paper-drawer");
     tray.hidden = false;
@@ -219,7 +200,7 @@
     // renderer and, on some software drivers, open a second context.
     for(const href of [
       '/vendor/three/three.core.min.js','/vendor/three/three.module.min.js','/desk-stage.js?v=14',
-      '/desk-lighting.js?v=2','/room-window-view.js?v=11','/desk-surfaces.js?v=8','/furniture.js?v=127','/desk-model.js?v=84',
+      '/desk-lighting.js?v=2','/room-window-view.js?v=11','/desk-surfaces.js?v=8','/furniture.js?v=128','/desk-model.js?v=84',
       '/desk-botany.js?v=1','/desk-lamp.js?v=1','/desk-scope.js?v=2','/model-plane.js?v=3','/desk-batch.js?v=2','/desk-bounds.js?v=2',
       '/desk-room.js?v=43','/room-objects.js?v=18','/room-print.js?v=2','/room-furnishings.js?v=5',
       '/room-shell.js?v=24','/room-posters.js?v=3','/shelf-clock.js?v=2',
@@ -257,7 +238,7 @@
     }
     // The stage needs only the renderer, so its shaders start compiling before the furniture arrives.
     import("./desk-stage.js?v=14").then(module=>module.prepareDeskStage(sceneCanvas,{context,software,performanceMode}),()=>{});
-    import("./furniture.js?v=127").then(module => {
+    import("./furniture.js?v=128").then(module => {
       if (!deskIsReadyToMount()) { sceneStarted=false; return; }
       setLoadStep(3);
       try {
@@ -273,7 +254,7 @@
     start3D.addEventListener('click',()=>{
       const keyboard=start3D.matches(':focus-visible');
       request3D=true;start3D.hidden=true;setLoadStep(1);stage.classList.add("is-loading");
-      if(keyboard)stage.querySelector('.desk-objects a').focus({preventScroll:true});
+      if(keyboard)(indexButton.hidden ? objects.querySelector('a') : indexButton).focus({preventScroll:true});
       showFurniture();
     });
     import("./desk-moths.js?v=1").then(()=>{
@@ -292,8 +273,8 @@
   }
 
   const stops = new Map([
-    ["desk", "The workbench"], ["catalogue", "The project files"], ["about-robotics", "Robot code"],
-    ["about-physics", "Particle physics"], ["about-teaching", "Teaching"], ["journal", "Research journal"],
+    ["desk", "Experiments"], ["catalogue", "Projects"], ["about-robotics", "Robot code"],
+    ["about-physics", "Particle physics"], ["about-teaching", "Teaching"], ["journal", "Notes"],
     ["off-the-clock", "Off the clock"], ["elsewhere", "Letters"],
     ["desk-numbers", "The number line"],
   ]);
@@ -342,7 +323,7 @@
     const active = leaves.find(leaf => leaf.dataset.leaf === id) || leaves[0];
     const index = leaves.indexOf(active);
     const journal = active.id === "journal";
-    notebook.querySelector("#notebook-title").textContent = journal ? "Research journal" : "My notebook";
+    notebook.querySelector("#notebook-title").textContent = journal ? "Notes" : "About me";
     notebook.querySelector(".notebook-heading p").hidden = journal;
     for (const leaf of leaves) leaf.hidden = leaf !== active;
     for (const link of bookmarks.querySelectorAll("a")) {
@@ -423,8 +404,9 @@
       const address = modeAddress(page.hasAttribute("data-paper") ? "desk" : view);
       if(page.dataset.view!==view){location.assign(address);return;}
       if (location.pathname + location.search + location.hash !== address) history.pushState(null, "", address);
-      const focus=link.classList.contains("back-to-desk") && opener?.isConnected ? opener : switcher;
-      const top=focus===switcher ? 0 : returnY ?? 0;
+      const returning = link.classList.contains("back-to-desk") && opener?.isConnected;
+      const focus = returning ? opener : indexButton.hidden ? switcher : indexButton;
+      const top = returning ? returnY ?? 0 : 0;
       reveal(studio);returnY=null;opener=null;
       window.scrollTo({top,behavior:"instant"});
       focus.focus({preventScroll:true});
@@ -433,7 +415,7 @@
     if (!target || !studio.contains(target) || link.matches(".desk-permalink")) return;
     event.preventDefault();
     if (location.hash !== link.hash) history.pushState({view:page.dataset.view}, "", link.hash);
-    if (objects.contains(link) || link.dataset.originObject || link === nameplate || guide.contains(link) || link.closest(".welcome-note,.mast")) {
+    if (objects.contains(link) || link.dataset.originObject || guide.contains(link) || link.closest(".welcome-note,.mast")) {
       returnY = window.scrollY;
       opener = guide.contains(link) ? indexButton
         : link.dataset.originObject ? objects.querySelector('[data-object="'+link.dataset.originObject+'"]') : link;
@@ -444,7 +426,8 @@
     // Clicking or selecting text on a sheet moves focus to body; Escape still puts it back unless a dialog is above it.
     // A text field on the sheet keeps its own Escape, and browser chords are left alone.
     if (event.key === "Escape" && !event.altKey && !event.ctrlKey && !event.metaKey && current
-        && !document.querySelector("dialog[open]") && (reader.contains(document.activeElement) || document.activeElement === document.body)
+        && !document.querySelector("dialog[open]") && !(guide.hasAttribute("popover") && guide.matches(":popover-open"))
+        && (reader.contains(document.activeElement) || document.activeElement === document.body)
         && !event.target?.closest?.("input:not([type=checkbox]), textarea, select, [contenteditable]")) {
       event.preventDefault();rail.querySelector(".back-to-desk").click();
     }

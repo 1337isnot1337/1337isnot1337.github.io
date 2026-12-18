@@ -49,7 +49,7 @@ test('without JavaScript the numberline is a complete attributed worked example'
  assert.equal(p.querySelectorAll('.is-selected').length,9);
  assert.equal(p.querySelector('#desk-number-reset').hidden,true);
  assert.match(p.textContent,/both directions/);
- assert.match(p.textContent,/not a proof of the general theorem/);
+ assert.match(p.textContent,/one case of the Haralambis problem.*general triples/);
  assert.ok(p.querySelector('a[href="/solved-conjectures/results/haralambis-three-differences/proof/"]'));
  assert.ok(p.querySelector('a[href*="d0baa69c2eb911888d9d93ef6efec707a9a86630/lean/Conjectures/HaralambisExamples.lean"]'));
  dom.window.close();

@@ -30,6 +30,11 @@ const server = http.createServer((req,res) => {
   res.setHeader('Content-Length',size);
   fs.createReadStream(file).pipe(res);
 });
+async function switchView(page) {
+ const menu = page.locator('.desk-guide-toggle');
+ if (await menu.isVisible()) await menu.click();
+ await page.locator('.mode-switch').click();
+}
 async function enterDeskRoom(page) {
  await page.locator('.desktop-picture.is-rendered, .graphics-warning:visible').first().waitFor();
 }
@@ -74,23 +79,24 @@ async function enterDeskRoom(page) {
    assert.equal(await page.locator('.mast').isVisible(),false);
    assert.equal(await page.locator('script[src$="/swiper-bundle.min.js"]').count(),0,
      'the desk does not request the carousel library');
-   assert.match(await page.locator('.mode-switch span:visible').innerText(),/^Project shelf\s*Boring mode$/);
-   const badge=await page.locator('.desk-nameplate').boundingBox();
-   const mode=await page.locator('.mode-switch').boundingBox();
-   assert.ok(badge && badge.x+badge.width<mode.x,`${name}: name and shelf control are separate`);
    const guide=page.locator('.desk-guide-toggle');
+   const menu=page.locator('#desk-guide');
+   assert.equal(await guide.isVisible(),true);
+   assert.equal(await menu.isVisible(),false);
+   assert.equal(await page.locator('.mode-switch:visible, .desk-profiles:visible, .desk-corner-tools:visible, .desk-hint:visible').count(),0);
    await guide.click();
+   assert.equal(await page.locator('.mode-switch span:visible').innerText(),'Boring mode');
    assert.ok(await page.locator('#desk-guide [href="#journal"]').isVisible());
-   assert.match(await page.locator('#desk-guide [href="#flyover"]').textContent(),/microphone/);
-   await page.keyboard.press('Escape');
-   await page.locator('#desk-guide').waitFor({state:'hidden'});
+   assert.equal(await page.locator('#desk-guide [href="#flyover"]').textContent(),'DOPPLERGEIST');
    assert.equal(await page.evaluate(()=>getComputedStyle(document.documentElement,'::after').backdropFilter||'none'),
      'none','the desk treats the canvas and the page separately');
    const social=page.locator('.desk-profiles a:visible');
    assert.deepEqual(await social.evaluateAll(links=>links.map(a=>[a.getAttribute('aria-label'),a.textContent.trim()])),
      [['GitHub',''],['LinkedIn',''],['X','']]);
    assert.equal(await page.locator('svg use[href^="#brand-"]').count(),3);
-   assert.equal(await page.locator('.profile-byline').isVisible(),false,'the desk corner holds only the three profile icons');
+   assert.equal(await page.locator('.profile-byline').isVisible(),false);
+   await page.keyboard.press('Escape');
+   await menu.waitFor({state:'hidden'});
    if(name==='desktop'){
     if(!await page.locator('.is-rendered').count()){
      const webgl = await page.evaluate(()=>{
@@ -101,7 +107,7 @@ async function enterDeskRoom(page) {
      assert.equal(webgl,false,'a browser with WebGL2 renders the desk instead of falling back');
     }
     if(await page.locator('.is-rendered').count()){
-     if(await page.locator('.graphics-warning').isVisible()){
+     if(!await page.locator('#desk-guide .graphics-warning').evaluate(el=>el.hidden)){
       const programs=await page.evaluate(()=>performance.getEntriesByName('desk-programs')[0].detail);
       assert.ok(programs.late<=1,'software rendering starts its desk programs while building the furniture');
      }
@@ -110,15 +116,15 @@ async function enterDeskRoom(page) {
      // The title page lifts off the first frame, then leaves the room to the pointer.
      await page.waitForFunction(()=>{const cover=document.querySelector('.desk-cover');return getComputedStyle(cover).opacity==='0' && !cover.getAnimations().length;});
      assert.equal(await page.locator('.desk-cover').evaluate(cover=>getComputedStyle(cover).pointerEvents),'none');
-     assert.match(await page.locator('#studio-title').textContent(),/^Cinna Davis — software, mathematics and research$/);
+     assert.equal(await page.locator('#studio-title .desk-cover-name').textContent(),'Cinna Davis');
      const paper=page.getByRole('dialog',{name:'Scratch paper',exact:true});
      const sheet=page.locator('[data-object="blotter"]');
-     assert.equal(await page.locator('.desk-corner-tools button').count(),2,'only desk sound and performance mode sit in the corner');
+     await guide.click();
+     assert.equal(await page.locator('.desk-corner-tools button:visible').count(),2);
      const voice=page.getByRole('button',{name:'Desk sound',exact:true});
      assert.equal(await voice.getAttribute('aria-pressed'),'false','desk sound starts off');
-     assert.equal(await voice.locator('.desk-tool-label').isVisible(),false,'the sound switch shows no words at rest');
-     assert.equal(await voice.getAttribute('title'),null,'no native tooltip doubles the sound label');
-     assert.deepEqual(await voice.evaluate(el=>{const r=el.getBoundingClientRect();return [r.width,r.height];}),[44,44]);
+     assert.ok(await voice.evaluate(el=>el.getBoundingClientRect().height>=44));
+     await page.keyboard.press('Escape');
      await sheet.press('Enter');
      await paper.getByRole('button',{name:'Stamp a doodle'}).click();
      await paper.getByRole('button',{name:'Put back'}).click();
@@ -137,36 +143,20 @@ async function enterDeskRoom(page) {
      await page.mouse.move(width/2,height/2);
      await page.waitForFunction(()=>document.querySelector('.desktop-picture').dataset.lifted!=='plane');
      const quality=page.getByRole('button',{name:'Performance mode',exact:true});
-     const qualityName=quality.locator('.desk-tool-label');
      const canvas=page.locator('.furniture-canvas');
      const normalWidth=await canvas.evaluate(el=>el.width);
-     // The switch is a wordless outline until it is pointed at, focused from the keyboard or used.
-     // The pointer rests mid-desk meanwhile: near an edge it would turn the view.
-     await page.mouse.move(width/2,height/2);
-     await page.evaluate(()=>document.activeElement.blur());
-     assert.equal(await qualityName.isVisible(),false,'the performance switch shows no words at rest');
-     assert.equal(await quality.getAttribute('title'),null,'no native tooltip doubles the label');
-     assert.deepEqual(await quality.evaluate(el=>{const r=el.getBoundingClientRect();return [r.width,r.height];}),[44,44]);
-     const qualityState=()=>qualityName.evaluate(el=>getComputedStyle(el.querySelector('b'),'::after').content);
+     await guide.click();
+     assert.ok(await quality.evaluate(el=>el.getBoundingClientRect().height>=44));
+     const qualityState=()=>quality.evaluate(el=>getComputedStyle(el,'::after').content);
      const boltFill=()=>quality.evaluate(el=>getComputedStyle(el.querySelector('path')).fill);
-     await quality.hover();
-     await qualityName.waitFor();
-     assert.deepEqual(await qualityName.evaluate(el=>[...el.children].map(part=>part.textContent)),
-       ['Performance mode','Reduce 3D resolution, shadows and decoration']);
-     assert.equal(await qualityState(),'" · off"');
-     assert.equal(await boltFill(),'none','the bolt is an outline while the mode is off');
-     await page.mouse.move(width/2,height/2);
-     await qualityName.waitFor({state:'hidden'});
      assert.equal(await quality.getAttribute('aria-pressed'),'false');
+     assert.equal(await qualityState(),'"Off"');
+     assert.equal(await boltFill(),'none','the bolt is an outline while the mode is off');
      await quality.press('Space');
      assert.equal(await quality.getAttribute('aria-pressed'),'true');
-     assert.equal(await qualityName.isVisible(),true,'using the switch names it');
-     assert.equal(await qualityState(),'" · on"');
+     assert.equal(await qualityState(),'"On"');
      assert.notEqual(await boltFill(),'none','the bolt fills in while the mode is on');
-     await page.waitForFunction(()=>!document.querySelector('.desk-performance').hasAttribute('data-named'));
-     assert.equal(await qualityName.isVisible(),true,'keyboard focus keeps the switch named');
-     await quality.evaluate(el=>el.blur());
-     await qualityName.waitFor({state:'hidden'});
+     await page.keyboard.press('Escape');
      await page.waitForFunction(width=>document.querySelector('.furniture-canvas').width<width,normalWidth);
      await sheet.click();
      assert.equal(await paper.locator('.sketch-paper image').count(),1,'the sheet keeps its drawing between visits');
@@ -176,8 +166,10 @@ async function enterDeskRoom(page) {
      await paper.waitFor();
      assert.equal(await paper.locator('.sketch-paper image').count(),0,'the blank sheet can still be picked up');
      await page.keyboard.press('Escape');
+     await guide.click();
      await quality.press('Enter');
      assert.equal(await quality.getAttribute('aria-pressed'),'false');
+     await page.keyboard.press('Escape');
      await page.waitForFunction(width=>document.querySelector('.furniture-canvas').width===width,normalWidth);
      const stage=page.locator('.desktop-picture'),lamp=page.locator('[data-object="lamp"]');
      const r=await lamp.boundingBox();
@@ -209,7 +201,7 @@ async function enterDeskRoom(page) {
      await page.keyboard.press('Escape');
     }
    }
-   await page.locator('.mode-switch').click();
+   await switchView(page);
    await page.locator('.swiper-initialized').waitFor();
    assert.equal(new URL(page.url()).pathname, '/boring/');
    assert.equal(await page.locator('.furniture-canvas, link[href^="/pixelation.css"], style[data-desk-filter]').count(),0,
@@ -237,7 +229,7 @@ async function enterDeskRoom(page) {
    assert.equal(await page.locator("#desk-audio").getAttribute("src"),null);
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth), `${name}: horizontal page overflow`);
    assert.deepEqual(mapRequests,[],`${name}: closed map must not request image`);
-   await page.locator('.mode-switch').click();
+   await switchView(page);
    await page.waitForURL(base + '/');
    assert.equal(await page.locator('.furniture-canvas').count(),1,`${name}: the desk returns with its canvas`);
    await page.locator('.object-scope').click();
@@ -272,7 +264,7 @@ async function enterDeskRoom(page) {
 
    await incidentSummary.press('Enter');
    assert.equal(await page.locator('.incident-note').getAttribute('open'),null);
-   await page.locator('.mode-switch').click();
+   await switchView(page);
    await page.locator('.index summary').click();
    await page.locator('.index[open]').waitFor();
    assert.equal(await page.locator('.index a img').count(),6);
@@ -471,7 +463,7 @@ async function enterDeskRoom(page) {
    assert.ok(await page.locator('#journal use.turn').isVisible());
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),`${name}: journal fits page`);
    await page.locator('.back-to-desk').click();
-   if(await page.locator('html').getAttribute('data-view')==='shelf')await page.locator('.mode-switch').click();
+   if(await page.locator('html').getAttribute('data-view')==='shelf')await switchView(page);
    await page.locator('.object-letters').click();
    assert.equal(await page.locator('.address-links a:visible').count(),4);
    assert.equal(await page.locator('#flip-post').isVisible(),false);
@@ -590,13 +582,13 @@ async function enterDeskRoom(page) {
    await scheduleExample.locator(".schedule-example-output").screenshot({path:`test-results/${name}-schedule-output.png`});
    const missing = await page.goto(base + '/a-missing-page-for-testing');
    assert.equal(missing.status(),404);
-   await page.getByRole('heading',{name:'The desk ate this page.'}).waitFor();
+   await page.getByRole('heading',{name:'Page not found'}).waitFor();
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth), `${name}: 404 overflow`);
    await page.screenshot({path:`test-results/${name}-404.png`,fullPage:true});
    const drawer = page.locator('.lost-drawer');
-   assert.equal(await drawer.getByText('One paperclip. Two crumbs. Still no page.').isVisible(), false);
+   assert.equal(await drawer.getByText('All projects').isVisible(), false);
    await drawer.locator('summary').press('Enter');
-   await drawer.getByText('One paperclip. Two crumbs. Still no page.').waitFor();
+   await drawer.getByText('All projects').waitFor();
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth), `${name}: open 404 drawer overflow`);
    if (name === 'desktop' || name === 'mobile') {
     await page.screenshot({path:`test-results/${name}-404-drawer.png`,fullPage:true});
@@ -717,7 +709,7 @@ async function enterDeskRoom(page) {
   await cold.locator('.desk-load-status').waitFor();
   assert.ok(await cold.locator('#studio-title .desk-cover-name').isVisible(),'the desk opens on its title');
   assert.equal(await cold.locator('.furniture-canvas').evaluate(canvas=>getComputedStyle(canvas).pointerEvents),'none','the undrawn canvas leaves the title page to the pointer');
-  const progress=cold.getByRole('progressbar',{name:'Opening the desk…'});
+  const progress=cold.getByRole('progressbar',{name:'Loading the desk'});
   assert.equal(await progress.getAttribute('value'),'1');
   const coldFallback=cold.locator('.desk-objects,.graphics-warning');
   assert.equal(await coldFallback.evaluateAll(elements=>elements.filter(el=>el.getClientRects().length).length),0,'static desk stays hidden before deferred startup');
@@ -725,16 +717,19 @@ async function enterDeskRoom(page) {
   assert.equal(await cold.getByRole('button',{name:'Illustrated desk',exact:true}).count(),0);
   assert.equal(await cold.locator('.desk-start-3d').isVisible(),false,'a saved illustrated desk preference cannot prevent automatic WebGL startup');
   assert.equal(await progress.getAttribute('value'),'2');
-  assert.equal(await cold.getByRole('button',{name:'Performance mode',exact:true}).locator('.desk-tool-label').isVisible(),false,'the performance switch is wordless while the desk opens');
+  assert.equal(await cold.locator('.desk-corner-tools').isVisible(),false);
+  const coldMenu=cold.locator('.desk-guide-toggle');
   for(const [width,height] of [[1280,960],[390,844],[844,390]]){
     await cold.setViewportSize({width,height});
-    assert.deepEqual(await cold.locator('.desk-objects a:visible').evaluateAll(links=>links.map(link=>link.dataset.object)),
-      ['plane','proof','archive','scope','file','journal','epoch','book','tape','letters']);
-    const files=cold.locator('.object-file');
-    await files.click();
+    assert.equal(await cold.locator('.desk-objects a:visible').count(),0);
+    await coldMenu.click();
+    assert.deepEqual(await cold.locator('.desk-guide-links a:visible').evaluateAll(links=>links.map(link=>link.dataset.item)),
+      ['book','file','journal','scope','plane','proof','archive']);
+    await cold.locator('#desk-guide [href="#catalogue"]').click();
     await cold.locator('#catalogue:visible').waitFor();
     await cold.locator('.back-to-desk').click();
-    await files.waitFor();
+    await coldMenu.waitFor();
+    assert.ok(await coldMenu.evaluate(menu=>document.activeElement===menu));
   }
   assert.deepEqual(previews,[]);
   releaseRenderer();
@@ -812,7 +807,7 @@ async function enterDeskRoom(page) {
   await accelerated.goto(base);
   await accelerated.locator('.desktop-picture.is-rendered, .graphics-warning:visible').first().waitFor({timeout:120000});
   if(await accelerated.locator('.is-rendered').count()){
-    assert.equal(await accelerated.locator('.graphics-warning').isVisible(),false,'the full desk does not report software rendering');
+    assert.equal(await accelerated.locator('#desk-guide .graphics-warning').evaluate(el=>el.hidden),true,'the full desk does not report software rendering');
     assert.deepEqual(await accelerated.evaluate(()=>performance.getEntriesByName('desk-programs')[0].detail),{late:0,spare:0},
       'the opening view uses every program compiled ahead of the furniture, and needs no other');
     await accelerated.waitForFunction(()=>performance.getEntriesByName('desk-prepared').length>0,null,{timeout:120000});
@@ -921,10 +916,10 @@ async function enterDeskRoom(page) {
   assert.equal(await shelfMouse.locator('dialog[open]').count(),0,'releasing a drag keeps the reader closed');
   assert.equal(await shelfMouse.locator('.furniture-canvas, link[href^="/pixelation.css"], style[data-desk-filter]').count(),0,
     'Boring mode ships neither a desk canvas nor its pixel filter');
-  await shelfMouse.locator('.mode-switch').click();
+  await switchView(shelfMouse);
   await shelfMouse.locator('html[data-paper] .paper-drawer summary').click();
   const pickup=shelfMouse.locator('.pickup');
-  for(const [object,caption] of [['robot-photo','Before the bumpers'],['flyover-print','One plane'],['conway-print','fourteen neighbors'],['pinboard','One plane'],['factoring-print','Three primes'],['cpu-print','A register'],['schedule-print','room numbers'],['conjectures-print','Ninety turns']]){
+  for(const [object,caption] of [['robot-photo','Before the bumpers'],['flyover-print','pitch drops'],['conway-print','fourteen neighbors'],['pinboard','pitch drops'],['factoring-print','robotics team number'],['cpu-print','A register'],['schedule-print','Room numbers'],['conjectures-print','90 turns']]){
     await shelfMouse.locator('[data-object="'+object+'"]').click();
     const hand=pickup.locator('.photo-hand'),print=pickup.locator('.photo-print'),back=pickup.locator('.photo-back');
     await pickup.locator('.photo-front img').evaluate(img=>img.decode());
@@ -1025,7 +1020,7 @@ async function enterDeskRoom(page) {
   for(let i=0;i<12;i++)await postalHand.press('ArrowRight');
   assert.equal(await shelfMouse.locator('.postcard-back').getAttribute('aria-hidden'),'false');
   assert.deepEqual(await shelfMouse.locator('#post-route li').allTextContents(),
-    ['The project files','The workbench','DOPPLERGEIST','Solved conjectures','Letters'],
+    ['Projects','Experiments','DOPPLERGEIST','Solved conjectures','Letters'],
     'saved visits use the project titles on the postcard');
   await shelfMouse.close();
 
@@ -1299,7 +1294,7 @@ async function enterDeskRoom(page) {
   assert.equal(await noDesk.locator('.desk-tabs').isVisible(),false);
   assert.equal(await noDesk.locator('[data-desk-panel]:visible').count(),4);
   assert.equal(await noDesk.locator('#open-print').textContent(),'Listen to a flyover');
-  await noDesk.locator('.mode-switch').click();
+  await switchView(noDesk);
   await noDesk.locator('#open-print').click();
   await noDesk.locator('dialog[open] #flyover').waitFor();
   await noDesk.close();

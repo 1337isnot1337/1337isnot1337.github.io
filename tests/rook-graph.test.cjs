@@ -20,5 +20,5 @@ test('graph and board views share the same selected positions and live neighbor 
  p.d.querySelector('[data-rook-pair="A1,B1"]').click();assert.equal(board.querySelectorAll('.neighbor').length,1);assert.equal(p.d.querySelectorAll('.rook-graph-edges .is-incident').length,7);
  const selected=[...board.querySelectorAll('[aria-pressed="true"]')];p.d.querySelector('[data-rook-view="board"]').click();assert.equal(frame.dataset.view,'board');assert.deepEqual([...board.querySelectorAll('[aria-pressed="true"]')],selected);
  p.d.querySelector('[data-rook-pair="A1,B2"]').click();assert.equal(board.querySelectorAll('.neighbor').length,2);p.d.querySelector('[data-rook-view="graph"]').click();assert.equal(p.d.querySelectorAll('.rook-graph-edges .is-incident').length,8);
- assert.match(p.d.querySelector('#rook-caption').textContent,/2 shared neighbors/);assert.match(p.d.querySelector('#conway').textContent,/not a 99-vertex solution/);p.dom.window.close();
+ assert.match(p.d.querySelector('#rook-caption').textContent,/2 shared neighbors/);assert.match(p.d.querySelector('#conway').textContent,/This smaller graph.*only four neighbors/);p.dom.window.close();
 });

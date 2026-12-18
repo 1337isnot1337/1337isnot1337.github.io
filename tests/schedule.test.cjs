@@ -39,7 +39,7 @@ test('published WASM separates terms, expands periods and recovers from invalid 
   const example = new JSDOM(fs.readFileSync('site/index.html', 'utf8'));
   const preview = example.window.document.querySelector('.schedule-example');
   assert.ok(preview);
-  assert.match(preview.textContent, /Example data, not my class schedule/);
+  assert.match(preview.textContent, /Sample schedule/);
   assert.match(preview.textContent, /Periods 2.3 shown/);
   assert.deepEqual([...preview.querySelectorAll('.schedule-example-input > div')].map(node => [
     node.querySelector('b').textContent.trim(),

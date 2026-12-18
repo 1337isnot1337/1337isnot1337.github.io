@@ -25,7 +25,7 @@
     const slip=make('aside','','private-book-slip');
     slip.dataset.source=event.detail;
     if(event.detail==='proof-card'){
-      slip.append(make('b','15'),make('p','Player A opens with this rank. It gets back home on turn 90.'));
+      slip.append(make('b','15'),make('p','Player A starts with the 15 on top. It returns to the same spot after 90 turns.'));
       const route=make('a','Open the deal');
       route.href='#desk-war';
       route.addEventListener('click',()=>object.close());
@@ -208,8 +208,8 @@
   });
   const sketch=pickup.querySelector('.sketch-paper');
   const sketchPage=pickup.querySelector('.sketch-piece');
-  const quality=studio.querySelector('.desk-performance');
-  const warning=studio.querySelector('.graphics-warning');
+  const quality=document.querySelector('.desk-performance');
+  const warning=document.querySelector('#desk-guide .graphics-warning');
   const surface=make('div','','sketch-surface');
   const rubbing=document.createElement('canvas');
   rubbing.width=480;rubbing.height=330;
@@ -353,7 +353,7 @@
         move(rod,x=>{counts[index]=Math.min(7,1+Math.floor(x*7));repaint();sum();});
         repaint();
       });
-      sum();note.textContent='Two rods. One extremely qualified cat.';
+      sum();note.textContent='Drag the beads to change either factor.';
     }else if(id==='cpu-print'){
       const rail=graphic('0 0 180 67','switching-track');put(rail);
       for(const d of ['M9 43H170','M73 43Q108 42 149 10'])svgPart(rail,'path',{d,class:'rail-bed'});
@@ -402,7 +402,7 @@
         [...diagram.children].forEach((node,i)=>node.classList.toggle('lit',i===lit));
         title.textContent=(lit+1)+' / 7';
       }
-      stitch(0);move(diagram,stitch);note.textContent='Two neighbors stitch one triangle.';
+      stitch(0);move(diagram,stitch);note.textContent='The 14 neighbors form seven pairs. Each pair makes a triangle with the center.';
     }else if(id==='conjectures-print'){
       const ranks=make('div','','mini-ranks');put(ranks);
       const pocket=make('div','','rank-pocket');ranks.append(pocket);
@@ -421,7 +421,7 @@
           ranks.style.setProperty('--pocket-fan',event.key==='ArrowUp'?'1':'0');
         });
       }
-      title.textContent='Opening deal';note.textContent='Three ranks, all home again in ninety turns.';
+      title.textContent='Opening deal';note.textContent='The same three cards come up again after 90 turns.';
     }else if(id==='flyover-print'){
       const strip=make('div','','scope-matching-strip');put(strip);
       const wave=make('img');wave.alt='Waveform of the published Livermore recording';wave.src='assets/studio/flyover-wave.svg';wave.draggable=false;
@@ -632,7 +632,7 @@
     if(leaf.querySelector('[data-private=cassette]'))return;
     const side=insertOnce(leaf,'cassette','div','');
     side.classList.add('handwritten-liner');
-    side.append(make('b','SIDE B'),make('p','Four tracks. The last one keeps winding.'));
+    side.append(make('b','SIDE B'));
     const tracklist=leaf.querySelector('ul').cloneNode(true);
     side.append(tracklist);
     waveAt(side);

@@ -9,8 +9,8 @@ const about = fs.readFileSync('site/about/index.html', 'utf8');
 test('incoming internship is documented without claiming current employment', () => {
   const home = new JSDOM(homepage).window.document;
   const profile = new JSDOM(about).window.document;
-  assert.match(home.querySelector('.welcome-note').textContent, /incoming Software Engineer Intern on Neuralink/);
-  assert.match(home.querySelector('.notebook-heading').textContent, /incoming Software Engineer Intern on Neuralink/);
+  assert.match(home.querySelector('.welcome-note').textContent, /I’ll be a software engineering intern on Neuralink’s implant team in summer 2027/);
+  assert.match(home.querySelector('.notebook-heading').textContent, /I’ll be a software engineering intern on Neuralink’s implant team in summer 2027/);
   assert.match(profile.querySelector('#neuralink').textContent, /summer 2027.*Software Engineer Intern.*implant team.*Austin, Texas/);
   assert.doesNotMatch(profile.querySelector('#neuralink').textContent, /particularly interested/);
   for (const doc of [home, profile]) {

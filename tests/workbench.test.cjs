@@ -142,8 +142,8 @@ test('each desk sheet reads heading, artifact, then explanation in the DOM',()=>
   assert.ok(panel.querySelector('.desk-artifact'));
   assert.ok(panel.querySelector('.desk-copy p'));
  }
- assert.match(p.d.querySelector('.desk-numbers .desk-copy').textContent,/not a proof of the general theorem/);
- assert.match(p.d.querySelector('.desk-cards .desk-copy').textContent,/unrefereed; Lean status is recorded per result/);
+ assert.match(p.d.querySelector('.desk-numbers .desk-copy').textContent,/one case of the Haralambis problem.*general triples/);
+ assert.match(p.d.querySelector('.desk-cards .desk-copy').textContent,/unrefereed.*Each entry.*checked in Lean/);
  p.dom.window.close();
 });
 
@@ -152,7 +152,7 @@ test('historical map loads only when opened and preserves uncertainty and attrib
  assert.equal(holder.children.length,0);
  assert.match(details.querySelector('summary').textContent,/inconclusive/);
  assert.match(details.textContent,/187 track evaluations/);
- assert.match(details.textContent,/not surveyed truth/);
+ assert.match(details.textContent,/estimate of where the microphone was/);
  assert.match(details.textContent,/not probabilities/);
  assert.match(details.textContent,/PolyForm Noncommercial/);
  assert.match(details.textContent,/USGS \/ USDA NAIP/);
@@ -192,7 +192,7 @@ test('sound actions have one notes route, with search sources inside the disclos
  assert.ok(sound.querySelector('#desk-map a[href="/DOPPLERGEIST/examples.html#livermore"]'));
  assert.ok(sound.querySelector('.desk-permalink[href="#desk-sound"]'));
  assert.equal(d.querySelectorAll('.notebook-current').length,0);
- assert.match(d.querySelector('.desk-cards .desk-copy .desk-small').textContent,/OpenAI Codex and Cinna Davis.*Lean status/);
+ assert.match(d.querySelector('.desk-cards .desk-copy .desk-small').textContent,/OpenAI Codex and I maintain Solved Conjectures.*Lean/);
  assert.match(d.querySelector('#conjectures > p').textContent,/OpenAI Codex and I curate/);
  assert.equal(d.querySelector('meta[name="google-site-verification"]').content,'h4ySSSK_u3l1oEaAhd7lgn_6gM3ePOdC6Iz_FDDQC1o');
  dom.window.close();

@@ -16,8 +16,7 @@ html[data-view] .stationery:not([data-open]) { background-image:none; }
   position:sticky; top:0; width:100%; height:100svh; min-height:420px; overflow:hidden;
   isolation:isolate; background:var(--paper,#fff8ed);
 }
-/* The opening is a title page: the name, a line about the work and a list of what is on the desk.
-   It stays while the room is built, then lifts off the first frame. */
+/* Keep the name and progress rule in place until the room is drawn. */
 .desktop-picture { --cover-top:clamp(64px,23svh,270px); }
 /* Keep the cover anchored at the same origin when it becomes the fading overlay. */
 .desk-cover {
@@ -26,8 +25,7 @@ html[data-view] .stationery:not([data-open]) { background-image:none; }
 }
 .desk-cover h1 { display:grid; gap:clamp(8px,1.5svh,16px); letter-spacing:0; }
 .desk-cover-name { font:660 clamp(46px,8.2vw,104px)/.95 "Desk Title",var(--headline); letter-spacing:-.024em; }
-.desk-cover-line { font:400 clamp(16px,1.5vw,21px)/1.35 "DM Sans",Arial,sans-serif; color:var(--muted,#5c4b59); }
-.desk-cover-line::first-letter { text-transform:uppercase; }
+.desk-cover-line { display:none; }
 .desk-load-status { display:none; }
 .desk-start-3d:not([hidden]) {
   min-height:44px; padding:10px 20px; border:1px solid var(--ink,#422c41); border-radius:24px;
@@ -45,10 +43,8 @@ html:not([data-view]) .desktop-picture { position:static; height:auto; min-heigh
 html[data-view] .stationery:not(.studio-ready) .is-loading > .desk-objects,
 html[data-view] .is-loading .desk-objects > button { display:none; }
 html[data-view] .is-loading .desk-load-status {
-  display:grid; justify-items:center; gap:9px; width:min(100%,16rem);
-  color:var(--muted,#5c4b59); font:400 12px/1.3 var(--mono);
+  display:block; width:min(100%,16rem);
 }
-.desk-load-status p { margin:0; width:100%; min-height:1.3em; white-space:nowrap; }
 .desk-load-rule {
   position:relative; display:block; width:100%; padding-block:3px 7px;
 }
@@ -132,12 +128,6 @@ html[data-view] .is-loading .desk-load-status {
   font:650 .875rem/1.25 var(--headline); text-align:center; overflow-wrap:anywhere; pointer-events:none;
 }
 .is-rendered:not([data-pointer-input]) .desk-objects [data-object][aria-label]:focus-visible::after { content:attr(aria-label); }
-.graphics-warning {
-  position:absolute; z-index:2; color:#fff7e8; background:#30261eec; left:50%; top:12%;
-  transform:translateX(-50%); width:max-content; max-width:90%; margin:0;
-  font:500 13px/1.4 var(--headline); border-radius:3px; padding:9px 13px;
-}
-.is-rendered .graphics-warning { top:auto; bottom:78px; font-size:13px; pointer-events:none; }
 .desk-reading { position:relative; background:#f6ebdb; }
 .studio-ready .desk-reading {
   scroll-margin-top:clamp(22px,6svh,65px); grid-area:1/1; align-self:start; z-index:3; width:min(94%,1220px); margin:var(--opening,20vh) auto 42px;
@@ -282,7 +272,7 @@ html[data-view] .is-loading .desk-load-status {
   .post-controls { gap:7px; }
 }
 @media print {
-  .desk-rail,.post-controls,.file-pager,.leaf-pager,.notebook-tabs,.mode-switch,.desk-corner-tools,.skip { display:none !important; }
+  .desk-rail,.post-controls,.file-pager,.leaf-pager,.notebook-tabs,.mode-switch,.desk-guide-toggle,#desk-guide,.skip { display:none !important; }
   .stationery[data-open] .desk-overview,
   html:not([data-view="desk"]) .desk-overview,
   body:is(.modal-open,[data-print-research],:has(dialog[open])) .desk-overview { display:none !important; }
@@ -333,12 +323,8 @@ html[data-view="shelf"] .desk-reading { grid-area:auto; }
   transform:translateY(-2px) rotate(0deg); background:#fff6e2; border-color:#8a6b58;
   box-shadow:2px 5px 0 #37261e38; color:var(--berry,#7d3251);
 }
-/* The list arrives a beat after the name, so a desk that opens quickly shows only its title. */
-.studio-ready .is-loading .desk-objects {
-  min-height:0; overflow:auto; padding:6px 3px;
-  animation:desk-index-arrive .4s .75s ease-out backwards;
-}
-@keyframes desk-index-arrive { from { opacity:0; } }
+/* The menu works before the first frame. Keep the links on paper for no-script and data-saving visits. */
+html:has(#desk-guide[popover]) .desktop-picture.is-loading .desk-objects { display:none; }
 /* The optional 3D start on data-saving connections leaves room for all the keepsakes. */
 html[data-view] .desk-overview:has(> .desktop-picture:not(.is-loading,.is-rendered)),
 html[data-view] .desktop-picture:not(.is-loading,.is-rendered) { height:auto; min-height:100svh; }
@@ -448,56 +434,41 @@ html[data-view="desk"] .desk-overview, html[data-view="desk"] .desktop-picture {
   font:670 15px/1 var(--headline); text-decoration:none; white-space:nowrap;
   color:#4c3945; background:#fff9ef; box-shadow:0 2px 0 #826e63,0 3px 13px #30241c30; touch-action:manipulation;
 }
-.mode-desk small { display:block; margin-top:2px; color:var(--muted); font:500 12px/1.2 var(--headline); }
-.desk-nameplate,.desk-guide-toggle { display:none; }
-@supports not selector(:popover-open) {
-  #desk-guide,.desk-guide-toggle { display:none !important; }
+/* A single menu leaves the room clear, including the drawer and the pencil cup. */
+#desk-guide:not([popover]) { display:contents; }
+#desk-guide:not([popover]) :is(.desk-guide-links,.desk-guide-close,.desk-corner-tools,.graphics-warning) { display:none; }
+.desk-guide-toggle:not([hidden]) {
+  position:absolute; top:max(12px,env(safe-area-inset-top)); left:max(12px,env(safe-area-inset-left)); z-index:12;
+  display:flex; align-items:center; justify-content:center; min-width:44px; min-height:44px;
+  border:0; border-radius:4px; padding:0 14px; background:#261d1ae6; color:#fff7e4;
+  font:620 16px/1.25 var(--headline); letter-spacing:var(--track-title);
 }
-@media screen {
-  .studio-ready:not([data-open]) .desk-overview:has(.is-rendered:not(.inspecting)) > :is(.desk-nameplate,.desk-guide-toggle) {
-    display:grid; place-content:center; z-index:3; position:absolute; text-align:center;
-  }
+body:has(dialog[open]) .desk-guide-toggle { visibility:hidden; }
+.desk-guide-toggle span { overflow:hidden; white-space:nowrap; margin-left:10px; }
+body:has(.stationery:not([data-open]) .desktop-picture:not(.is-rendered)) .desk-guide-toggle span {
+  max-width:0; margin-left:0;
 }
-/* A dark enamel plate with a hairline of brass and two slotted screws. */
-.desk-nameplate {
-  top:max(14px,env(safe-area-inset-top)); left:max(16px,env(safe-area-inset-left));
-  min-height:48px; padding:6px 24px; background:#432738; color:#fff4d8;
-  border:2px solid #e0b879; border-radius:5px; text-decoration:none;
-  box-shadow:inset 0 0 0 2px #432738,inset 0 0 0 3px #ba956c,0 3px 0 #593d2e,1px 5px 9px #2016235c;
+body:has(.desktop-picture.is-rendered) .desk-guide-toggle span { transition:max-width 0s .62s, margin-left 0s .62s; max-width:18em; }
+.desk-guide-toggle:focus-visible { outline:3px solid white; outline-offset:3px; }
+#desk-guide[popover] {
+  position:fixed; inset:max(12px,env(safe-area-inset-top)) auto auto max(12px,env(safe-area-inset-left));
+  width:min(286px,100vw - 24px); max-height:calc(100dvh - 24px); margin:0; padding:4px 12px;
+  overflow:auto; overscroll-behavior:contain; color:var(--ink); background:#fff8e9;
+  border:1px solid #8c715d; border-radius:4px; box-shadow:1px 5px 16px #271d2345;
 }
-.desk-nameplate::before,.desk-nameplate::after {
-  content:""; position:absolute; top:calc(50% - 3px); width:6px; height:6px; border-radius:50%;
-  background:linear-gradient(135deg,#ebca86 40%,#735035 42% 56%,#dfb474 58%);
+#desk-guide[popover] .mode-switch {
+  position:static; padding:0 7px; gap:12px; background:none; color:var(--ink);
+  box-shadow:none; border:0; border-radius:3px; font-size:16px;
 }
-.desk-nameplate::before { left:9px; }
-.desk-nameplate::after { right:9px; transform:rotate(65deg); }
-.desk-nameplate b { font:660 19px/1.05 var(--headline); letter-spacing:var(--track-title); }
-.desk-nameplate small { font-size:12px; font-weight:500; line-height:1.2; color:#ffe4a9; }
-.desk-nameplate:hover small { text-decoration:underline; text-underline-offset:2px; }
-.desk-guide-toggle {
-  bottom:max(14px,env(safe-area-inset-bottom)); left:calc(max(16px,env(safe-area-inset-left)) + 162px);
-  min-height:46px; padding:6px 17px; border:1px solid #8b6f54; border-radius:3px;
-  color:var(--ink); background:#ffefd1; font:650 16px/1.1 var(--headline);
-  box-shadow:0 2px #b29874,0 4px #f6e4c2,0 5px #7b563f,0 6px 12px #20162340;
+.desk-guide-close { float:right; width:44px; height:44px; font-size:26px; border:0; background:none; }
+.desk-guide-links,.desk-corner-tools:has(button:not([hidden])),#desk-guide[popover] .desk-profiles { border-top:1px solid #cfbfa4; }
+.desk-guide-links a,.desk-corner-tools button:not([hidden]) {
+  display:flex; width:100%; min-height:44px; align-items:center; gap:10px; padding:0 4px;
+  text-decoration:none; font:600 16px/1.25 var(--headline); text-align:left; background:none; border:0;
 }
-.desk-guide-toggle:hover { background:#fff9eb; }
-.desk-guide-toggle:focus-visible,.desk-nameplate:focus-visible { outline:3px solid white; outline-offset:4px; }
-#desk-guide {
-  position:fixed; inset:auto auto max(78px,env(safe-area-inset-bottom) + 64px) max(16px,env(safe-area-inset-left)); margin:auto;
-  width:min(440px,94vw); max-height:calc(100dvh - 96px); padding:12px clamp(12px,4vw,21px); overflow:auto;
-  color:var(--ink); background:#fff7e7; border:1px solid #81684e; border-radius:4px;
-  box-shadow:0 2px #b99b76,0 5px #fbe9ca,0 11px 24px #2414224d;
-}
-#desk-guide::backdrop { background:#32182947; }
-#desk-guide h2 { padding:4px 0 10px; font:650 25px/1.2 var(--headline); letter-spacing:var(--track-title); }
-#desk-guide button { position:absolute; top:9px; right:10px; width:44px; height:44px; border:0; background:none; font-size:26px; }
-#desk-guide a {
-  display:block; position:relative; padding:9px 0 9px 60px; border-top:1px solid #d8c6af;
-  font-size:15px; line-height:1.35; text-decoration:none;
-}
-#desk-guide:popover-open a::before {
-  content:""; position:absolute; left:0; top:50%; transform:translateY(-50%);
-  width:50px; aspect-ratio:56/52;
+#desk-guide[popover] :is(a,button):hover { color:var(--berry); text-decoration:underline; }
+.desk-guide-links a::before {
+  content:""; width:32px; aspect-ratio:56/52;
   background:url(/assets/furniture/desk-index.svg) calc(var(--item,0) * 100% / 6) 0 / 700% 100% no-repeat;
 }
 #desk-guide [data-item="proof"] { --item:1; }
@@ -506,23 +477,13 @@ html[data-view="desk"] .desk-overview, html[data-view="desk"] .desktop-picture {
 #desk-guide [data-item="file"] { --item:4; }
 #desk-guide [data-item="journal"] { --item:5; }
 #desk-guide [data-item="book"] { --item:6; }
-@media(max-width:380px) {
-  #desk-guide a { padding:7px 0 7px 47px; font-size:14px; }
-  #desk-guide:popover-open a::before { width:40px; }
-}
-#desk-guide b { display:block; font:640 17px/1.35 var(--headline); color:var(--berry); }
-#desk-guide a:is(:hover,:focus-visible) b { text-decoration:underline; }
-.desk-hint {
-  position:absolute; z-index:2; bottom:78px; left:50%; transform:translateX(-50%); pointer-events:none;
-  width:max-content; max-width:min(90%,38ch); padding:9px 14px; margin:0;
-  color:#fff7ea; background:#30261ef5; font:540 16px/1.35 var(--headline); text-align:center; text-wrap:balance; border-radius:4px;
-}
-.stationery[data-open] .desk-hint,.inspecting ~ .desk-hint,
-.desk-overview:has(.desk-hint:not([hidden])) .is-rendered .graphics-warning { visibility:hidden; }
-@media (prefers-reduced-motion:no-preference) {
-  .is-rendered .graphics-warning { animation:desk-notice 5s ease-in forwards; }
-  @keyframes desk-notice { 0%,80% { opacity:1; } 100% { opacity:0; } }
-}
+.desk-corner-tools button svg { margin-inline:5px; }
+.desk-corner-tools button::after { content:"Off"; margin-left:auto; font-weight:400; color:var(--muted); }
+.desk-corner-tools button[aria-pressed="true"]::after { content:"On"; color:var(--berry); font-weight:700; }
+.desk-performance[aria-pressed="true"] path, .desk-voice[aria-pressed="true"] .voice-cone { fill:currentColor; }
+.desk-voice[aria-pressed="false"] .voice-on, .desk-voice[aria-pressed="true"] .voice-off { display:none; }
+#desk-guide .graphics-warning { margin:0 4px 10px; color:var(--muted); font-size:14px; }
+#desk-guide[popover] .desk-profiles { justify-content:space-between; }
 .paper-drawer { margin-block:24px 36px; border-top:1px solid #b5a18c; }
 .paper-drawer summary { padding:15px 0; font:650 18px var(--headline); }
 .paper-drawer p { font-size:15px; margin-bottom:12px; }
@@ -535,53 +496,6 @@ html[data-view="desk"] .desk-overview, html[data-view="desk"] .desktop-picture {
 }
 .paper-drawer .desk-objects a { font-weight:650; color:var(--berry); }
 .paper-drawer .desk-objects :is(a,button):hover { text-decoration:underline; }
-.desk-corner-tools {
-  position:absolute; z-index:2; bottom:max(8px,env(safe-area-inset-bottom)); right:max(8px,env(safe-area-inset-right));
-  display:flex; flex-direction:row; align-items:center; gap:4px; pointer-events:none;
-}
-/* Corner switches are bare outlines drawn over the room, filled in while on.
-   Each name appears only while pointed at, focused from the keyboard or just used. */
-.desk-corner-tools button:not([hidden]) {
-  display:grid; place-items:center; width:44px; height:44px; padding:0; border:0; border-radius:50%;
-  background:none; color:#fff9ef; cursor:pointer; pointer-events:auto; touch-action:manipulation;
-}
-.desk-corner-tools button svg { opacity:.9; filter:drop-shadow(0 0 .6px #241813) drop-shadow(0 1px 1.5px #241813c4); }
-.desk-performance[aria-pressed="true"] path, .desk-voice[aria-pressed="true"] .voice-cone { fill:currentColor; }
-.desk-voice[aria-pressed="false"] .voice-on, .desk-voice[aria-pressed="true"] .voice-off { display:none; }
-/* The opening screen is plain paper, so the outlines are ink until the room is behind them. */
-.desk-overview:has(> .is-loading) .desk-corner-tools button { color:#4c3945; }
-.desk-overview:has(> .is-loading) .desk-corner-tools button svg { filter:none; }
-.desk-tool-label {
-  position:absolute; right:calc(100% + 4px); top:50%; transform:translateY(-50%);
-  display:grid; gap:1px; width:max-content; max-width:min(22rem,100vw - 24px); padding:6px 10px; border-radius:4px;
-  background:#30261e; color:#fff7e8; font:500 .8125rem/1.3 var(--headline); text-align:left;
-  opacity:0; visibility:hidden; pointer-events:none; transition:opacity .12s,visibility 0s .12s;
-}
-.desk-tool-label b { font-weight:650; font-size:.875rem; }
-.desk-tool-label b::after { content:" · off"; font-weight:500; }
-.desk-corner-tools button[aria-pressed="true"] .desk-tool-label b::after { content:" · on"; }
-.desk-corner-tools button:focus-visible svg, .desk-corner-tools button[data-named] svg { opacity:1; }
-/* Inherited visibility keeps a shown label hidden along with the corner while a sheet or dialog is open. */
-.desk-corner-tools button:focus-visible .desk-tool-label, .desk-corner-tools button[data-named] .desk-tool-label {
-  opacity:1; visibility:inherit; transition-delay:0s;
-}
-.desk-corner-tools button:focus-visible .desk-tool-label { z-index:1; }
-/* A touch has nothing to hover with, and a hover that reveals text there would swallow the tap. */
-@media (hover:hover) {
-  .desk-corner-tools button:hover svg { opacity:1; }
-  .desk-corner-tools button:hover .desk-tool-label { opacity:1; visibility:inherit; transition-delay:0s; z-index:1; }
-}
-.desk-corner-tools button:focus-visible { outline:2px solid #fff9ef; outline-offset:-4px; box-shadow:inset 0 0 0 4px #30261e; }
-/* Beside the switches the label would reach the profile links on a narrow screen, so it sits above. */
-@media (max-width:680px) {
-  .desk-tool-label { right:6px; top:auto; bottom:calc(100% + 10px); transform:none; }
-}
-@media (forced-colors:active) {
-  .desk-corner-tools button:not([hidden]) { border:1px solid ButtonText; background:ButtonFace; color:ButtonText; }
-  .desk-corner-tools button svg { opacity:1; filter:none; }
-  .desk-tool-label { border:1px solid CanvasText; }
-}
-.stationery[data-open] .desk-corner-tools, body:has(dialog[open]) .desk-corner-tools { visibility:hidden; }
 .mode-switch:hover,.profile-links a:hover { color:#823955; background:#fff; }
 .mode-switch:focus-visible,.profile-links a:focus-visible { outline:3px solid #76435c; outline-offset:3px; }
 /* On the shelf the switch belongs to the header: it lines up with the text column and scrolls away with it. */
@@ -599,12 +513,6 @@ html[data-view="shelf"] .mast nav a { display:inline; }
   font:640 14px/1 var(--headline); text-decoration:none; border-radius:5px; padding:10px;
 }
 .profile-links svg { flex:none; fill:currentColor; }
-.desk-profiles {
-  position:fixed; z-index:8; bottom:max(14px,env(safe-area-inset-bottom)); left:max(16px,env(safe-area-inset-left));
-  padding:2px 4px; border:1px solid #8e7663; border-radius:8px; background:#fff8eaf5;
-  box-shadow:0 2px 0 #8c715d,0 5px 15px #38241e30;
-}
-html:not([data-view="shelf"]) body:has(.stationery[data-open],dialog[open]) .desk-profiles { visibility:hidden; }
 /* The shelf is a page, so its profile links close the page instead of floating over the prints. */
 html[data-view="shelf"] body { display:flex; flex-direction:column; min-height:100svh; }
 html[data-view="shelf"] main { flex:1 0 auto; }
@@ -612,17 +520,15 @@ html[data-view="shelf"] .desk-profiles {
   position:static; order:1; z-index:auto; width:min(1120px,90%); margin:0 auto;
   padding:14px 0 max(18px,env(safe-area-inset-bottom)); border:0; border-radius:0; background:none; box-shadow:none;
 }
-/* On the home page the build's citation note follows the shelf. Under the desk it is one centred
-   line, clear of the corner controls. */
+/* The citation note follows the desk or shelf. */
 html[data-view="shelf"] main > details[data-citation-note] { padding-top:6px; }
 html[data-view="desk"] main > details[data-citation-note] > summary { margin-inline:auto; padding-block:4px; }
 html[data-view="desk"] main > details[data-citation-note] > p { margin-inline:auto; }
 .profile-byline { display:none; }
 html[data-view="shelf"] .profile-byline { display:block; margin-right:auto; color:var(--muted); font:400 13px/1.4 "DM Sans",Arial,sans-serif; }
 html[data-view="shelf"] .desk-profiles a:last-child { margin-right:-11px; }
-html[data-view="desk"] body:has(.stationery[data-open]) .mode-switch { position:absolute; }
 html[data-view="desk"] .studio-ready .desk-reading { margin-top:66px; scroll-margin-top:66px; }
-/* A sheet opened from its own address starts at the top of the page, with the mode switch above it in view. */
+/* A sheet opened from its own address starts at the top of the page, with the menu in view. */
 html[data-view="desk"] .stationery [data-room] { scroll-margin-top:132px; }
 .desk-profiles a { width:44px; height:44px; padding:10px; }
 .letter-heading { align-items:start; flex-direction:column; }
@@ -659,18 +565,10 @@ body:has(.object-view[open],.drawer-post[open]) { overflow:hidden; }
 body:has(.object-view[open]) .mode-switch,.inspecting .graphics-warning { visibility:hidden; }
 .desktop-picture.inspecting :is(.desk-objects,.furniture-canvas) { transform:none !important; }
 @media (max-width:680px) {
-  .desk-profiles { bottom:10px; left:10px; }
-  .desk-profiles a { padding:10px; }
-  .desk-profiles svg { width:21px; height:21px; }
   html[data-view="shelf"] .mast-inner { padding-right:172px; flex-wrap:wrap; }
   html[data-view="shelf"] .mast nav { width:auto; gap:10px; }
   .use-object { bottom:7%; }
-  #desk-guide { inset-inline:0; }
-  .desk-guide-toggle { left:168px; right:108px; margin:auto; max-width:118px; padding:4px; font-size:15px; }
-  .desk-nameplate { left:max(10px,env(safe-area-inset-left)); padding:5px 18px; }
-  .desk-nameplate b { font-size:17px; }
   .mode-switch { right:max(10px,env(safe-area-inset-right)); padding:0 11px; font-size:14px; }
-  .studio-ready .is-rendered .graphics-warning { bottom:74px; }
 }
 
 @media (max-width:390px) {
@@ -683,10 +581,6 @@ body:has(.object-view[open]) .mode-switch,.inspecting .graphics-warning { visibi
   .desktop-picture:not(.is-rendered) .desk-objects :is(a,button) { padding-inline:7px; }
   .desk-rail { flex-wrap:wrap; row-gap:0; }
   .desk-rail .back-to-desk { flex-basis:100%; padding-bottom:0; }
-  html[data-view="desk"] .desk-profiles { left:5px; gap:0; padding:1px; }
-  .desk-corner-tools { right:5px; gap:0; }
-  .desk-guide-toggle { left:147px; right:99px; font-size:14px; }
-  .desk-nameplate b { font-size:16px; }
   html[data-view="shelf"] .mast nav { gap:14px; }
 }
 html:not([data-view]):not(:has(#projects:target)) .mast { display:none; }

@@ -9,7 +9,7 @@ const actions = {
   schedule: "Try a schedule",
   conway: "Move a rook",
 };
-const deskActions = { flyover: "Listen on the desk", conjectures: "Deal on the desk", cpu: "Flip address bits" };
+const deskActions = { flyover: "Play the flyover", conjectures: "Deal a round of War", cpu: "Flip address bits" };
 const deskPanels = { flyover: "sound", conjectures: "cards", cpu: "bits" };
 const dialog = document.querySelector(".open-project");
 const slot = document.querySelector("#detail-slot");
@@ -516,7 +516,7 @@ function displayFromHash() {
   const paperColor=getComputedStyle(print).getPropertyValue('--stock').trim();
   dialog.style.setProperty('--reader-stock',paperColor||'#f7e9d3');
   document.querySelector("#close-dialog").textContent = opener?.closest("#journal") ? "Back to journal"
-    : opener?.closest("#studio") ? "Back to desk" : "Back to shelf";
+    : opener?.closest("#studio, .desk-guide-toggle") ? "Back to desk" : "Back to shelf";
   loadArticleMedia(article);
   const recording = article.querySelector("audio");
   if (recording){

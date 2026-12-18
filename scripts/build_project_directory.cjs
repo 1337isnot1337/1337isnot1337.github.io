@@ -42,7 +42,7 @@ function save(page, title, description, content, kind, parts) {
   <meta name="twitter:image" content="${socialImage}">
   <meta name="twitter:image:alt" content="Project shelf, with a selection of illustrated project prints.">
   <link rel="icon" href="/favicon.ico">
-  <link rel="stylesheet" href="/shelf.css?v=35">
+  <link rel="stylesheet" href="/shelf.css?v=36">
   <link rel="stylesheet" href="/projects/project-pages.css?v=5">
   <script type="application/ld+json">${JSON.stringify(data).replace(/</g, '\\u003c')}</script>
 </head>
@@ -73,13 +73,13 @@ for (const [heading, items] of Object.entries(groups)) {
     const links = [...(item.links || []), ...item.repositories.map(name => [name, repo + name])];
     const page = item.slug ? `${route}${item.slug}/` : item.page;
     const destination = page || links[0]?.[1];
-    if (!destination || (item.slug && (!/^[a-z0-9-]+$/.test(item.slug) || !item.detail || pages.includes(page)))) {
+    if (!destination || !item.summary || (item.slug && (!/^[a-z0-9-]+$/.test(item.slug) || pages.includes(page)))) {
       throw new Error(`Incomplete public project: ${item.name}`);
     }
     if (item.slug) {
       pages.push(page);
       save(page, item.name, item.summary, `<div class="prose">
-      <p>${escape(item.detail)}</p>
+      ${item.detail ? `<p>${escape(item.detail)}</p>` : ''}
       <h2>Sources</h2>
       <ul>${links.map(([label, url]) => `<li>${anchor(label, url)}</li>`).join('')}</ul>
     </div>`, 'WebPage', { relatedLink: links.map(([, url]) => new URL(url, origin).href) });
@@ -92,7 +92,7 @@ for (const [heading, items] of Object.entries(groups)) {
   sections.push(`<section><h2>${escape(heading)}</h2><ul>${entries.join('\n')}</ul></section>`);
 }
 
-save(route, 'Project index', 'Public software, hardware, research and collaborations by Cinna Davis, with links to project pages and source repositories.', `<div class="prose">${sections.join('\n')}</div>`, 'CollectionPage', {
+save(route, 'Project index', 'Software, research and collaborations by Cinna Davis.', `<div class="prose">${sections.join('\n')}</div>`, 'CollectionPage', {
   mainEntity: { '@type': 'ItemList', itemListElement: listedProjects }
 });
 

@@ -129,7 +129,7 @@ def render(entries: list[dict]) -> str:
   <meta name="twitter:image" content="{SITE}/assets/share/research-notes-v1.jpg">
   <meta name="twitter:image:alt" content="Research notes, beside the illustrated orbital diagram on the desk’s research volume.">
   <link rel="icon" href="/assets/prints/favicon.png">
-  <link rel="stylesheet" href="/shelf.css?v=35">
+  <link rel="stylesheet" href="/shelf.css?v=36">
   <link rel="stylesheet" href="/projects/project-pages.css?v=5">
   <link rel="stylesheet" href="/research-notes/notes.css?v=4">
   <link rel="stylesheet" href="/desk-extras.css?v=13">
@@ -145,10 +145,9 @@ def render(entries: list[dict]) -> str:
 <main id="content" class="project-page">
   <nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a><span aria-hidden="true">/</span><a href="/projects/">Projects</a><span aria-hidden="true">/</span><span aria-current="page">Research notes</span></nav>
   <section class="collection-intro">
-    <p class="eyebrow">Research archive</p>
-    <h1>Working notes and checks.</h1>
-    <p class="lead">A navigable index of {len(entries)} published research notes, candidate calculations, and verification records from the mathematical conjecture catalogue.</p>
-    <p>These are unrefereed working documents. Candidate calculations and partial formalizations do not imply a solved conjecture. The <a href="/solved-conjectures/">main catalogue</a> identifies the precise scope of each recorded result.</p>
+    <h1>Research notes</h1>
+    <p class="lead">{len(entries):,} notes, calculations and verification records from Solved Conjectures.</p>
+    <p>These notes are unrefereed and include unfinished work. The <a href="/solved-conjectures/">results catalogue</a> lists what’s been proved.</p>
   </section>
   <div class="notes-sections">{"".join(sections)}</div>
   <section class="related"><h2>Related work</h2>

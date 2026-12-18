@@ -11,7 +11,7 @@ const shelf = home
     '<link rel="preload" as="script" href="' + slider + '">')
   .replace(/(class="print print-flyover"[^]*?<img )loading="lazy"/, '$1fetchpriority="high"')
   .replace(/^\s*<canvas class="furniture-canvas"[^>]*><\/canvas>\n/m, '\n')
-  .replace('class="mode-switch" href="/boring/" aria-label="Project shelf (Boring mode)" title="Project shelf (Boring mode)"',
+  .replace('class="mode-switch" href="/boring/" aria-label="Boring mode (project shelf)" title="Boring mode (project shelf)"',
     'class="mode-switch" href="/" aria-label="Back to the desk" title="Back to the desk"');
 
 fs.mkdirSync(path.join(site, 'boring'), { recursive: true });

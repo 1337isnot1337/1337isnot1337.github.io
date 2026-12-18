@@ -87,7 +87,7 @@ test('printing the resting desk populates the archival inventory ledger and clea
   assert.match(ledger.textContent, /Lampon/);
   assert.match(ledger.textContent, /Wall postersfrivolous/);
   assert.match(ledger.textContent, /DOPPLERGEIST, Conway’s 99-graph/);
-  assert.match(ledger.textContent, /The workbench → DOPPLERGEIST/);
+  assert.match(ledger.textContent, /Experiments → DOPPLERGEIST/);
   assert.equal(ledger.querySelectorAll('svg path').length, 1);
   assert.equal(ledger.querySelectorAll('.eraser-dust').length, 0);
 

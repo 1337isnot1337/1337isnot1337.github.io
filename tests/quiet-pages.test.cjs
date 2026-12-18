@@ -67,20 +67,17 @@ test('privacy page keeps legal copy verbatim and inspects every real browser sto
   dom.window.close();
 });
 
-test('loading rule uses five assembly captions and keeps a stable progressbar name', () => {
+test('the desk loads with a single progress bar and no floating captions', () => {
   const html = fs.readFileSync('site/index.html', 'utf8');
   const css = fs.readFileSync('site/studio.css', 'utf8');
-  const js = fs.readFileSync('site/studio.js', 'utf8');
   const dom = new JSDOM(html, { url: 'https://itsdavis.com/' });
   const doc = dom.window.document;
-  const label = doc.getElementById('desk-load-label');
   const progress = doc.querySelector('.desk-load-progress');
-  assert.equal(label.textContent, 'Opening the desk…');
-  assert.equal(progress.getAttribute('aria-label'), 'Opening the desk…');
-  assert.equal(progress.getAttribute('aria-describedby'), 'desk-load-label');
-  assert.ok(progress.closest('.desk-load-rule'), 'progress bar sits inside the drafting rule track');
-  for (const step of ['Opening the desk…', 'Warming the room’s light…', 'Cutting the wood and paper…', 'Pinning the six prints…', 'Ready.'])
-    assert.ok(js.includes(step), 'missing load step caption: ' + step);
+  assert.equal(progress.getAttribute('aria-label'), 'Loading the desk');
+  assert.equal(progress.max, 5);
+  assert.equal(progress.value, 1);
+  assert.ok(progress.closest('.desk-load-rule'));
+  assert.equal(doc.querySelector('.desk-hint, .desk-nameplate, #desk-load-label'), null);
   assert.match(css, /\.desk-load-rule::before/);
   assert.match(css, /\.desk-load-rule::after/);
   assert.ok(doc.querySelector('.shop .paper-drawer[hidden]'), 'keepsakes stay on the desk until a graphics failure');
@@ -118,7 +115,7 @@ test('boring mode shelf has editioned prints, keyboard reverse-slip toggle and c
     }
   });
   const doc = dom.window.document;
-  assert.equal(doc.querySelector('.shelf-edition')?.textContent, 'Flat paper edition');
+  assert.equal(doc.querySelector('.index summary')?.textContent.trim(), 'List view');
   assert.deepEqual(
     [...doc.querySelectorAll('.print-type')].map(el => el.dataset.edition),
     ['01/06', '02/06', '03/06', '04/06', '05/06', '06/06']
@@ -135,7 +132,7 @@ test('boring mode shelf has editioned prints, keyboard reverse-slip toggle and c
   const slip = flyoverPrint.querySelector('.reverse-peek');
   assert.ok(slip, 'R opens the reverse slip');
   assert.match(slip.textContent, /DOPPLERGEIST · Livermore/);
-  assert.match(slip.textContent, /One plane passing a microphone/);
+  assert.match(slip.textContent, /pitch drops as the plane passes/);
 
   flyoverPrint.dispatchEvent(new dom.window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
   assert.equal(flyoverPrint.classList.contains('reverse-open'), false);
