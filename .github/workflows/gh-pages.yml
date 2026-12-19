@@ -89,31 +89,33 @@ jobs:
           repository: 1337isnot1337/solved-conjectures
           ref: main
           fetch-depth: 0
+          filter: blob:none
           path: _sources/solved-conjectures
           persist-credentials: false
-      - name: Read the reviewed catalogue snapshot revision
-        id: snapshot
+      - name: Verify the reviewed snapshot is in the source history
         run: |
-          python3 -c 'import json, os; c=json.load(open("scripts/catalogue_snapshot.json")); open(os.environ["GITHUB_OUTPUT"], "a").write("sha=" + c["source_commit"] + "\n")'
-      - name: Check out the immutable catalogue snapshot
-        uses: actions/checkout@v7
-        with:
-          repository: 1337isnot1337/solved-conjectures
-          ref: ${{ steps.snapshot.outputs.sha }}
-          fetch-depth: 0
-          path: _sources/catalogue-snapshot
-          persist-credentials: false
-      - name: Install the Markdown renderer
+          snapshot=$(jq -er '.source_commit | select(test("^[0-9a-f]{40}$"))' scripts/catalogue_snapshot.json)
+          cd _sources/solved-conjectures
+          if ! git cat-file -e "$snapshot^{commit}"; then
+            git fetch --no-tags origin "$snapshot"
+          fi
+      - name: Install the same Pandoc release as the catalogue checks
+        env:
+          PANDOC_SHA256: 74bc434908e4d858b3edbfd6271d2e9e499477837e5df1d630df4e62f113803d
         run: |
-          sudo apt-get update
-          sudo apt-get install --yes --no-install-recommends pandoc
+          cd "$RUNNER_TEMP"
+          curl -fsSL --retry 5 --retry-all-errors -o pandoc.tar.gz \
+            https://github.com/jgm/pandoc/releases/download/3.1.3/pandoc-3.1.3-linux-amd64.tar.gz
+          echo "$PANDOC_SHA256  pandoc.tar.gz" | sha256sum -c -
+          tar -xzf pandoc.tar.gz pandoc-3.1.3/bin/pandoc
+          echo "$RUNNER_TEMP/pandoc-3.1.3/bin" >> "$GITHUB_PATH"
       - name: Build and check the research catalogue
         run: |
           PYTHONDONTWRITEBYTECODE=1 python3 tests/catalogue_watchdog_test.py
           PYTHONDONTWRITEBYTECODE=1 python3 tests/catalogue_release_test.py
           PYTHONDONTWRITEBYTECODE=1 python3 scripts/release_catalogue.py \
             --source _sources/solved-conjectures \
-            --fallback-source _sources/catalogue-snapshot \
+            --snapshot-from-history \
             --output "$GITHUB_WORKSPACE/site/solved-conjectures" \
             --base-url https://itsdavis.com/solved-conjectures/
       - name: Record exact deployment provenance

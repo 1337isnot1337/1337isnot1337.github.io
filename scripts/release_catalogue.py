@@ -4,9 +4,10 @@
 Current and fallback builds never share output. A failed current build cannot
 supply any files to the release. Research checkouts are read-only inputs.
 """
+from contextlib import ExitStack
 from datetime import datetime, timezone
 from html import escape, unescape
-from itertools import pairwise
+from itertools import pairwise, zip_longest
 import argparse
 import hashlib
 import json
@@ -48,6 +49,16 @@ def identity(source):
     if git("status", "--porcelain"):
         raise ValueError("Catalogue source checkout must be clean")
     return {"commit": commit, "date": git("show", "-s", "--format=%cI", "HEAD")}
+
+
+def snapshot_identity(current, commit):
+    """Check the reviewed commit before building, without reading its blobs."""
+    if not re.fullmatch(r"[0-9a-f]{40}", commit):
+        raise ValueError("Invalid reviewed snapshot commit")
+    sha, date = subprocess.check_output(
+        ["git", "-C", str(current), "show", "-s", "--format=%H%n%cI", commit, "--"],
+        text=True).splitlines()
+    return {"commit": sha, "date": date}
 
 
 def run_builder(source, output, base_url):
@@ -162,55 +173,41 @@ def verify_annotation(output, provenance):
 
 
 
-def add_breadcrumb_schema(output):
-    """Attach BreadcrumbList to the existing page JSON-LD without changing its type.
-
-    The upstream catalogue already renders visible breadcrumb navigation. This
-    pass mirrors those links rather than generating fictitious hierarchy.
-    """
-    manifest = json.loads((output / "build-manifest.json").read_text())
-    pages = {item["file"]: item for item in manifest["pages"]}
-    # Release-unit-test fixtures deliberately contain only minimal metadata.
-    if "index.html" not in pages or "canonical" not in pages["index.html"]:
-        return 0
-    home = pages["index.html"]["canonical"]
-    count = 0
-    for filename, item in pages.items():
-        if filename == "index.html" or item.get("noindex") or not item.get("canonical"):
-            continue
-        url = item["canonical"]
-        crumbs = [("All results", home)]
-        parts = filename.split("/")
-        if len(parts) >= 4 and parts[0] == "results" and parts[-1] == "index.html":
-            result_file = "/".join(parts[:2]) + "/index.html"
-            parent = pages.get(result_file)
-            if parent and parent.get("canonical") and parent["canonical"] != url:
-                crumbs.append((parent["title"].split(" | ")[0], parent["canonical"]))
-        crumbs.append((item["title"].split(" | ")[0], url))
-        script = re.search(r'<script type="application/ld\+json">(.*?)</script>', (output / filename).read_text(), re.S)
-        if script is None:
-            raise ValueError(f"Missing JSON-LD in {filename}")
-        page_path = output / filename
-        text = page_path.read_text()
-        structured = json.loads(script.group(1))
-        if not isinstance(structured, dict) or structured.get("url") != url:
-            raise ValueError(f"Unexpected structured page metadata in {filename}")
-        structured["breadcrumb"] = {
-            "@type": "BreadcrumbList",
-            "@id": url + "#breadcrumbs",
-            "itemListElement": [
-                {"@type": "ListItem", "position": i, "name": name, "item": link}
-                for i, (name, link) in enumerate(crumbs, 1)
-            ],
-        }
-        encoded = json.dumps(structured, ensure_ascii=False).replace("<", "\\u003c")
-        page_path.write_text(text[:script.start(1)] + encoded + text[script.end(1):])
-        count += 1
-    return count
+def add_breadcrumb_schema(text, filename, pages):
+    """Mirror the visible result hierarchy in the page's existing JSON-LD."""
+    item = pages[filename]
+    home = pages.get("index.html", {}).get("canonical")
+    if not home or filename == "index.html" or item.get("noindex") or not item.get("canonical"):
+        return text
+    url = item["canonical"]
+    crumbs = [("All results", home)]
+    parts = filename.split("/")
+    if len(parts) >= 4 and parts[0] == "results" and parts[-1] == "index.html":
+        result_file = "/".join(parts[:2]) + "/index.html"
+        parent = pages.get(result_file)
+        if parent and parent.get("canonical") and parent["canonical"] != url:
+            crumbs.append((parent["title"].split(" | ")[0], parent["canonical"]))
+    crumbs.append((item["title"].split(" | ")[0], url))
+    script = re.search(r'<script type="application/ld\+json">(.*?)</script>', text, re.S)
+    if script is None:
+        raise ValueError(f"Missing JSON-LD in {filename}")
+    structured = json.loads(script.group(1))
+    if not isinstance(structured, dict) or structured.get("url") != url:
+        raise ValueError(f"Unexpected structured page metadata in {filename}")
+    structured["breadcrumb"] = {
+        "@type": "BreadcrumbList",
+        "@id": url + "#breadcrumbs",
+        "itemListElement": [
+            {"@type": "ListItem", "position": i, "name": name, "item": link}
+            for i, (name, link) in enumerate(crumbs, 1)
+        ],
+    }
+    encoded = json.dumps(structured, ensure_ascii=False).replace("<", "\\u003c")
+    return text[:script.start(1)] + encoded + text[script.end(1):]
 
 
-def apply_reader_skin(output):
-    """Style generated pages without rewriting research text or source assets."""
+def prepare_pages(output):
+    """Write the stylesheet link, home link and structured breadcrumbs in one pass."""
     css = (HERE.parent / "site/research-reader.css").read_bytes()
     if not css.strip():
         raise ValueError("Website reader stylesheet is empty")
@@ -218,9 +215,11 @@ def apply_reader_skin(output):
     name = f"reader-{digest[:16]}.css"
     pages = list(output.rglob("*.html"))
     manifest = json.loads((output / "build-manifest.json").read_text())
-    if not pages or {item["file"] for item in manifest["pages"]} != {page.relative_to(output).as_posix() for page in pages}:
+    records = {item["file"]: item for item in manifest["pages"]}
+    if not pages or records.keys() != {page.relative_to(output).as_posix() for page in pages}:
         raise ValueError("Reader styling requires complete manifest coverage")
     links = []
+    breadcrumbs = 0
     for page in pages:
         text = page.read_text()
         originals = re.findall(r'<link rel="stylesheet" href="(/(?:[^"?#]+/)?assets/site\.css)">', text)
@@ -231,7 +230,12 @@ def apply_reader_skin(output):
         # Preload the common letters. Let the stylesheet request italics and rare characters.
         preload = ''.join(f'<link rel="preload" as="font" type="font/woff2" crossorigin '
                           f'href="{base}reader-fonts/{face}-common.woff2">\n' for face in ("newsreader", "geist"))
-        page.write_text(text.replace('</head>', link + '\n' + preload + '</head>', 1))
+        text = text.replace('</head>', link + '\n' + preload + '</head>', 1)
+        text = add_portfolio_home(text, page)
+        updated = add_breadcrumb_schema(text, page.relative_to(output).as_posix(), records)
+        if updated != text:
+            breadcrumbs += 1
+        page.write_text(updated)
         links.append(link)
     asset = output / "assets" / name
     asset.parent.mkdir(exist_ok=True)
@@ -244,11 +248,12 @@ def apply_reader_skin(output):
             raise ValueError(f"Missing reader stylesheet: {page}")
     if hashlib.sha256(asset.read_bytes()).hexdigest() != digest:
         raise ValueError("Reader stylesheet copy changed")
-    return {"asset": f"assets/{name}", "sha256": digest, "pages": len(pages)}
+    return {"asset": f"assets/{name}", "sha256": digest, "pages": len(pages)}, breadcrumbs
 
 
 def search_terms(text, simple):
-    for word in text.split(" "):
+    # Both indexes need distinct terms. Split repeated TeX and identifiers once.
+    for word in set(text.split(" ")):
         if not word:
             continue
         if not word.isascii() or not word.isprintable():
@@ -298,9 +303,9 @@ def word_index(entries, *, simple=False):
 def defer_full_text(output):
     """Use the checked search index instead of repeating it in every result row."""
     page = output / "index.html"
-    html = page.read_text()
-    script = re.search(r'<script src="(/(?:[^"?#]+/)?assets/)site\.js" defer></script>', html)
-    if not script or ' data-search="' not in html:
+    html = page.read_bytes()
+    script = re.search(rb'<script src="(/(?:[^"?#]+/)?assets/)site\.js" defer></script>', html)
+    if not script or b' data-search="' not in html:
         return
 
     # Keep the original page if the generator changes its search format.
@@ -312,12 +317,17 @@ def defer_full_text(output):
             or "normalize(row.dataset.search || row.textContent)" not in source
             or "const indexed = rows.map(" not in source or "const tokens =" not in source):
         return
-    row = re.compile(r'(<article class="result-row" data-result="([^"]+)") data-search="([^"]*)"')
-    inline = [(slug, unescape(text)) for _, slug, text in row.findall(html)]
+    row = re.compile(rb'(<article class="result-row" data-result="([^"]+)") data-search="([^"]*)"')
     index = (output / "search.json").read_bytes()
+    version = hashlib.sha256(index).hexdigest()[:16]
     entries = [(entry["slug"], entry.get("search")) for entry in json.loads(index)]
-    if len(inline) != html.count(' data-search="') or inline != entries:
+    del index
+    # Keep only one decoded copy. The inline text can be tens of megabytes.
+    if html.count(b' data-search="') != len(entries):
         return
+    for expected, match_row in zip_longest(entries, row.finditer(html)):
+        if not match_row or expected != (match_row[2].decode(), unescape(match_row[3].decode())):
+            return
 
     # Only quoted phrases require the original order and repetitions.
     def save_index(name, data):
@@ -336,24 +346,22 @@ def defer_full_text(output):
     code = source.replace(match, "matchToken(item, token)")
     code = code.replace(hook, extension + "\n\n" + indent(helper, "    "))
     name = "search-" + hashlib.sha256(code.encode()).hexdigest()[:16] + ".js"
-    version = hashlib.sha256(index).hexdigest()[:16]
-    base = script[1].removesuffix("assets/")
+    assets = script[1].decode()
+    base = assets.removesuffix("assets/")
     url = base + "search.json?v=" + version
-    tag = (f'<script src="{script[1]}{name}" data-index-url="{url}" '
+    tag = (f'<script src="{assets}{name}" data-index-url="{url}" '
            f'data-words-url="{base}{words}" data-terms-url="{base}{terms}" defer></script>')
     (output / "assets" / name).write_text(code)
-    page.write_text(row.sub(r'\1', html.replace(script[0], tag, 1)))
-    return {"asset": f"assets/{name}", "index": url, "words": words, "terms": terms, "rows": len(inline)}
+    page.write_bytes(row.sub(rb'\1', html).replace(script[0], tag.encode(), 1))
+    return {"asset": f"assets/{name}", "index": url, "words": words, "terms": terms, "rows": len(entries)}
 
 
-def add_portfolio_home(output):
+def add_portfolio_home(text, page):
     nav = '<nav class="site-nav" aria-label="Main navigation">'
     home = '<a class="portfolio-home" href="https://itsdavis.com/">Home</a>'
-    for page in output.rglob("*.html"):
-        text = page.read_text()
-        if text.count(nav) != 1 or home in text:
-            raise ValueError(f"Unrecognized catalogue navigation: {page}")
-        page.write_text(text.replace(nav, f"{nav}\n      {home}", 1))
+    if text.count(nav) != 1 or home in text:
+        raise ValueError(f"Unrecognized catalogue navigation: {page}")
+    return text.replace(nav, f"{nav}\n      {home}", 1)
 
 
 def promote(staged, output):
@@ -379,11 +387,14 @@ def promote(staged, output):
 def release(current, fallback, output, base_url, config, run_url=None):
     if output.is_symlink():
         raise ValueError("Output cannot be a symlink")
-    current, fallback, output = current.resolve(), fallback.resolve(), output.resolve()
-    if any(output.is_relative_to(source) or source.is_relative_to(output) for source in (current, fallback)):
+    current, output = current.resolve(), output.resolve()
+    if fallback is not None:
+        fallback = fallback.resolve()
+    if any(output.is_relative_to(source) or source.is_relative_to(output) for source in (current, fallback) if source is not None):
         raise ValueError("Output and research checkouts must be separate")
     attempted = identity(current)
-    fallback_identity = identity(fallback)
+    fallback_identity = (identity(fallback) if fallback is not None
+                         else snapshot_identity(current, config["source_commit"]))
     if (config.get("source_repository") != REPOSITORY
             or fallback_identity["commit"] != config["source_commit"]
             or utc(fallback_identity["date"]) != utc(config["source_commit_date"])):
@@ -393,7 +404,7 @@ def release(current, fallback, output, base_url, config, run_url=None):
     if utc(config["validated_at"]) < utc(config["source_commit_date"]):
         raise ValueError("Snapshot validation cannot precede its source commit")
     output.parent.mkdir(parents=True, exist_ok=True)
-    with tempfile.TemporaryDirectory(prefix=".catalogue-release-", dir=output.parent) as temporary:
+    with tempfile.TemporaryDirectory(prefix=".catalogue-release-", dir=output.parent) as temporary, ExitStack() as cleanup:
         staging = Path(temporary)
         selected, selected_source, rendered = staging / "current", current, attempted
         mode = "current"
@@ -403,6 +414,14 @@ def release(current, fallback, output, base_url, config, run_url=None):
         except subprocess.CalledProcessError:
             print("::warning::Current catalogue sync did not pass; validating the explicitly dated snapshot.")
             mode = "snapshot"
+            if fallback is None:
+                # The partial clone downloads the old tree only on failure.
+                fallback = staging / "fallback-source"
+                git = ["git", "-C", str(current), "worktree"]
+                subprocess.run([*git, "add", "--detach", str(fallback), fallback_identity["commit"]], check=True)
+                cleanup.callback(subprocess.run, [*git, "remove", str(fallback)], check=True)
+                if identity(fallback) != fallback_identity:
+                    raise ValueError("Unexpected fallback checkout")
             selected, selected_source, rendered = staging / "snapshot", fallback, fallback_identity
             run_builder(fallback, selected, base_url)
             verify_manifest(selected, rendered)
@@ -415,17 +434,16 @@ def release(current, fallback, output, base_url, config, run_url=None):
             provenance["snapshot_previous_validation"] = {"at": config["validated_at"], "run": config["validation_run"]}
             provenance["notice_pages"] = annotate_snapshot(selected, provenance, config)
         verify_annotation(selected, provenance)
-        provenance["website_reader"] = apply_reader_skin(selected)
         search = defer_full_text(selected)
         if search:
             provenance["website_search"] = search
-        add_portfolio_home(selected)
-        provenance["breadcrumb_schema_pages"] = add_breadcrumb_schema(selected)
+        provenance["website_reader"], provenance["breadcrumb_schema_pages"] = prepare_pages(selected)
         (selected / "catalogue-provenance.json").write_text(json.dumps(provenance, indent=2) + "\n")
         check_output(selected_source, selected)
         verify_manifest(selected, rendered)
-        if identity(current) != attempted or identity(fallback) != fallback_identity:
+        if identity(current) != attempted or (fallback is not None and identity(fallback) != fallback_identity):
             raise ValueError("Research input changed during the build")
+        cleanup.close()
         promote(selected, output)
     print(json.dumps(provenance, indent=2))
     if os.environ.get("GITHUB_STEP_SUMMARY"):
@@ -441,7 +459,10 @@ def release(current, fallback, output, base_url, config, run_url=None):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--source", type=Path, required=True)
-    parser.add_argument("--fallback-source", type=Path, required=True)
+    snapshot = parser.add_mutually_exclusive_group(required=True)
+    snapshot.add_argument("--fallback-source", type=Path)
+    snapshot.add_argument("--snapshot-from-history", action="store_true",
+                          help="Use the source repository's reviewed revision if the current build fails")
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--base-url", required=True)
     parser.add_argument("--config", type=Path, default=HERE / "catalogue_snapshot.json")
