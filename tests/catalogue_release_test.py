@@ -14,6 +14,8 @@ from unittest.mock import patch
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 import release_catalogue as release
 
+checkout_identity = release.identity
+
 
 class CatalogueRelease(unittest.TestCase):
     def setUp(self):
@@ -75,16 +77,19 @@ class CatalogueRelease(unittest.TestCase):
                              r'<a class="portfolio-home" href="https://itsdavis\.com/">Home</a>')
         return result
 
-    def test_reader_skin_copies_hashed_site_style_without_changing_body(self):
+    def test_reader_copies_hashed_style_and_only_adds_home_to_body(self):
         staged = Path(self.temp.name) / 'reader-preview'
         self.build(self.current, staged, 'https://example.test/')
         before = {page: page.read_text().split('</head>', 1)[1] for page in staged.rglob('*.html')}
-        info = release.apply_reader_skin(staged)
+        info, count = release.prepare_pages(staged)
+        self.assertEqual(count, 0)
         self.assertEqual(info['pages'], 2)
         self.assertEqual((staged / info['asset']).read_bytes(), (release.HERE.parent / 'site/research-reader.css').read_bytes())
         for page, body in before.items():
             text = page.read_text()
-            self.assertEqual(text.split('</head>', 1)[1], body)
+            home = '\n      <a class="portfolio-home" href="https://itsdavis.com/">Home</a>'
+            self.assertEqual(text.count(home), 1)
+            self.assertEqual(text.split('</head>', 1)[1].replace(home, ''), body)
             self.assertEqual(text.count('id="website-reader-style"'), 1)
             self.assertIn('/' + info['asset'], text)
             fonts = re.findall(r'<link rel="preload" as="font" [^>]*crossorigin href="/([^"]+)">', text)
@@ -96,7 +101,7 @@ class CatalogueRelease(unittest.TestCase):
                 self.assertIn(f'url("{font}")', css)
                 self.assertTrue((staged / 'assets' / font).read_bytes().startswith(b'wOF2'))
         with self.assertRaisesRegex(ValueError, 'Unrecognized reader stylesheet shell'):
-            release.apply_reader_skin(staged)
+            release.prepare_pages(staged)
 
     def test_search_text_only_moves_when_the_checked_index_matches_every_row(self):
         assets = self.output / 'assets'
@@ -121,6 +126,12 @@ class CatalogueRelease(unittest.TestCase):
 
         original = json.dumps([{"slug": "math", "search": "B A & B"}])
         index.write_text(original)
+        for changed in (body.replace('result-row', 'new-row'),
+                        body.replace('B A &amp; B', 'B É &amp; B'), body + body):
+            page.write_text(script + changed)
+            self.assertIsNone(release.defer_full_text(self.output))
+            self.assertEqual(page.read_text(), script + changed)
+        page.write_text(script + body)
         source.write_text('/* Different filter implementation */')
         self.assertIsNone(release.defer_full_text(self.output))
         self.assertEqual(page.read_text(), script + body)
@@ -183,6 +194,43 @@ class CatalogueRelease(unittest.TestCase):
         self.assertEqual(self.calls, [self.current])
         self.assertNotIn('catalogue-snapshot', (self.output / 'index.html').read_text())
         self.assertEqual(provenance['attempted_source'], provenance['rendered_source'])
+
+    def test_history_checkout_is_lazy_pinned_and_temporary(self):
+        def git(*args):
+            return subprocess.check_output(["git", "-c", "user.name=Test", "-c", "user.email=test@example.org",
+                                            "-c", "commit.gpgsign=false", *args], cwd=self.current, text=True)
+
+        git("init", "-q", "-b", "main")
+        for value in ("snapshot", "current"):
+            (self.current / "source").write_text(value)
+            git("add", "source")
+            git("commit", "-qm", value)
+            if value == "snapshot":
+                pin = checkout_identity(self.current)
+        self.config.update(source_commit=pin["commit"], source_commit_date=pin["date"],
+                           validated_at=pin["date"])
+        self.ids[self.current] = checkout_identity(self.current)
+        worktrees = git("worktree", "list")
+
+        def build(source, output, base):
+            self.assertEqual(worktrees == git("worktree", "list"), source == self.current)
+            if source != self.current:
+                self.assertEqual((source / "source").read_text(), "snapshot")
+                self.ids[source] = pin
+            self.build(source, output, base)
+
+        with patch.object(release, "identity", checkout_identity), patch.object(release, "run_builder", build):
+            for self.fail_current in (False, True):
+                result = release.release(self.current, None, self.output, "https://example.test/", self.config)
+                self.assertEqual(result["mode"], "snapshot" if self.fail_current else "current")
+                self.assertEqual(git("worktree", "list"), worktrees)
+                self.assertEqual(git("status", "--porcelain"), "")
+            self.assertEqual(len(self.calls), 3)
+            self.assertFalse(self.calls[-1].exists())
+            self.config.update(source_commit="HEAD")
+            with self.assertRaisesRegex(ValueError, "reviewed snapshot"):
+                release.release(self.current, None, self.output, "https://example.test/", self.config)
+            self.assertEqual(len(self.calls), 3)
 
     def test_failure_publishes_only_dated_pinned_checked_snapshot(self):
         self.fail_current = True
@@ -316,8 +364,12 @@ class CatalogueRelease(unittest.TestCase):
             page.parent.mkdir(parents=True, exist_ok=True)
             data = json.dumps({"@context": "https://schema.org", "@type": "WebPage",
                                "url": url, "name": title})
-            page.write_text(f'<html><head><script type="application/ld+json">{data}</script></head></html>')
-        self.assertEqual(release.add_breadcrumb_schema(self.output), 3)
+            page.write_text('<html><head><link rel="stylesheet" href="/assets/site.css">'
+                            f'<script type="application/ld+json">{data}</script></head>'
+                            '<body><nav class="site-nav" aria-label="Main navigation"></nav></body></html>')
+        info, count = release.prepare_pages(self.output)
+        self.assertEqual(info["pages"], 4)
+        self.assertEqual(count, 3)
         proof = (self.output / "results/example/proof/index.html").read_text()
         graph = json.loads(re.search(r'<script type="application/ld\+json">(.*?)</script>', proof).group(1))
         self.assertEqual(graph["@type"], "WebPage")
