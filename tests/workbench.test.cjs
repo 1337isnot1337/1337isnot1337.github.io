@@ -52,7 +52,7 @@ test('workbench remains readable without JavaScript and does not preload audio',
  assert.equal(d.querySelector('.desk-controls').hidden,true);
  assert.equal(d.querySelector('.desk-register-reset').hidden,true);
  assert.equal(d.querySelector('img').getAttribute('loading'),'lazy');
- assert.match(d.textContent,/unrefereed/);
+ assert.match(d.querySelector('.desk-cards .desk-copy').textContent,/checked in Lean/);
  assert.ok(d.querySelector('a[href="https://creativecommons.org/licenses/by/4.0/"]'));
  dom.window.close();
 });
@@ -143,7 +143,7 @@ test('each desk sheet reads heading, artifact, then explanation in the DOM',()=>
   assert.ok(panel.querySelector('.desk-copy p'));
  }
  assert.match(p.d.querySelector('.desk-numbers .desk-copy').textContent,/one case of the Haralambis problem.*general triples/);
- assert.match(p.d.querySelector('.desk-cards .desk-copy').textContent,/unrefereed.*Each entry.*checked in Lean/);
+ assert.match(p.d.querySelector('.desk-cards .desk-copy').textContent,/Each entry.*checked in Lean/);
  p.dom.window.close();
 });
 
