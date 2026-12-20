@@ -139,7 +139,7 @@ The research catalogue keeps its Newsreader proof text, native MathML and Geist 
 
 ## Mobile experiment-first reading
 
-Every desk sheet has one consistent DOM order: project heading, real artifact and controls, then explanation and sources. Narrow screens follow that order directly, bringing the experiment into the first view instead of putting 640–790px of introduction ahead of it. The desktop grid keeps the heading and explanation on the left and artifact on the right. No visual-only `order` swaps, duplicate descriptions or collapsed caveats are used. Keyboard focus from a shelf action reaches the chosen heading, then the experiment's first control. Tests preserve the unrefereed and worked-example qualifications and verify artifact placement at narrow widths.
+Every desk sheet has one consistent DOM order: project heading, real artifact and controls, then explanation and sources. Narrow screens follow that order directly, bringing the experiment into the first view instead of putting 640–790px of introduction ahead of it. The desktop grid keeps the heading and explanation on the left and artifact on the right. No visual-only `order` swaps, duplicate descriptions or collapsed caveats are used. Keyboard focus from a shelf action reaches the chosen heading, then the experiment's first control. Tests check that the copy states what Lean verifies, identifies worked examples and keeps the graph existence question open. They also check artifact placement at narrow widths.
 
 ## Specific research depth
 

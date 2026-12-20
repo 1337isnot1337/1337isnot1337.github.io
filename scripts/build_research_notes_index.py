@@ -147,7 +147,7 @@ def render(entries: list[dict]) -> str:
   <section class="collection-intro">
     <h1>Research notes</h1>
     <p class="lead">{len(entries):,} notes, calculations and verification records from Solved Conjectures.</p>
-    <p>These notes are unrefereed and include unfinished work. The <a href="/solved-conjectures/">results catalogue</a> lists what’s been proved.</p>
+    <p>These notes include work in progress. See the <a href="/solved-conjectures/">results catalogue</a> for proofs and counterexamples.</p>
   </section>
   <div class="notes-sections">{"".join(sections)}</div>
   <section class="related"><h2>Related work</h2>

@@ -491,7 +491,7 @@ test('rook project names its specific result without claiming the open problem i
   const d=new JSDOM(html).window.document;
   const article=d.querySelector('#conway');
   assert.match(article.textContent,/Whether it exists is still open/);
-  assert.match(article.textContent,/unrefereed proof/);
+  assert.match(article.textContent,/any such graph contains\s+at most 120/);
   assert.equal(article.querySelector('a[href$="grid_intersections.md"]').textContent,'at most 120 induced 3 × 3 rook grids');
 });
 

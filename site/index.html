@@ -324,7 +324,7 @@
   <article class="desk-sheet desk-cards" data-desk-panel="cards" id="desk-war">
     <header class="desk-intro"><a class="desk-project" href="#conjectures" data-project="conjectures"><img src="/assets/furniture/prints/conjectures.webp" alt="" width="32" height="40" loading="lazy" /><span>Solved Conjectures<small>Project notes ↗</small></span></a><h3>Three-player War</h3></header>
     <div class="desk-artifact desk-deal"><div class="desk-figure-heading"><span>The next cards</span><span id="desk-turn">Turn 0 / 90</span></div><div class="desk-playing-cards" aria-label="Next card for each player"><div><small>Player A</small><b id="desk-card-a">15</b><span id="desk-count-a">8 cards</span></div><div><small>Player B</small><b id="desk-card-b">10</b><span id="desk-count-b">8 cards</span></div><div><small>Player C</small><b id="desk-card-c">4</b><span id="desk-count-c">7 cards</span></div></div><div class="desk-controls" hidden><button type="button" id="desk-deal-one">Deal a turn</button><button type="button" id="desk-deal-cycle">Go to turn 90</button><button type="button" id="desk-deal-reset">Reset</button></div><p id="desk-deal-status" role="status">Highest card wins. Won cards go underneath, highest first.</p><p class="desk-small">The numbers are ranks in the actual 23-card deal, not a standard 52-card deck.</p></div>
-    <div class="desk-copy"><p>After six turns, each player has as many cards as they started with. It takes 90 turns to get them back in the same order.</p><p class="desk-small">OpenAI Codex and I maintain Solved Conjectures. The notes are unrefereed. Each entry says what’s been checked in Lean.</p><a href="#conjectures" data-project="conjectures" class="desk-action">Explore the full cycle <span aria-hidden="true">↗</span></a><a class="desk-permalink" href="#desk-war" aria-label="Direct link to the card game experiment">Link to this experiment</a></div>
+    <div class="desk-copy"><p>After six turns, each player has as many cards as they started with. It takes 90 turns to get them back in the same order.</p><p class="desk-small">OpenAI Codex and I maintain Solved Conjectures. Each entry says what’s been checked in Lean.</p><a href="#conjectures" data-project="conjectures" class="desk-action">Explore the full cycle <span aria-hidden="true">↗</span></a><a class="desk-permalink" href="#desk-war" aria-label="Direct link to the card game experiment">Link to this experiment</a></div>
   </article>
   <article class="desk-sheet desk-bits" data-desk-panel="bits" id="desk-bits">
     <header class="desk-intro"><a class="desk-project" href="#cpu" data-project="cpu"><img src="/assets/furniture/prints/cpu-switch.webp" alt="" width="32" height="40" loading="lazy" /><span>Hack CPU<small>Project notes ↗</small></span></a><h3>Encoding an address</h3></header>
@@ -406,7 +406,7 @@
             <a href="/solved-conjectures/"
               ><strong>Solved conjectures</strong
               ><span
-                >Unrefereed proofs and counterexamples on three-player War, Egyptian fractions and the lonely runner problem.</span
+                >Proofs and counterexamples on three-player War, Egyptian fractions and the lonely runner problem.</span
               ></a
             >
           </li>
@@ -1089,7 +1089,7 @@
             <div class="project-links"><a class="project-site" href="/solved-conjectures/">Open project site <span aria-hidden="true">↗</span></a><a class="project-source" href="https://github.com/1337isnot1337/solved-conjectures">GitHub source</a></div>
           </div>
           <p>
-            OpenAI Codex and I curate these proofs and counterexamples. The notes are unrefereed. The catalogue links to each argument and lists full and partial Lean proofs.
+            OpenAI Codex and I curate these proofs and counterexamples. The catalogue links to each argument and shows which parts Lean verifies.
           </p>
           <section class="toy war" aria-labelledby="war-title">
             <h3 id="war-title">A 90-turn cycle in War</h3>
@@ -1413,7 +1413,7 @@
           <p>
             Conway asked for a graph with 99 vertices and 14 neighbors per vertex.
             Adjacent vertices must share exactly one neighbor. Nonadjacent vertices must share two. Whether it exists is still open.
-            I wrote an unrefereed proof that any such graph has
+            I proved that any such graph contains
             <a href="https://github.com/1337isnot1337/conway-99/blob/main/research/grids-and-triangles/grid_intersections.md">at most 120 induced 3 × 3 rook grids</a>.
           </p>
           <div class="toy">
