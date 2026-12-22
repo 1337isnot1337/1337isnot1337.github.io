@@ -4,12 +4,12 @@ import { claimDeskStage, compactDesk, deskPixelRatio, driverIdle, pixelGridQuery
 import { deskOrigin } from './desk-surfaces.js?v=8';
 import { blocks, includeBounds } from './desk-bounds.js?v=4';
 import { posterPickLayer } from './desk-poster-batch.js?v=4';
-import { inspectDeskObjects, inspectionMeshes } from './desk-inspect.js?v=25';
+import { inspectDeskObjects, inspectionMeshes } from './desk-inspect.js?v=26';
 
-import { attachDeskPointer } from './desk-pointer.js?v=33';
+import { attachDeskPointer } from './desk-pointer.js?v=34';
 
 import { deskLife } from './desk-life.js?v=23';
-import { deskView } from './desk-view.js?v=17';
+import { deskView } from './desk-view.js?v=18';
 import { drawerTravel } from './desk-drawer.js?v=1';
 import { setClock } from './shelf-clock.js?v=2';
 import { bindRoomActions } from './room-actions.js?v=5';
@@ -92,7 +92,7 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
   // A moving frame draws fewer pixels. Resizing the canvas for it would reallocate the drawing
   // buffer, and stall a frame, whenever motion starts, adapts or settles. So the canvas keeps
   // its resting size; a moving frame is drawn into its corner and enlarged pixel for pixel.
-  let motionScale=1,drawGrid=false;
+  let motionScale=1,drawGrid=false,inHand=false;
   function setResolution(moving=movingPixels,scale=sampling.scale){
     movingPixels=moving;
     if(!viewWidth)return;
@@ -100,9 +100,10 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
     const ratio=desk.frame(viewWidth,viewHeight,grid);
     motionScale=moving?Math.min(1,deskPixelRatio({width:viewWidth,height:viewHeight,software,performanceMode,
       coarsePointer,grid,canvasGrid,moving,scale})/ratio):1;
-    // Reproduce the screen's two-pixel SVG tile in the moving picture.
-    // This saves the browser several full-size composites on every turn.
-    const inline=moving && grid && !canvasGrid && !software && !performanceMode;
+    // Reproduce the screen's two-pixel SVG tile in the picture itself. This saves the browser several
+    // full-size composites on every frame. The two match when the canvas has the screen's own pixels.
+    // On a denser screen the browser enlarges the canvas its own way, so only a turn is drawn like this.
+    const inline=grid && !canvasGrid && !software && !performanceMode && !inHand && (moving || ratio===devicePixelRatio);
     if(inline!==drawGrid){
       drawGrid=inline;
       canvas.toggleAttribute('data-moving-grid',inline);
@@ -151,12 +152,12 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
     });
     const quad=new T.Mesh(new T.PlaneGeometry(2,2),material);quad.frustumCulled=false;
     const view=new T.Scene();view.add(quad);
-    return {material,view,camera:new T.OrthographicCamera(-1,1,1,-1,0,1)};
+    return {material,quad,view,camera:new T.OrthographicCamera(-1,1,1,-1,0,1)};
   }
   function prepareEnlarger(){
-    if(enlarger.ready)return false;
-    offscreen(desk.sample,()=>engine.render(enlarger.view,enlarger.camera));
-    enlarger.ready=true;
+    if(veil.ready)return false;
+    offscreen(desk.sample,()=>{engine.render(enlarger.view,enlarger.camera);engine.render(veilView,enlarger.camera);});
+    enlarger.ready=veil.ready=true;
     return true;
   }
   // Reuse one texture per size. The sampler steps through only a few.
@@ -180,12 +181,46 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
     // The renderer rounds this viewport but floors it after a shadow pass; a quarter pixel over agrees with both.
     engine.setViewport(0,0,(width+.25)/ratio,(height+.25)/ratio);
   }
+  // Putting an object back changes the whole picture at once.
+  // Keep the last one for a moment and let the room show through it.
+  const veil=new T.Mesh(enlarger.quad.geometry,new T.ShaderMaterial({
+    uniforms:{frame:{value:null},amount:{value:0}},vertexShader:enlarger.material.vertexShader,
+    fragmentShader:'uniform sampler2D frame;uniform float amount;varying vec2 vFrame;void main(){gl_FragColor=vec4(texture2D(frame,vFrame).rgb,amount);}',
+    transparent:true,depthTest:false,depthWrite:false,
+  }));
+  veil.frustumCulled=false;
+  const veilView=new T.Scene();veilView.add(veil);
+  let veilAge=0,veilTaken=0;
+  function dropVeil(){
+    veil.material.uniforms.frame.value?.dispose();veil.material.uniforms.frame.value=null;
+  }
+  function layVeil(texture){
+    dropVeil();
+    veil.material.uniforms.frame.value=texture;veilAge=0;veilTaken=performance.now();
+  }
+  function copyPicture(view,eye){
+    if(flatPan()||motion.matches||contextLost||!visible||document.hidden||!veil.ready)return null;
+    engine.render(view,eye);
+    engine.getDrawingBufferSize(fullFrame);
+    const texture=new T.FramebufferTexture(fullFrame.x,fullFrame.y);
+    texture.format=T.RGBFormat;texture.internalFormat='RGB8';texture.minFilter=texture.magFilter=T.LinearFilter;
+    engine.copyFramebufferToTexture(texture);
+    return texture;
+  }
+  function drawVeil(){
+    const {frame:kept,amount}=veil.material.uniforms;
+    if(!kept.value)return;
+    amount.value=(1-Math.min(1,veilAge/.15))**2;
+    const clear=engine.autoClear;engine.autoClear=false;
+    try{engine.render(veilView,enlarger.camera);}
+    finally{engine.autoClear=clear;}
+  }
   function renderRoom(){
-    if(motionScale>=1 && !drawGrid){engine.render(scene,camera);return;}
+    if(motionScale>=1 && !drawGrid){engine.render(scene,camera);drawVeil();return;}
     engine.getDrawingBufferSize(fullFrame);
     const width=Math.max(1,Math.round(fullFrame.x*motionScale)),height=Math.max(1,Math.round(fullFrame.y*motionScale));
     pixelViewport(width,height);
-    engine.render(scene,camera);
+    engine.render(scene,camera);drawVeil();
     const texture=frameCopy(width,height);
     engine.setViewport(0,0,viewWidth,viewHeight);
     displayCopy(texture);
@@ -227,7 +262,7 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
   let animating=false,wasCameraMoving=false;
   let lastYaw=0,lastBelow=0,lastZoom=1;
   const life=deskLife(stage,()=>model,redraw,motion,()=>performanceMode,software);
-  const inspector=inspectDeskObjects(stage,engine,scene,camera,()=>model,redraw,life,motion);
+  const inspector=inspectDeskObjects(stage,engine,scene,camera,()=>model,redraw,life,motion,{copyPicture,layVeil});
   // Small details arrive once the desk is drawn and at rest; see desk-charms.js.
   let charms=null,charmsAsked=false;
   // A drag requests a frame before the camera actually starts moving.
@@ -662,12 +697,14 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
       redraw();
     }
   });
-  function projectTargets() {
+  function projectTargets(travelling) {
     const lens=viewHeight*camera.zoom/(2*Math.tan(T.MathUtils.degToRad(camera.fov/2)));
     const moved=!projectedCamera.equals(camera.matrixWorld) || !projectedLens.equals(camera.projectionMatrix);
     projectedCamera.copy(camera.matrixWorld);projectedLens.copy(camera.projectionMatrix);
     const focused=document.activeElement,eye=camera.matrixWorldInverse.elements;
-    const dragging=orbiting();
+    // Moving every control on every frame costs more than the rest of the page's own work. While the
+    // room moves by itself nobody is on one. A press may open its object, so it finds them in place.
+    const turning=orbiting()||(travelling&&!pressing());
     for(const [id,{root,point:local,w,h}] of model.targets) {
       const el=links.get(id);
       if((root.userData.roomPoster&&!root.visible)||(el===posterSwitch&&drawerAmount<.54)||(id==='shim'&&lastBelow<.25&&drawerAmount<.54)){
@@ -677,7 +714,7 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
       }
       let state=targetStyles.get(id);
       const changed=!state || !state.matrix.equals(root.matrixWorld);
-      const flush=state?.pending && !dragging && !state.outside;
+      const flush=state?.pending && !turning && !state.outside;
       if(!changed && !moved && !flush)continue;
       if(!state){
         state={matrix:new T.Matrix4(),world:new T.Vector3(),hideOutside:root.userData.roomPoster||root.userData.roomProp||el===posterSwitch||el.hasAttribute('data-room-fixture')};
@@ -714,9 +751,9 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
       const rect=state.rect??=[];
       if(!state.pending && x===rect[0] && y===rect[1] && width===rect[2] && height===rect[3])continue;
       rect[0]=x;rect[1]=y;rect[2]=width;rect[3]=height;
-      // The stage owns the pointer during a drag. Keep focus and visibility
-      // current, then align the other controls on the first frame after release.
-      state.pending=dragging && focused!==el;
+      // Keep focus and visibility current, then align the other controls
+      // on the first frame after the room comes to rest.
+      state.pending=turning && focused!==el;
       if(!state.pending)placeTarget(el,rect,focused===el);
     }
   }
@@ -792,6 +829,8 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
       }
     }
     if(current()){
+      // These draw before the first shadow does. Without its map the browser refuses the ones that read it.
+      if(shadowDepth)engine.initRenderTarget(sun.shadow.map);
       if(turn.children.length)preview(turn);
       await driverIdle(gl);
     }
@@ -817,7 +856,8 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
 
     const elapsed=Math.max(.001,(time-lastTime)/1000);lastTime=time;
     const waking=!animating;animating=false;
-    const dt=waking?.016:Math.min(.06,Math.max(.016,elapsed));
+    // Screens refresh up to 240 times a second. A higher floor would run every spring too fast on them.
+    const dt=waking?.016:Math.min(.06,Math.max(.004,elapsed));
     const nightGoal=Number(lampOn);
     if(nightTravel!==nightGoal){
       const step=Math.min(.055,elapsed)/(motion.matches?.38:1.65);
@@ -921,7 +961,12 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
     bulb.intensity=(14*warmth+peek('lamp')*.40)*lightScale;
     beam.intensity=16*warmth*lightScale;
     model.bulbGlass.emissiveIntensity=.08+2.12*warmth+peek('lamp')*.31;
-    if(held && movingPixels)setResolution(false);
+    if(veil.material.uniforms.frame.value){
+      // The frame that changes the picture can take a while. Start fading on the one after it.
+      if(veilAge===0 && time-veilTaken>400)dropVeil();
+      else if((veilAge+=veilAge?elapsed:Math.min(dt,1/30))>=.15)dropVeil();
+    }
+    if(Boolean(held)!==inHand || (held && movingPixels)){inHand=Boolean(held);setResolution(held?false:movingPixels);}
     if(inspector.paint(time,dt,!software&&!performanceMode)){
       scheduleClock(model.roomClocks.has(held));
       animating=true;
@@ -945,8 +990,8 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
     }
     seatAtDesk(camera.position,aim,narrow,drawerAmount);
     const gazeEase=(motion.matches||flatPan())?1:1-Math.exp(-dt*18);
-    gazeX=Math.abs(gazeX-targetX)<.009?targetX:T.MathUtils.lerp(gazeX,targetX,gazeEase);
-    gazeY=Math.abs(gazeY-targetY)<.009?targetY:T.MathUtils.lerp(gazeY,targetY,gazeEase);
+    gazeX=Math.abs(gazeX-targetX)<.0015?targetX:T.MathUtils.lerp(gazeX,targetX,gazeEase);
+    gazeY=Math.abs(gazeY-targetY)<.0015?targetY:T.MathUtils.lerp(gazeY,targetY,gazeEase);
     camera.position.x+=gazeX*.30;camera.position.y-=gazeY*.17;
     aim.x+=gazeX*.125;aim.y-=gazeY*.065;
     const under=Math.max(0,posture.below),up=Math.max(0,-posture.below);
@@ -980,7 +1025,7 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
     clearTimeout(centerTimer);centerTimer=0;
     if(centeredObject){
       const focus=centeredObject.root.localToWorld(point.copy(centeredObject.point));
-      const strength=motion.matches?1:Math.max(0,Math.min(1,(centerUntil-time)/740));
+      const strength=motion.matches?1:T.MathUtils.smoothstep(centerUntil-time,0,740);
       aim.lerp(focus,strength);
       if(motion.matches && !document.hidden)
         centerTimer=setTimeout(()=>{centerTimer=0;redraw();},Math.ceil(centerUntil-time)+16);
@@ -1015,7 +1060,10 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
       : cameraTravel;
     trackMotion(time,moving);
     model.renderVisible(viewFrustum,engine.shadowMap,renderRoom);
-    projectTargets();
+    const gazeMoving=gazeX!==targetX||gazeY!==targetY;
+    const cameraMoving=posture.move||gazeMoving;
+    projectTargets(cameraMoving);
+    if(veil.material.uniforms.frame.value && !document.hidden)redraw();
     paperFrame=false;
     let clockInView=false;
     if(!performanceMode && !(software && (opened || paperOpen))){
@@ -1037,8 +1085,6 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
       lamp.hidden=false;links.get('plant').hidden=false;
       setTimeout(wakeCharms,900);
     }
-    const gazeMoving=gazeX!==targetX||gazeY!==targetY;
-    const cameraMoving=posture.move||gazeMoving;
     if(cameraMoving)refreshHover(time);
     else if(wasCameraMoving)refreshHover(time,true);
     wasCameraMoving=cameraMoving;
@@ -1063,7 +1109,7 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
   const extraMeshes=[];
   const shown=mesh=>{for(let n=mesh;n;n=n.parent)if(!n.visible)return false;return true;};
   const candidates=[],hits=[];
-  const {leave:leaveDesk,refreshHover,orbiting}=attachDeskPointer(stage,{
+  const {leave:leaveDesk,refreshHover,orbiting,pressing}=attachDeskPointer(stage,{
     targets:links,
     hover(id){
       if(performanceMode)return;
@@ -1326,7 +1372,7 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
   }
   canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();suspendDesk();});
   canvas.addEventListener('webglcontextrestored',()=>{
-    contextLost=false;shaderJob=null;enlarger.ready=false;
+    contextLost=false;shaderJob=null;enlarger.ready=veil.ready=false;
     invalidateShaders();engine.shadowMap.needsUpdate=true;redraw();
   });
   desk.lit=redraw;
