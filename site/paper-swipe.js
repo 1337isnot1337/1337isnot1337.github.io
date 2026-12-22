@@ -26,6 +26,8 @@
       if (sideways || getComputedStyle(event.target).touchAction === 'none') event.preventDefault();
     }, {passive:false});
   }
+  // Back or Escape can put paper away while a finger is still on it. What the finger does next no longer counts.
+  const away = surface => Boolean(surface.closest('[hidden], [inert], dialog:not([open])'));
   // On a phone the project reader comes up from the bottom edge. Pulling its top bar down puts it back,
   // unless the page is scrolled, when the same move scrolls it.
   const phone = matchMedia('(max-width: 680px)');
@@ -37,6 +39,7 @@
   });
   bar.addEventListener('pointermove', event => {
     if (pull?.id !== event.pointerId) return;
+    if (away(sheet)) { pull = null; return; }
     const dy = event.clientY - pull.y;
     if (!pull.dy && Math.hypot(event.clientX - pull.x, dy) < 8) return;
     if (!pull.dy && dy < Math.abs(event.clientX - pull.x)) { pull = null; return; }
@@ -48,7 +51,7 @@
     if (pull?.id !== event.pointerId) return;
     const {dy, time} = pull;
     pull = null;
-    if (!dy) return;
+    if (!dy || away(sheet)) return;
     if (event.type === 'pointerup' && (dy > 110 || (dy > 40 && event.timeStamp - time < 260))) {
       document.querySelector('#close-dialog').click();
       return;
@@ -71,6 +74,7 @@
     });
     surface.addEventListener('pointermove', event => {
       if (swipe?.id !== event.pointerId) return;
+      if (away(surface)) { swipe = null; surface.style.transform = ''; return; }
       const dx = event.clientX - swipe.x, dy = event.clientY - swipe.y;
       if (!swipe.dx && Math.hypot(dx, dy) < 10) return;
       // A steep move is a scroll, and one after a long press selects words. A page held by its corner is already turning.
@@ -90,6 +94,7 @@
       const {dx, time} = swipe;
       swipe = null;
       surface.style.transform = '';
+      if (away(surface)) return;
       const far = Math.abs(dx) > Math.min(110, surface.clientWidth * .28);
       const quick = Math.abs(dx) > 36 && event.timeStamp - time < 260;
       if (event.type === 'pointerup' && (far || quick)) document.querySelector(dx < 0 ? next : previous).click();

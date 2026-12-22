@@ -30,6 +30,9 @@ function open(t, { url = 'https://itsdavis.com/', reduced = false, small = false
   t.after(() => window.close());
   window.matchMedia = query => ({ matches: (reduced && query.includes('reduce')) || (small && query.includes('max-width: 680px')), addEventListener() {} });
   window.scrollTo = window.HTMLElement.prototype.scrollIntoView = () => {};
+  // Browsers reflect this one. JSDOM does not.
+  Object.defineProperty(window.HTMLElement.prototype, 'inert', {
+    get() { return this.hasAttribute('inert'); }, set(value) { this.toggleAttribute('inert', Boolean(value)); } });
   window.visualViewport = Object.assign(new window.EventTarget(), { scale: 1 });
   window.HTMLDialogElement.prototype.showModal = function () { this.open = true; };
   window.HTMLDialogElement.prototype.close = function () {
@@ -164,11 +167,12 @@ function hand(window, surface) {
       pointerType: { value: pointerType }, timeStamp: { value: clock += 80 } });
     target.dispatchEvent(event);
   };
-  return (dx, dy = 0, target = surface, pointerType = 'touch', held = 0) => {
+  return (dx, dy = 0, target = surface, pointerType = 'touch', held = 0, midway = () => {}) => {
     point('pointerdown', 200, 200, target, pointerType);
     clock += held;
     point('pointermove', 200 + dx / 2, 200 + dy / 2, target, pointerType);
     point('pointermove', 200 + dx, 200 + dy, target, pointerType);
+    midway();
     point('pointerup', 200 + dx, 200 + dy, target, pointerType);
   };
 }
@@ -289,6 +293,29 @@ test('pulling the reader down by its top bar puts it back; a short pull or a scr
   assert.equal(sheet.open, false);
   assert.equal(sheet.style.transform, '');
   assert.equal(small.motions.filter(motion => motion.element === sheet).at(-1).frames[0].transform, 'translateY(160px)');
+});
+
+test('a finger still on paper that has been put away does nothing', async t => {
+  const book = desk(t, { scripts: ['studio.js', 'paper-swipe.js'] });
+  book.doc.querySelector('[data-object="book"]').click();
+  const spread = book.doc.querySelector('.notebook-spread');
+  hand(book.window, spread)(-140, 0, spread, 'touch', 0, () => book.doc.querySelector('.back-to-desk').click());
+  assert.equal(book.doc.querySelector('.stationery').dataset.open, undefined, 'the notebook stays closed');
+  assert.equal(spread.style.transform, '');
+
+  for (const part of ['#detail-slot', '.modal-top']) {
+    const { window, doc } = await reader(t, { small: true });
+    const dialog = doc.querySelector('.open-project'), surface = doc.querySelector(part), address = window.location.href;
+    let pressed = 0;
+    for (const id of ['#next-detail', '#close-dialog']) doc.querySelector(id).addEventListener('click', () => pressed++);
+    const move = part === '.modal-top' ? [0, 160] : [-140, 0];
+    hand(window, surface)(...move, surface, 'touch', 0, () => dialog.close());
+    await wait(window);
+    assert.equal(pressed, 0, part);
+    assert.equal(dialog.open, false, part);
+    assert.equal(window.location.href, address, part);
+    assert.equal(surface.style.transform, '', part);
+  }
 });
 
 test('an experiment claims a sideways drag and leaves scrolling alone', async t => {
