@@ -1134,6 +1134,7 @@ async function settle(page, selector) {
    assert.equal(await printable.locator('.open-project').evaluate(el=>el.matches(':modal')),true,'reader returns to modal after printing');
    assert.equal(await printable.locator('dialog .outbound').evaluate(el=>el===document.activeElement),true,'printing preserves reader focus');
    if(printWidth===390) {
+    await settle(printable,'.open-project[open]');
     const restored=await printable.locator('.open-project').boundingBox();
     assert.ok(Math.abs(restored.width-390)<1 && restored.y>=32 && Math.abs(restored.y+restored.height-800)<1,'phone reader restores the visible desk margin after printing');
    }
