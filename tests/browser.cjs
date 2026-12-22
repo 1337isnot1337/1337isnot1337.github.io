@@ -1215,6 +1215,7 @@ async function assertLowersInPlace(page, selector) {
   assert.equal(await touch.locator('.open-project').evaluate(sheet=>sheet.style.transform),'','a pulled reader leaves nothing behind');
   // Chromium can run a hidden fling after a quick sideways drag and drop the next tap.
   for(const [address,toy] of [['#desk-sound','.desk-spectrum'],['#desk-war','.desk-playing-cards > div']]){
+    await touch.goto('about:blank');
     await touch.goto(base+'/boring/'+address);
     await touch.locator(toy).first().scrollIntoViewIfNeeded();
     const drag=await touch.locator(toy).first().boundingBox(),y=Math.round(drag.y+drag.height/2);
@@ -1226,6 +1227,8 @@ async function assertLowersInPlace(page, selector) {
     await touch.touchscreen.tap(195,Math.max(8,drag.y-30));
     await touch.waitForFunction(()=>window.taps===1,null,{timeout:3000});
   }
+  // Leave the page whose clicks were only counted.
+  await touch.goto('about:blank');
   await touch.goto(base+'/boring/#about');
   const story=touch.locator('#physics-story-title');
   await story.scrollIntoViewIfNeeded();
