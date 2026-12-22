@@ -1203,6 +1203,16 @@ async function assertLowersInPlace(page, selector) {
   await touch.goto(base+'/boring/#conway');
   await touch.locator('.open-project[open]').waitFor();
   await assertLowersInPlace(touch,'.open-project');
+  await touch.goto(base+'/boring/#conway');
+  await touch.locator('.open-project[open]').waitFor();
+  await settle(touch,'.open-project');
+  const topBar=await touch.locator('.modal-top').boundingBox();
+  const grip={x:topBar.x+topBar.width/2,y:topBar.y+topBar.height/2,id:1};
+  await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[grip]});
+  for(let step=1;step<=6;step++)await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{...grip,y:grip.y+step*30}]});
+  await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+  await touch.waitForFunction(()=>!document.querySelector('.open-project').open);
+  assert.equal(await touch.locator('.open-project').evaluate(sheet=>sheet.style.transform),'','a pulled reader leaves nothing behind');
   // Chromium can run a hidden fling after a quick sideways drag and drop the next tap.
   for(const [address,toy] of [['#desk-sound','.desk-spectrum'],['#desk-war','.desk-playing-cards > div']]){
     await touch.goto(base+'/boring/'+address);

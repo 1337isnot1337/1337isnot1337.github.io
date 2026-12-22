@@ -24,11 +24,11 @@ function recordMotion(window) {
   };
   return motions;
 }
-function open(t, { url = 'https://itsdavis.com/', reduced = false, scripts }) {
+function open(t, { url = 'https://itsdavis.com/', reduced = false, small = false, scripts }) {
   const dom = new JSDOM(html, { url, runScripts: 'outside-only', pretendToBeVisual: true });
   const { window } = dom, doc = window.document;
   t.after(() => window.close());
-  window.matchMedia = query => ({ matches: reduced && query.includes('reduce'), addEventListener() {} });
+  window.matchMedia = query => ({ matches: (reduced && query.includes('reduce')) || (small && query.includes('max-width: 680px')), addEventListener() {} });
   window.scrollTo = window.HTMLElement.prototype.scrollIntoView = () => {};
   window.visualViewport = Object.assign(new window.EventTarget(), { scale: 1 });
   window.HTMLDialogElement.prototype.showModal = function () { this.open = true; };
@@ -242,6 +242,33 @@ test('a page turn claims the finger, and a scroll does not', async t => {
   assert.equal(claimed(), true, 'a page turn');
   point('pointerup', 170, 202);
   assert.equal(claimed(), false, 'after letting go');
+});
+
+test('pulling the reader down by its top bar puts it back; a short pull or a scrolled page does not', async t => {
+  const { window, doc } = await reader(t);
+  const dialog = doc.querySelector('.open-project');
+  hand(window, doc.querySelector('.modal-top'))(0, 160);
+  await wait(window);
+  assert.equal(dialog.open, true, 'a wide screen keeps its reader');
+
+  const small = await reader(t, { small: true });
+  const sheet = small.doc.querySelector('.open-project'), top = small.doc.querySelector('.modal-top');
+  const pull = hand(small.window, top);
+  pull(0, 30);
+  assert.equal(sheet.open, true);
+  assert.equal(sheet.style.transform, '', 'a short pull settles back');
+  pull(60, 20);
+  assert.equal(sheet.open, true, 'a sideways move');
+  sheet.scrollTop = 40;
+  pull(0, 160);
+  await wait(small.window);
+  assert.equal(sheet.open, true, 'a scrolled page');
+  sheet.scrollTop = 0;
+  pull(0, 160);
+  await wait(small.window);
+  assert.equal(sheet.open, false);
+  assert.equal(sheet.style.transform, '');
+  assert.equal(small.motions.filter(motion => motion.element === sheet).at(-1).frames[0].transform, 'translateY(160px)');
 });
 
 test('an experiment claims a sideways drag and leaves scrolling alone', async t => {
