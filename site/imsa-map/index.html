@@ -62,12 +62,14 @@
       a {
         text-decoration: underline;
       }
+      body > [data-citation-note] { width: auto; margin: 34px 0 0; }
       @media print {
         @page { size: auto; margin: 12mm; }
         body { width: 100%; margin: 0; color: #222; background: #fff; }
         h1 { font-size: 24pt; margin-bottom: 18pt; }
         body:has(.schedule-results) header a,
         body:has(.schedule-results) header p,
+        body:has(.schedule-results) > [data-citation-note],
         body:has(.schedule-results) form > textarea,
         body:has(.schedule-results) form > p,
         body:has(.schedule-results) form > button { display: none; }
@@ -114,6 +116,9 @@
         await init({ module_or_path: binary });
         requestAnimationFrame(() => {
           document.body.prepend(header);
+          // The tool replaces everything outside the header, so the note waits there until the tool is up.
+          const note = header.querySelector("[data-citation-note]");
+          if (note) document.body.append(note);
           const params = new URLSearchParams(location.search);
           if (params.get("example") === "1") {
             const mat = params.get("mat") === "3" ? 3 : 2;
@@ -131,6 +136,22 @@
           document
             .querySelector("textarea")
             ?.setAttribute("aria-label", "PowerSchool schedule");
+          // Bring the room lists up once someone asks for them. The example on arrival stays put.
+          const form = document.querySelector("form");
+          form?.addEventListener("pointerdown", () => { form.dataset.asked = ""; });
+          form?.addEventListener("keydown", event => {
+            form.dataset.asked = "";
+            if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) form.requestSubmit();
+          });
+          form?.addEventListener("submit", () => {
+            if (!("asked" in form.dataset)) return;
+            requestAnimationFrame(() => requestAnimationFrame(() => {
+              const results = document.querySelector(".schedule-results");
+              if (!results || results.getBoundingClientRect().top < innerHeight * .4) return;
+              const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+              results.scrollIntoView({ block: "start", behavior: still ? "instant" : "smooth" });
+            }));
+          });
         });
       } catch {
         const message = document.querySelector("#schedule-loading") || document.createElement("p");

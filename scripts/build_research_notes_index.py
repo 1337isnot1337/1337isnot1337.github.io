@@ -71,7 +71,7 @@ def render(entries: list[dict]) -> str:
     categorized = defaultdict(list)
     for item in entries:
         categorized[item["kind"]].append(item)
-    sections = []
+    sections, jumps = [], []
     for heading, key in SECTIONS:
         group = categorized.get(key, [])
         if not group:
@@ -85,7 +85,8 @@ def render(entries: list[dict]) -> str:
                     if entry["lastmod"] else "")
             lis.append(f'<li><a href="{url}">{title}</a>'
                        f'<span class="note-details">{source} {when}</span></li>')
-        sections.append(f'<section class="notes-section"><h2>{heading} '
+        jumps.append(f'<a href="#{key}">{heading} <small>{len(group)}</small></a>')
+        sections.append(f'<section class="notes-section" id="{key}"><h2>{heading} '
                         f'<small>{len(group)}</small></h2><ul class="notes-list">{"".join(lis)}</ul></section>')
     graph = {
         "@context": "https://schema.org",
@@ -126,11 +127,12 @@ def render(entries: list[dict]) -> str:
   <meta name="twitter:image" content="{SITE}/assets/share/research-notes-v1.jpg">
   <meta name="twitter:image:alt" content="Research notes. The orbit diagram on the green book on my shelf.">
   <link rel="icon" href="/assets/prints/favicon.png">
-  <link rel="stylesheet" href="/shelf.css?v=36">
-  <link rel="stylesheet" href="/projects/project-pages.css?v=5">
-  <link rel="stylesheet" href="/research-notes/notes.css?v=4">
+  <link rel="stylesheet" href="/shelf.css?v=37">
+  <link rel="stylesheet" href="/projects/project-pages.css?v=6">
+  <link rel="stylesheet" href="/research-notes/notes.css?v=5">
   <link rel="stylesheet" href="/desk-extras.css?v=13">
   <script defer src="/project-paper.js?v=3"></script>
+  <script defer src="/research-notes/notes.js?v=1"></script>
   <script type="application/ld+json">{structured}</script>
 </head>
 <body>
@@ -146,6 +148,12 @@ def render(entries: list[dict]) -> str:
     <p class="lead">{len(entries):,} notes, calculations and verification records from Solved Conjectures.</p>
     <p>These notes include work in progress. See the <a href="/solved-conjectures/">results catalogue</a> for proofs and counterexamples.</p>
   </section>
+  <nav class="notes-jump" aria-label="Kinds of notes">{"".join(jumps)}</nav>
+  <form class="notes-tools" role="search" hidden>
+    <input type="search" name="q" aria-label="Filter notes by title, file or date" placeholder="Filter notes…" autocomplete="off" spellcheck="false">
+    <label><input type="checkbox" name="newest"> Newest first</label>
+    <output></output>
+  </form>
   <div class="notes-sections">{"".join(sections)}</div>
   <section class="related"><h2>Related work</h2>
     <div class="related-links"><a href="/solved-conjectures/">Results and proofs</a><a href="/solved-conjectures/docs/lean-status/">Lean verification status</a><a href="/projects/">All projects</a></div>
