@@ -141,7 +141,7 @@ async function buildAssets(output) {
 
   // Preserve independent error handling for the shelf, reader, workbench and graph.
   // Keep the remaining paper scripts in their original order.
-  const paperScripts = ['internship-card.js', 'paper-dismiss.js', 'desk-paper-extras.js', 'project-paper.js'];
+  const paperScripts = ['internship-card.js', 'paper-dismiss.js', 'paper-swipe.js', 'desk-paper-extras.js', 'project-paper.js'];
   const paper = [];
   html = html.replace(/<script defer src="\/([\w-]+\.js)\?[^"]+"><\/script>/g, (tag, name) => {
     if (controls.includes(name)) return '';

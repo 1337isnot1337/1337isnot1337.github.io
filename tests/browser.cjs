@@ -1167,17 +1167,28 @@ async function settle(page, selector) {
   }
   await touch.locator('dialog[open]').waitFor();
   await settle(touch,'.open-project[open]');
+  async function swipeLeft(level){
+    await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:310,y:level,id:1}]});
+    for(let step=1;step<=6;step++)await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:310-step*35,y:level,id:1}]});
+    await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+  }
   const firstProject=await touch.locator('.open-project').getAttribute('aria-labelledby');
   const words=await touch.locator('#detail-slot .detail-heading').boundingBox();
   const level=Math.round(words.y+words.height/2);
-  await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:310,y:level,id:1}]});
-  for(let step=1;step<=6;step++)await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:310-step*35,y:level,id:1}]});
-  await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+  await swipeLeft(level);
   await touch.waitForFunction(id=>document.querySelector('.open-project').getAttribute('aria-labelledby')!==id,firstProject);
   assert.equal(await touch.locator('dialog[open]').count(),1,'a swipe turns the page and keeps the reader open');
   assert.deepEqual(touchErrors,[]);
   await touch.locator('#close-dialog').tap();
   await touch.waitForFunction(()=>!document.body.classList.contains('modal-open'));
+  await touch.goto(base+'/boring/#about');
+  const story=touch.locator('#physics-story-title');
+  await story.scrollIntoViewIfNeeded();
+  const line=await story.boundingBox();
+  await swipeLeft(Math.round(line.y+line.height/2));
+  await touch.locator('#about-robotics').waitFor();
+  assert.ok(touch.url().endsWith('#about-robotics'),'a swipe turns the notebook page');
+  assert.equal(await story.isVisible(),false);
   await touch.goto(base);
   await enterDeskRoom(touch);
   const pen=await touch.locator('[data-object="pencil"]').boundingBox();

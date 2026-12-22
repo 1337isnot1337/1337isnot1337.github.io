@@ -45,7 +45,7 @@ function open(t, { url = 'https://itsdavis.com/', reduced = false, scripts }) {
   } };
 }
 function desk(t, options) {
-  const page = open(t, { ...options, scripts: ['studio.js'] });
+  const page = open(t, { scripts: ['studio.js'], ...options });
   page.doc.documentElement.dataset.view = 'desk';
   page.run();
   page.reader = page.doc.querySelector('.desk-reading');
@@ -153,8 +153,44 @@ test('a closed dialog keeps its picture for one motion, and reopening clears it'
   }
 });
 
+// Each touch step takes 80 ms unless a test asks for a slower hand.
+function hand(window, surface) {
+  let clock = 0;
+  Object.defineProperty(surface, 'clientWidth', { value: 390, configurable: true });
+  const point = (type, x, y, target, pointerType) => {
+    const event = new window.MouseEvent(type, { bubbles: true, clientX: x, clientY: y });
+    Object.defineProperties(event, { pointerId: { value: 7 }, isPrimary: { value: true },
+      pointerType: { value: pointerType }, timeStamp: { value: clock += 80 } });
+    target.dispatchEvent(event);
+  };
+  return (dx, dy = 0, target = surface, pointerType = 'touch') => {
+    point('pointerdown', 200, 200, target, pointerType);
+    point('pointermove', 200 + dx / 2, 200 + dy / 2, target, pointerType);
+    point('pointermove', 200 + dx, 200 + dy, target, pointerType);
+    point('pointerup', 200 + dx, 200 + dy, target, pointerType);
+  };
+}
+
+test('a sideways swipe turns a notebook page, unless its corner is already in the hand', t => {
+  const { window, doc } = desk(t, { scripts: ['studio.js', 'paper-swipe.js'] });
+  doc.querySelector('[data-object="book"]').click();
+  const spread = doc.querySelector('.notebook-spread'), swipe = hand(window, spread);
+  const shown = () => spread.querySelector('[data-leaf]:not([hidden])').dataset.leaf;
+  const first = shown();
+  swipe(-140);
+  const second = shown();
+  assert.notEqual(second, first);
+  swipe(140);
+  assert.equal(shown(), first);
+  const leaf = spread.querySelector('[data-leaf]:not([hidden])');
+  leaf.dataset.pageCurl = '';
+  swipe(-140);
+  assert.equal(shown(), first);
+  assert.equal(spread.style.transform, '');
+});
+
 async function reader(t, options) {
-  const page = open(t, { url: 'https://itsdavis.com/boring/', ...options, scripts: ['paper-dismiss.js', 'shelf.js'] });
+  const page = open(t, { url: 'https://itsdavis.com/boring/', ...options, scripts: ['paper-dismiss.js', 'paper-swipe.js', 'shelf.js'] });
   page.window.history.replaceState(null, '', '/boring/#conway');
   page.run();
   page.slot = page.doc.querySelector('#detail-slot');
@@ -188,21 +224,7 @@ test('a closing reader keeps its words until it is down, even when another proje
 
 test('a sideways swipe turns the project page; scrolling, short drags and controls do not', async t => {
   const { window, slot, shown } = await reader(t);
-  let clock = 0;
-  Object.defineProperty(window.document.querySelector('.open-project'), 'clientWidth', { value: 390 });
-  const point = (type, x, y, target = slot, pointerType = 'touch') => {
-    const event = new window.MouseEvent(type, { bubbles: true, clientX: x, clientY: y });
-    Object.defineProperties(event, { pointerId: { value: 7 }, isPrimary: { value: true },
-      pointerType: { value: pointerType }, timeStamp: { value: clock += 80 } });
-    target.dispatchEvent(event);
-  };
-  const swipe = (dx, dy, target, pointerType) => {
-    point('pointerdown', 200, 200, target, pointerType);
-    point('pointermove', 200 + dx / 2, 200 + dy / 2, target, pointerType);
-    point('pointermove', 200 + dx, 200 + dy, target, pointerType);
-    point('pointerup', 200 + dx, 200 + dy, target, pointerType);
-    return shown();
-  };
+  const move = hand(window, slot), swipe = (...step) => { move(...step); return shown(); };
   assert.equal(swipe(-6, 120), 'conway', 'vertical scroll');
   assert.equal(swipe(-24, 0), 'conway', 'short drag');
   assert.equal(slot.style.transform, '');

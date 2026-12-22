@@ -189,7 +189,7 @@ The data comes from `incidentmesh` at `7bb27809e5a5278963a7186ebe3604246cbfbc9f`
 
 A quick horizontal drag lets the room coast and settle, and pressing it again stops it. A slow drag stops where it is let go. Escape, Home or two quick taps on bare room turn it back to the desk. Coasting belongs to normal mode on a graphics device; performance mode, software rendering and reduced motion stop with the finger.
 
-Sheets, readers, photographs and cards rise from the object that was picked up and go back down toward it. Closing one is immediate for the address, focus and the desk behind it: only its picture lingers, for less than a fifth of a second, and it takes no input. Next and previous arrive from the side they are on, for notebook pages, rooms, experiments and projects. Notebook tabs stay where they are while they are in view. On a touch screen a sideways swipe turns a project page, except on something that takes a drag or scrolls sideways itself. Reduced motion skips all of this.
+Sheets, readers, photographs and cards rise from the object that was picked up and go back down toward it. Closing one is immediate for the address, focus and the desk behind it: only its picture lingers, for less than a fifth of a second, and it takes no input. Next and previous arrive from the side they are on, for notebook pages, rooms, experiments and projects. Notebook tabs stay where they are while they are in view. On a touch screen a sideways swipe turns a project page or a notebook page, except on something that takes a drag or scrolls sideways itself. Reduced motion skips all of this.
 
 Resting the pointer on a link to another short page fetches it early. The result collection waits for a click because of its size.
 

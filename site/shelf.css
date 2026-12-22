@@ -628,7 +628,7 @@ h1 {
 #detail-slot > .detail {
   padding: clamp(20px, 3vw, 33px);
 }
-#detail-slot { touch-action: pan-y pinch-zoom; }
+#detail-slot, .notebook-spread { touch-action: pan-y pinch-zoom; }
 .toy {
   padding: 14px;
   background: #f4ebe6;
