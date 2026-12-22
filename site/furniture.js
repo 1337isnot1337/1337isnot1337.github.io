@@ -962,7 +962,7 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
     if(veil.material.uniforms.frame.value){
       // The frame that changes the picture can take a while. Start fading on the one after it.
       if(veilAge===0 && time-veilTaken>400)dropVeil();
-      else if((veilAge+=Math.min(dt,1/30))>=.15)dropVeil();
+      else if((veilAge+=veilAge?elapsed:Math.min(dt,1/30))>=.15)dropVeil();
     }
     if(Boolean(held)!==inHand || (held && movingPixels)){inHand=Boolean(held);setResolution(held?false:movingPixels);}
     if(inspector.paint(time,dt,!software&&!performanceMode)){

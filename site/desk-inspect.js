@@ -60,9 +60,9 @@ export function inspectDeskObjects(stage,engine,room,deskCamera,getModel,redraw,
   screen.frustumCulled=false;screen.renderOrder=-1000;display.add(screen);
   let active='',source=null,snapshot=null,opener=null,using=false,press=null,tap=null,working=null;
   let yaw=0,pitch=0,radius=1,aspect=0,part='',control='';
-  let zoom=0,zoomTarget=0,fitDistance=1,liftAge=Infinity,liftScale=1;
+  let zoom=0,zoomTarget=0,fitDistance=1,liftStarted=-Infinity,liftScale=1;
   // The hand sets yaw and pitch. The object follows them closely, and turns on for a moment after a flick.
-  let shownYaw=0,shownPitch=0,spin=null,settling=false,lively=false;
+  let shownYaw=0,shownPitch=0,spin=null,settling=false,lively=false,building=false;
   const turns=[];
   const liftOffset=new T.Vector2();
   const loader=new T.TextureLoader();
@@ -109,7 +109,7 @@ export function inspectDeskObjects(stage,engine,room,deskCamera,getModel,redraw,
     surface.setAttribute('aria-label',id.startsWith('room-') ? turnLabel+' Press Enter to open the source.' : id==='tape' ? turnLabel+' Press Enter to wind the reels.' : turnLabel);
     spin=null;settling=false;turns.length=0;
     use.hidden=!action;use.textContent=id==='cup'?life.cupAction():action||'';
-    restPose();shownYaw=yaw;shownPitch=pitch;zoom=zoomTarget=0;liftAge=Infinity;
+    restPose();shownYaw=yaw;shownPitch=pitch;zoom=zoomTarget=0;liftStarted=-Infinity;
     life.inspect('',active,null,'open');
     source=null;aspect=0;stage.classList.add('inspecting');
     dialog.showModal();surface.focus({preventScroll:true});redraw();
@@ -294,6 +294,7 @@ export function inspectDeskObjects(stage,engine,room,deskCamera,getModel,redraw,
     const ratio=stage.clientWidth/stage.clientHeight;
     if(source!==item || ratio!==aspect){
       const firstPickup=!source;
+      building=true;
       aspect=ratio;source=item;releasePrint();stand.clear();
       const copy=item.clone(true);
       if(item.userData.roomPoster)copy.traverse(node=>node.layers.enable(0));
@@ -331,7 +332,7 @@ export function inspectDeskObjects(stage,engine,room,deskCamera,getModel,redraw,
       if(firstPickup && !motion.matches){
         const r=surface.getBoundingClientRect(), anchor=opener?.getBoundingClientRect();
         const halfHeight=fitDistance*halfAngle;
-        liftAge=0;
+        liftStarted=Infinity;
         liftScale=anchor?.width ? T.MathUtils.clamp(Math.max(anchor.width,anchor.height)/(.65*Math.min(r.width,r.height)),.14,.72) : .70;
         liftOffset.set(anchor?.width ? ((anchor.x+anchor.width/2-r.x)/r.width*2-1)*halfHeight*ratio : 0,
           anchor?.height ? (1-(anchor.y+anchor.height/2-r.y)/r.height*2)*halfHeight : -halfHeight*.25);
@@ -340,11 +341,11 @@ export function inspectDeskObjects(stage,engine,room,deskCamera,getModel,redraw,
     zoom=Math.abs(zoom-zoomTarget)<.002||motion.matches?zoomTarget:
       T.MathUtils.lerp(zoom,zoomTarget,1-Math.exp(-dt*32));
     camera.position.z=fitDistance/Math.exp(zoom);
-    // The first frame also builds the copy. Counting its time would skip most of the lift.
-    const step=Math.min(dt,1/30);
-    const progress=motion.matches?1:Math.min(1,liftAge/170);
+    // The first frame also builds the copy. Counting its time would skip most of the lift, so start on the next.
+    if(liftStarted===Infinity&&!building)liftStarted=time-Math.min(dt,1/30)*1000;
+    building=false;
+    const progress=motion.matches?1:T.MathUtils.clamp((time-liftStarted)/170,0,1);
     const remaining=(1-progress)**3;
-    liftAge+=step*1000;
     backdrop.uniforms.focus.value=1-remaining;
     if(backdrop.uniforms.room.value){
       if(progress<1)backdrop.uniforms.sharp.value=(1-progress)**2;
@@ -361,12 +362,12 @@ export function inspectDeskObjects(stage,engine,room,deskCamera,getModel,redraw,
     }
     lively=softBackdrop;
     if(spin){
-      const kept=Math.exp(-step/.2);
+      const kept=Math.exp(-dt/.2);
       rotate(spin.x*.2*(1-kept),spin.y*.2*(1-kept)*.6);
       spin.x*=kept;spin.y*=kept;
       if(Math.hypot(spin.x,spin.y)<.05)spin=null;
     }
-    const ease=lively&&!motion.matches?1-Math.exp(-step*(settling?13:45)):1;
+    const ease=lively&&!motion.matches?1-Math.exp(-dt*(settling?13:45)):1;
     shownYaw=Math.abs(yaw-shownYaw)<.0008?yaw:T.MathUtils.lerp(shownYaw,yaw,ease);
     shownPitch=Math.abs(pitch-shownPitch)<.0008?pitch:T.MathUtils.lerp(shownPitch,pitch,ease);
     const turning=Boolean(spin)||shownYaw!==yaw||shownPitch!==pitch;
