@@ -57,7 +57,7 @@ test('templates hold image addresses as data until they are shown', () => {
 });
 test('the desk orbits continuously around the back and reverses through the same angles', () => {
   const { window } = new JSDOM('', { runScripts: 'outside-only' });
-  const source = fs.readFileSync('site/desk-view.js', 'utf8').replace('export function', 'function');
+  const source = fs.readFileSync('site/desk-view.js', 'utf8').replaceAll('export function','function');
   window.eval(source);
   const camera = window.deskView();
   const angles = [0];
@@ -75,7 +75,7 @@ test('the desk orbits continuously around the back and reverses through the same
 });
 test('mouse steering takes the long way around and stops in the middle of the stage', () => {
   const { window } = new JSDOM('', { runScripts: 'outside-only' });
-  window.eval(fs.readFileSync('site/desk-view.js', 'utf8').replace('export function','function'));
+  window.eval(fs.readFileSync('site/desk-view.js', 'utf8').replaceAll('export function','function'));
   const camera = window.deskView();
   assert.equal(camera.look(.599,-.399), false);
   assert.equal(camera.step(1/60,true).yaw, 0);
@@ -100,7 +100,7 @@ test('mouse steering takes the long way around and stops in the middle of the st
 });
 test('steering begins in the wider edge zones and speeds up toward each edge', () => {
   const { window } = new JSDOM('', { runScripts: 'outside-only' });
-  window.eval(fs.readFileSync('site/desk-view.js', 'utf8').replace('export function','function'));
+  window.eval(fs.readFileSync('site/desk-view.js', 'utf8').replaceAll('export function','function'));
   function movement(x,y){
     const camera=window.deskView();
     assert.equal(camera.look(x,y),true);
@@ -130,10 +130,10 @@ test('desk controls preserve keyboard focus, browser zoom, and shelf arrow keys'
   let nextFrame;
   dom.window.requestAnimationFrame = frame => { nextFrame=frame; return 1; };
   dom.window.cancelAnimationFrame = () => { nextFrame=null; };
-  const arrows = fs.readFileSync('site/desk-arrows.js', 'utf8').replace('export function', 'function');
+  const arrows = fs.readFileSync('site/desk-arrows.js', 'utf8').replaceAll('export function','function');
   dom.window.eval(arrows);
   const source = fs.readFileSync('site/desk-pointer.js', 'utf8')
-    .replace(/^import[^\n]*\n/,'').replace('export function', 'function');
+    .replace(/^import[^\n]*\n/,'').replaceAll('export function','function');
   dom.window.eval(source);
   const stage = document.querySelector('.is-rendered');
   const canvas = stage.querySelector('canvas');
@@ -241,8 +241,8 @@ test('Escape, Home or two quick taps on the bare room turn it back to the desk',
   const { document, MouseEvent, KeyboardEvent, PointerEvent } = dom.window;
   dom.window.requestAnimationFrame = () => 1;
   dom.window.cancelAnimationFrame = () => {};
-  dom.window.eval(fs.readFileSync('site/desk-arrows.js', 'utf8').replace('export function', 'function'));
-  dom.window.eval(fs.readFileSync('site/desk-pointer.js', 'utf8').replace(/^import[^\n]*\n/, '').replace('export function', 'function'));
+  dom.window.eval(fs.readFileSync('site/desk-arrows.js', 'utf8').replaceAll('export function','function'));
+  dom.window.eval(fs.readFileSync('site/desk-pointer.js', 'utf8').replace(/^import[^\n]*\n/, '').replaceAll('export function','function'));
   const stage = document.querySelector('.is-rendered'), canvas = stage.querySelector('canvas');
   stage.setPointerCapture = () => {};
   stage.hasPointerCapture = () => false;

@@ -25,6 +25,21 @@ const edgeSpeed=(value,threshold)=>{
   return Math.sign(value)*edge*(.25+.75*edge);
 };
 
+// How fast a hand was moving as it let go, from its last moments. Null when it had already stopped.
+export function flickSpeed(samples,time,least,most){
+  const recent=samples.filter(sample=>time-sample.time<90);
+  // The first sample only marks where the measured stretch began.
+  const start=recent.shift();
+  if(!recent.length)return null;
+  const seconds=Math.max(16,time-start.time)/1000;
+  let x=0,y=0;
+  for(const sample of recent){x+=sample.x;y+=sample.y;}
+  const speed=Math.hypot(x,y)/seconds;
+  if(speed<least)return null;
+  const scale=Math.min(1,most/speed)/seconds;
+  return {x:x*scale,y:y*scale};
+}
+
 export function deskView(){
   let travel=0,depth=0,yaw=0,pitch=0,moving=false;
   let zoom=0, zoomTarget=0, lookX=0, lookY=0, lookDelay=0;
@@ -48,18 +63,10 @@ export function deskView(){
   }
 
   function release(time){
-    const recent=samples.filter(sample=>time-sample.time<90);
+    const speed=flickSpeed(samples,time,.3,2.4);
     samples.length=0;
-    // The first sample only marks where the measured stretch began.
-    const start=recent.shift();
-    if(!recent.length)return false;
-    const seconds=Math.max(16,time-start.time)/1000;
-    let x=0,y=0;
-    for(const sample of recent){x+=sample.x;y+=sample.y;}
-    const speed=Math.hypot(x,y)/seconds;
-    if(speed<.3)return false;
-    const scale=Math.min(1,2.4/speed)/seconds;
-    glide={x:x*scale,y:y*scale*.6};
+    if(!speed)return false;
+    glide={x:speed.x,y:speed.y*.6};
     return true;
   }
 
@@ -157,7 +164,7 @@ export function deskView(){
     zoom=zoomTarget+(ahead+push)*fade;zoomSpeed=(zoomSpeed-28*push)*fade;
     if(reduced||Math.abs(zoom-zoomTarget)<.0004&&Math.abs(zoomSpeed)<.02){zoom=zoomTarget;zoomSpeed=0;}
 
-    moving=waiting||Boolean(glide||homing||steerX||steerY)||travel!==lastTravel||depth!==lastDepth||Math.abs(yaw-angle)>.000001||pitch!==depth||zoom!==zoomTarget;
+    moving=waiting||Boolean(glide||homing)||travel!==lastTravel||depth!==lastDepth||Math.abs(yaw-angle)>.000001||pitch!==depth||zoom!==zoomTarget;
     return {
       yaw:heading, below:pitch, above:Math.max(0,-pitch)/upwardTravel, zoom:Math.exp(zoom), rear:Math.abs(heading)>2.24?Math.sign(heading):0,
       move:moving

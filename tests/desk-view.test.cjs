@@ -177,3 +177,111 @@ test('facing the desk turns home smoothly from anywhere and yields to a new gest
   interrupted.drag(.02, 0, 5000);
   assert.ok(Math.abs(settle(interrupted).pose.yaw) > .2, 'a drag takes the camera back');
 });
+
+// Every step of a movement, until the camera rests.
+function steps(view, read, limit = 400) {
+  const moves = [];
+  let last = read(view.step(0, false)), pose;
+  do {
+    pose = view.step(1 / 60, false);
+    moves.push(read(pose) - last);
+    last = read(pose);
+  } while (pose.move && moves.length < limit);
+  return moves;
+}
+
+test('a coast and a turn home end without a twitch', async () => {
+  const { deskView } = await viewModule;
+  const view = deskView();
+  flick(view);
+  for (let i = 0; i < 6; i++) view.step(1 / 60, false);
+  const coast = steps(view, pose => pose.yaw);
+  for (let i = 1; i < coast.length; i++)
+    assert.ok(coast[i] <= coast[i - 1] + .0005, 'step ' + i + ' of a coast is no longer than the one before');
+  const away = deskView();
+  away.drag(-1.6, -.3);
+  settle(away);
+  away.face();
+  const home = steps(away, pose => pose.yaw).map(Math.abs);
+  const peak = home.indexOf(Math.max(...home));
+  for (let i = 1; i < home.length; i++) {
+    const change = home[i] - home[i - 1];
+    assert.ok(i <= peak ? change > -.0005 : change < .0005, 'the turn home speeds up once and slows down once');
+  }
+});
+
+test('edge steering builds up and dies away', async () => {
+  const { deskView } = await viewModule;
+  const view = deskView();
+  view.look(1, 0);
+  let last = 0;
+  const speeds = [];
+  for (let i = 0; i < 60; i++) {
+    const { yaw } = view.step(1 / 60, false);
+    speeds.push(last - yaw);
+    last = yaw;
+  }
+  const first = speeds.findIndex(speed => speed > 0), top = speeds.at(-1);
+  assert.ok(speeds[first + 2] < top * .5 && speeds[first + 30] > top * .9);
+  view.look(0, 0);
+  const slowing = steps(view, pose => -pose.yaw);
+  assert.ok(slowing[0] > top * .6, 'the room does not stop dead');
+  assert.ok(slowing.length < 40, 'it stops soon');
+  view.look(1, 0);
+  for (let i = 0; i < 40; i++) view.step(1 / 60, false);
+  view.look(0, 0);
+  view.halt();
+  assert.ok(steps(view, pose => pose.yaw).length < 14, 'a press stops it at once');
+  const ceiling = deskView();
+  ceiling.look(0, -1);
+  for (let i = 0; i < 240; i++) ceiling.step(1 / 60, false);
+  assert.equal(ceiling.step(1 / 60, false).move, false, 'a pointer left at the top edge lets the desk rest');
+});
+
+test('a notch of the wheel eases in as well as out, at any refresh rate', async () => {
+  const { deskView } = await viewModule;
+  const view = deskView();
+  view.wheel(-120);
+  const zoom = steps(view, pose => Math.log(pose.zoom));
+  assert.ok(zoom[0] < Math.max(...zoom) * .6, 'the first frame is not the largest step');
+  const after = [60, 144, 240].map(rate => {
+    const screen = deskView();
+    screen.step(1 / rate, false);
+    screen.wheel(-120);
+    screen.drag(.3, 0);
+    // The first frame counts as one sixtieth of a second on every screen.
+    screen.step(1 / 60, false);
+    let pose;
+    for (let i = 0; i < rate / 12; i++) pose = screen.step(1 / rate, false);
+    return [pose.zoom, pose.yaw];
+  });
+  for (const [zoomed, turned] of after) {
+    assert.ok(Math.abs(zoomed - after[0][0]) < .004);
+    assert.ok(Math.abs(turned - after[0][1]) < .004);
+  }
+});
+
+test('a steady hand turns the room steadily past the corner of the desk', async () => {
+  const { deskView } = await viewModule;
+  const view = deskView();
+  const turns = [];
+  let last = 0;
+  for (let i = 0; i < 160; i++) {
+    view.drag(-.006, 0);
+    const { yaw } = view.step(1 / 60, false);
+    turns.push(yaw - last);
+    last = yaw;
+  }
+  for (let i = 12; i < turns.length; i++)
+    assert.ok(Math.abs(turns[i] / turns[i - 1] - 1) < .03, 'no step in speed at frame ' + i);
+});
+
+test('letting go measures only the last moments of a movement', async () => {
+  const { flickSpeed } = await viewModule;
+  const samples = [{ x: 9, y: 0, time: 0 }, { x: 0, y: 0, time: 100 }, { x: .1, y: 0, time: 110 }, { x: .1, y: 0, time: 120 }];
+  assert.equal(flickSpeed([], 0, 1, 5), null);
+  assert.equal(flickSpeed(samples, 400, 1, 50), null, 'the hand had stopped');
+  assert.ok(Math.abs(flickSpeed(samples, 120, 1, 50).x - 10) < 1e-9);
+  assert.ok(Math.abs(flickSpeed(samples, 120, 1, 5).x - 5) < 1e-9, 'a wild flick is held back');
+  assert.equal(flickSpeed(samples, 120, 11, 50), null);
+});
