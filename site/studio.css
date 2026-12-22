@@ -562,6 +562,8 @@ html[data-view="desk"] .stationery [data-room] { scroll-margin-top:132px; }
 .pickup { --shade:#211d25a6; }
 .pickup.showing-photo,.drawer-post { --shade:#211a1ecf; }
 .calling-card-dialog { --shade:#281d31b8; }
+/* A shadow does not paint inside its own box, so see-through dialogs carry the shade there too. */
+:is(.drawer-post,.calling-card-dialog,.pickup.showing-photo).laid-down { background:var(--shade); box-shadow:0 0 0 200vmax var(--shade); }
 @media screen and (prefers-reduced-motion:no-preference) {
   :is(.pickup,.drawer-post,.calling-card-dialog)[open] { animation:lift-paper .24s cubic-bezier(.2,.8,.3,1); }
   :is(.pickup,.drawer-post,.calling-card-dialog)[open]::backdrop { animation:dim-desk .24s ease-out; }

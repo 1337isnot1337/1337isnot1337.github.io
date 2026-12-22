@@ -45,18 +45,20 @@ async function settle(page, selector) {
 // Closing a dialog drops the browser's modal layout. Its picture must stay where the open sheet was.
 async function assertLowersInPlace(page, selector) {
  await settle(page, selector);
- const {open,closed} = await page.locator(selector).evaluate(async dialog => {
+ const {open,closed,shade,paper} = await page.locator(selector).evaluate(async dialog => {
   const box = () => {const r=dialog.getBoundingClientRect();return [r.x,r.y,r.width,r.height].map(Math.round);};
   const open = box();
   dialog.close();
   await Promise.resolve();
   const lowering = dialog.getAnimations().at(-1);
   lowering.pause();lowering.currentTime=0;
-  const closed = box();
+  const closed = box(), style = getComputedStyle(dialog), shade = style.boxShadow, paper = style.backgroundColor;
   lowering.finish();
-  return {open,closed};
+  return {open,closed,shade,paper};
  });
  assert.deepEqual(closed,open,`${selector} goes down from where it was`);
+ assert.notEqual(shade,'none',`${selector} keeps the room dimmed as it goes down`);
+ assert.notEqual(paper,'rgba(0, 0, 0, 0)',`${selector} leaves no bright gap in the dimming`);
 }
 (async () => {
  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
