@@ -247,6 +247,33 @@ test('nothing of the 3D desk is fetched before the page knows it can draw it', (
   }
 });
 
+test('a sheet opened by its address lets the desk follow once the page is quiet, if hardware can draw it', () => {
+  for (const [name, { address = '/#about', view = 'desk', hardware = true, saveData = false }] of Object.entries({
+    sheet: {}, desk: { address: '/' }, shelf: { view: 'shelf', address: '/boring/#about' },
+    software: { hardware: false }, 'save-data': { saveData: true },
+  })) {
+    const { window } = new JSDOM(html, { url: 'https://itsdavis.com' + address, runScripts: 'outside-only' });
+    const doc = window.document, timers = [];
+    doc.documentElement.dataset.view = view;
+    window.matchMedia = () => ({ matches: false, addEventListener() {} });
+    window.scrollTo = window.HTMLElement.prototype.scrollIntoView = () => {};
+    window.IntersectionObserver = class { observe() {} };
+    window.requestModule = () => new Promise(() => {});
+    window.requestIdleCallback = work => work();
+    window.setTimeout = (work, wait) => { timers.push({ work, wait }); return timers.length; };
+    if (saveData) window.navigator.connection = { saveData: true };
+    window.HTMLCanvasElement.prototype.getContext = (type, options) =>
+      type === 'webgl2' && (hardware || !options.failIfMajorPerformanceCaveat) ? { getExtension: () => null } : null;
+    const fetched = () => doc.querySelectorAll('link[rel="modulepreload"]').length;
+    window.eval(studio.replaceAll('import(', 'window.requestModule('));
+    window.dispatchEvent(new window.Event('load'));
+    assert.equal(fetched(), 0, name + ' waits for a quiet page');
+    for (const timer of timers.filter(timer => timer.wait === 1500)) timer.work();
+    assert.equal(fetched() > 0, name === 'sheet', name);
+    window.close();
+  }
+});
+
 test('desk modules can travel during renderer setup, with images and mounting gated on the final context', () => {
   for (const mode of ['unavailable', 'save-data', 'software', 'lost', 'hardware']) {
     const { window } = new JSDOM(html, { url: 'https://itsdavis.com/', runScripts: 'outside-only' });

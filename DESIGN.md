@@ -191,9 +191,11 @@ A quick horizontal drag lets the room coast and settle, and pressing it again st
 
 Sheets, readers, photographs and cards rise from the object that was picked up and go back down toward it. Closing one is immediate for the address, focus and the desk behind it: only its picture lingers, for less than a fifth of a second, and it takes no input. Next and previous arrive from the side they are on, for notebook pages, rooms, experiments and projects. Notebook tabs stay where they are while they are in view. On a touch screen a sideways swipe turns a project page or a notebook page, except on something that takes a drag or scrolls sideways itself. Reduced motion skips all of this.
 
-On a touch screen a sideways swipe turns a project page or a notebook page. On a phone, pulling the reader's top bar down puts it back while the page is at its top. A page that has been zoomed keeps its own panning, and a drag after a long press selects words.
+The left and right arrow keys turn a project page or a notebook page, and so does a sideways swipe on a touch screen. On a phone, pulling the reader's top bar down puts it back while the page is at its top. A page that has been zoomed keeps its own panning, and a drag after a long press selects words.
 
 A finger that has started such a drag, on the paper, the room or an experiment, is claimed by the page with a cancelled `touchmove`. `touch-action` alone leaves Chromium running a hidden fling that swallows the next tap for up to a second. Small links and buttons take taps over a wider area than they show.
+
+A visitor who comes straight to a sheet, such as `#about`, will probably put it back. Once the page is quiet the desk's code is fetched behind the sheet, about 260 KB, if a trial context shows graphics hardware and the connection is not saving data. On a simulated slow 4G link the desk then appears in 2.6 seconds instead of 3.7.
 
 Resting the pointer on a link to another short page fetches it early. The result collection waits for a click because of its size.
 

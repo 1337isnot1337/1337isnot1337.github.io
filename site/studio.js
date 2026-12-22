@@ -183,6 +183,33 @@
   const saveData=connection?.saveData || ['slow-2g','2g'].includes(connection?.effectiveType) || matchMedia('(prefers-reduced-data: reduce)').matches;
   let request3D=!saveData;
   if(sceneCanvas?.isConnected && !request3D){start3D.hidden=false;stage.classList.remove("is-loading");}
+  function fetchDesk() {
+    for(const href of [
+      '/vendor/three/three.core.min.js','/vendor/three/three.module.min.js','/desk-stage.js?v=15',
+      '/desk-lighting.js?v=2','/room-window-view.js?v=11','/desk-surfaces.js?v=8','/furniture.js?v=131','/desk-model.js?v=86',
+      '/desk-botany.js?v=1','/desk-lamp.js?v=1','/desk-scope.js?v=2','/model-plane.js?v=3','/desk-batch.js?v=2','/desk-bounds.js?v=3',
+      '/desk-room.js?v=43','/room-objects.js?v=18','/room-print.js?v=2','/room-furnishings.js?v=5',
+      '/room-shell.js?v=24','/room-posters.js?v=3','/shelf-clock.js?v=2',
+      '/desk-finishes.js?v=2','/desk-poster-batch.js?v=4','/desk-box.js?v=4','/vendor/three/RoundedBoxGeometry.js',
+      '/desk-inspect.js?v=25','/desk-arrows.js?v=1','/shelf-inspection.js?v=5','/shelf-gems.js?v=4',
+      '/desk-pointer.js?v=33','/desk-life.js?v=23','/desk-fidget-physics.js?v=1','/desk-pencils.js?v=2','/desk-prints.js?v=2','/desk-view.js?v=17','/desk-drawer.js?v=1',
+      '/room-actions.js?v=5']){
+      const preload=document.createElement('link');
+      preload.rel='modulepreload';preload.href=href;
+      if(!document.querySelector('link[href="'+preload.getAttribute('href')+'"]'))document.head.append(preload);
+    }
+  }
+  // Someone who came straight to a sheet will probably put it back. Once the page is quiet, and only
+  // when graphics hardware is there to draw it, the desk's code can come ahead of them.
+  function expectDesk() {
+    if (sceneStarted || !request3D || page.dataset.view!=='desk' || !studio.dataset.open) return;
+    try {
+      const trial=document.createElement('canvas').getContext('webgl2',{failIfMajorPerformanceCaveat:true});
+      if (!trial) return;
+      trial.getExtension('WEBGL_lose_context')?.loseContext();
+      fetchDesk();
+    } catch {}
+  }
   function showFurniture() {
     if (sceneStarted || !deskIsReadyToMount()) return;
     if(!request3D){start3D.hidden=false;stage.classList.remove("is-loading");return;}
@@ -198,20 +225,7 @@
     if(!context){showGraphicsFallback();return;}
     // All renderers use these modules. Start them while we identify the
     // renderer and, on some software drivers, open a second context.
-    for(const href of [
-      '/vendor/three/three.core.min.js','/vendor/three/three.module.min.js','/desk-stage.js?v=15',
-      '/desk-lighting.js?v=2','/room-window-view.js?v=11','/desk-surfaces.js?v=8','/furniture.js?v=131','/desk-model.js?v=86',
-      '/desk-botany.js?v=1','/desk-lamp.js?v=1','/desk-scope.js?v=2','/model-plane.js?v=3','/desk-batch.js?v=2','/desk-bounds.js?v=3',
-      '/desk-room.js?v=43','/room-objects.js?v=18','/room-print.js?v=2','/room-furnishings.js?v=5',
-      '/room-shell.js?v=24','/room-posters.js?v=3','/shelf-clock.js?v=2',
-      '/desk-finishes.js?v=2','/desk-poster-batch.js?v=4','/desk-box.js?v=4','/vendor/three/RoundedBoxGeometry.js',
-      '/desk-inspect.js?v=25','/desk-arrows.js?v=1','/shelf-inspection.js?v=5','/shelf-gems.js?v=4',
-      '/desk-pointer.js?v=33','/desk-life.js?v=23','/desk-fidget-physics.js?v=1','/desk-pencils.js?v=2','/desk-prints.js?v=2','/desk-view.js?v=17','/desk-drawer.js?v=1',
-      '/room-actions.js?v=5']){
-      const preload=document.createElement('link');
-      preload.rel='modulepreload';preload.href=href;
-      if(!document.querySelector('link[href="'+preload.getAttribute('href')+'"]'))document.head.append(preload);
-    }
+    fetchDesk();
     try{
       const info=context.getExtension('WEBGL_debug_renderer_info');
       const renderer=context.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : context.RENDERER);
@@ -270,6 +284,8 @@
       showFurniture();
     }
     document.querySelector(".open-project")?.addEventListener("close",showFurniture);
+    if (window.requestIdleCallback) window.addEventListener("load", () => setTimeout(() => requestIdleCallback(expectDesk), 1500));
+    else window.addEventListener("load", () => setTimeout(expectDesk, 2500));
   }
 
   const stops = new Map([
@@ -481,6 +497,15 @@
     reveal(target, true);
   });
   document.addEventListener("keydown", event => {
+    // The notebook turns under the arrow keys, as the project reader does. A photograph, slider or field keeps its own.
+    if ((event.key === "ArrowLeft" || event.key === "ArrowRight") && current === notebook && !event.defaultPrevented
+        && !event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey && !document.querySelector("dialog[open]")
+        && !(guide.hasAttribute("popover") && guide.matches(":popover-open"))
+        && !event.target.closest?.("input, select, textarea, audio, [contenteditable]")) {
+      event.preventDefault();
+      notebook.querySelector(event.key === "ArrowLeft" ? "#leaf-prev" : "#leaf-next").click();
+      return;
+    }
     // Clicking or selecting text on a sheet moves focus to body; Escape still puts it back unless a dialog is above it.
     // A text field on the sheet keeps its own Escape, and browser chords are left alone.
     if (event.key === "Escape" && !event.altKey && !event.ctrlKey && !event.metaKey && current

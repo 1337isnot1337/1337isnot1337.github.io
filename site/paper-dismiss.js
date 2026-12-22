@@ -18,6 +18,8 @@
       dialog.style.transform = '';
       if (dialog.open || reducedMotion.matches || typeof dialog.animate !== 'function') return;
       dialog.classList.add('laid-down');
+      // A hidden dialog would have let go of the keyboard at once. Its picture must not hold on to it.
+      if (dialog.contains(document.activeElement)) document.activeElement.blur();
       const leaving = motion = dialog.animate([{opacity:1, transform:pulled || 'none'},
         {opacity:0, transform:pulled ? pulled + ' translateY(90px)' : phone.matches ? 'translateY(48px)' : 'translateY(14px) scale(.94)'}],
       {duration:170, easing:'cubic-bezier(.4,0,.9,.6)'});
