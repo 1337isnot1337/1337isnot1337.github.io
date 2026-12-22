@@ -244,6 +244,17 @@ test('a page turn claims the finger, and a scroll does not', async t => {
   assert.equal(claimed(), false, 'after letting go');
 });
 
+test('an experiment claims a sideways drag and leaves scrolling alone', async t => {
+  const { window, doc } = await reader(t);
+  const cards = doc.querySelector('.desk-playing-cards');
+  const touch = (type, x, y) => cards.dispatchEvent(Object.assign(
+    new window.Event(type, { bubbles: true, cancelable: true }), { touches: [{ clientX: x, clientY: y }] }));
+  touch('touchstart', 200, 200);
+  assert.equal(touch('touchmove', 204, 230), true, 'a scroll');
+  touch('touchstart', 200, 200);
+  assert.equal(touch('touchmove', 170, 204), false, 'a drag');
+});
+
 test('a sideways swipe turns the project page; scrolling, short drags and controls do not', async t => {
   const { window, slot, shown } = await reader(t);
   const move = hand(window, slot), swipe = (...step) => { move(...step); return shown(); };

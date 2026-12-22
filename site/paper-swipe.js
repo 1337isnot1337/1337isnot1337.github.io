@@ -14,6 +14,18 @@
     }
     return false;
   }
+  // The experiments' own drags need the same claim as a page turn below, or the tap after a quick one is lost.
+  for (const toy of document.querySelectorAll(
+    '.desk-spectrum, .desk-playing-cards, .numberline-strips, .schedule-example-input, #rook-board')) {
+    let from = null;
+    toy.addEventListener('touchstart', event => { from = event.touches.length === 1 ? event.touches[0] : null; }, {passive:true});
+    toy.addEventListener('touchmove', event => {
+      if (!from || !event.cancelable) return;
+      const to = event.touches[0];
+      const sideways = Math.abs(to.clientX - from.clientX) > Math.abs(to.clientY - from.clientY);
+      if (sideways || getComputedStyle(event.target).touchAction === 'none') event.preventDefault();
+    }, {passive:false});
+  }
   for (const [selector, previous, next] of [
     ['#detail-slot', '#previous-detail', '#next-detail'],
     ['.notebook-spread', '#leaf-prev', '#leaf-next']
