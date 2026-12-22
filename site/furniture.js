@@ -1,12 +1,12 @@
 import * as T from './vendor/three/three.module.min.js';
-import { furnish } from './desk-model.js?v=84';
-import { claimDeskStage, compactDesk, deskPixelRatio, driverIdle, pixelGridQuery, restingWork, seatAtDesk, setDeskLens } from './desk-stage.js?v=14';
+import { furnish } from './desk-model.js?v=85';
+import { claimDeskStage, compactDesk, deskPixelRatio, driverIdle, pixelGridQuery, restingWork, seatAtDesk, setDeskLens } from './desk-stage.js?v=15';
 import { deskOrigin } from './desk-surfaces.js?v=8';
-import { includeBounds } from './desk-bounds.js?v=2';
+import { includeBounds } from './desk-bounds.js?v=3';
 import { posterPickLayer } from './desk-poster-batch.js?v=4';
 import { inspectDeskObjects, inspectionMeshes } from './desk-inspect.js?v=25';
 
-import { attachDeskPointer } from './desk-pointer.js?v=31';
+import { attachDeskPointer } from './desk-pointer.js?v=32';
 
 import { deskLife } from './desk-life.js?v=23';
 import { deskView } from './desk-view.js?v=16';
@@ -239,7 +239,7 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
     if(charms){charms.wake();return;}
     if(charmsAsked)return;
     charmsAsked=true;
-    import('./desk-charms.js?v=11').then(module=>{
+    import('./desk-charms.js?v=12').then(module=>{
       charms=module.deskCharms({
         scene,camera,stage,redraw,
         afterTurn:later.afterTurn,
@@ -667,6 +667,7 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
     const moved=!projectedCamera.equals(camera.matrixWorld) || !projectedLens.equals(camera.projectionMatrix);
     projectedCamera.copy(camera.matrixWorld);projectedLens.copy(camera.projectionMatrix);
     const focused=document.activeElement,eye=camera.matrixWorldInverse.elements;
+    const dragging=orbiting();
     for(const [id,{root,point:local,w,h}] of model.targets) {
       const el=links.get(id);
       if((root.userData.roomPoster&&!root.visible)||(el===posterSwitch&&drawerAmount<.54)||(id==='shim'&&lastBelow<.25&&drawerAmount<.54)){
@@ -676,7 +677,8 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
       }
       let state=targetStyles.get(id);
       const changed=!state || !state.matrix.equals(root.matrixWorld);
-      if(!changed && !moved)continue;
+      const flush=state?.pending && !dragging && !state.outside;
+      if(!changed && !moved && !flush)continue;
       if(!state){
         state={matrix:new T.Matrix4(),world:new T.Vector3(),hideOutside:root.userData.roomPoster||root.userData.roomProp||el===posterSwitch||el.hasAttribute('data-room-fixture')};
         targetStyles.set(id,state);
@@ -710,9 +712,12 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
       const width=Math.round(Math.max(40,state.width*px)*10)/10;
       const height=Math.round(Math.max(37,state.height*px)*10)/10;
       const rect=state.rect??=[];
-      if(x===rect[0] && y===rect[1] && width===rect[2] && height===rect[3])continue;
+      if(!state.pending && x===rect[0] && y===rect[1] && width===rect[2] && height===rect[3])continue;
       rect[0]=x;rect[1]=y;rect[2]=width;rect[3]=height;
-      placeTarget(el,rect,focused===el);
+      // The stage owns the pointer during a drag. Keep focus and visibility
+      // current, then align the other controls on the first frame after release.
+      state.pending=dragging && focused!==el;
+      if(!state.pending)placeTarget(el,rect,focused===el);
     }
   }
   let boundedModel=null,hovered='',hoveredPart='',focused='',hoverWaiting='',hoverTimer=0;
@@ -727,15 +732,15 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
     const turn=new T.Group();
     room.world.traverseVisible(node=>{
       if(!node.isMesh || !camera.layers.test(node.layers))return;
-      const kind=surfaceKind(node);
-      if(materials.has(kind))return;
       // The replacement can open at any angle. Only cull the initial view.
-      // A narrow view can miss both curtains. Retain their morph program
-      // when releasing the samples and prepare their first software draw.
+      // The curtain panels share a shader but each uploads its own fold
+      // positions on first draw. Sample both before grouping by material.
       if(room===model && node.frustumCulled && !viewFrustum.intersectsObject(node)){
         if(!node.morphTargetInfluences)return;
         if(software)turn.add(sampleSurface(node));
       }
+      const kind=surfaceKind(node);
+      if(materials.has(kind))return;
       materials.add(kind);
       opening.add(new T.Mesh(node.geometry,node.material));
       textures.add(node.material.map);textures.add(node.material.bumpMap);textures.add(node.material.roughnessMap);
@@ -1058,7 +1063,7 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
   const extraMeshes=[];
   const shown=mesh=>{for(let n=mesh;n;n=n.parent)if(!n.visible)return false;return true;};
   const candidates=[],hits=[];
-  const {leave:leaveDesk,refreshHover}=attachDeskPointer(stage,{
+  const {leave:leaveDesk,refreshHover,orbiting}=attachDeskPointer(stage,{
     targets:links,
     hover(id){
       if(performanceMode)return;

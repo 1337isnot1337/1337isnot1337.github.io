@@ -143,7 +143,7 @@ test('desk controls preserve keyboard focus, browser zoom, and shelf arrow keys'
   const cameraMoves = [];
   const overObject = [];
   let pickedObject = 'lamp';
-  dom.window.attachDeskPointer(stage, {
+  const pointer = dom.window.attachDeskPointer(stage, {
     pick: () => pickedObject, track: (x,y,blocked) => overObject.push(blocked),
     zoomBy: delta => zoomDeltas.push(delta),
     orbitBy: (x, y) => cameraMoves.push([x,y]), endOrbit() {}, gesture: part => part === 'lamp'
@@ -204,8 +204,11 @@ test('desk controls preserve keyboard focus, browser zoom, and shelf arrow keys'
     }));
   }
   mouse('pointerdown',90,1);
+  assert.equal(pointer.orbiting(),false,'a press can still be a click');
   mouse('pointermove',4,1);
+  assert.equal(pointer.orbiting(),true,'a captured turn can defer positioning other controls');
   mouse('pointerup',4,0);
+  assert.equal(pointer.orbiting(),false,'release restores the controls even without another move');
   nextFrame();
   assert.deepEqual(cameraMoves.at(-1),[-.86,0]);
   assert.equal(overObject.length,2,'releasing a drag near the edge cannot steer back across the room');
@@ -216,6 +219,7 @@ test('desk controls preserve keyboard focus, browser zoom, and shelf arrow keys'
   const before = cameraMoves.length;
   mouse('pointerdown',90,1);
   mouse('pointermove',4,1);
+  assert.equal(pointer.orbiting(),false,'an object drag needs its current pickup position');
   mouse('pointerup',4,0);
   nextFrame();
   assert.equal(cameraMoves.length,before,'moving an object leaves the camera in place');
@@ -223,6 +227,11 @@ test('desk controls preserve keyboard focus, browser zoom, and shelf arrow keys'
   mouse('pointermove',2,0);
   nextFrame();
   assert.equal(overObject.length,4,'steering resumes when the pointer moves again');
+  pickedObject = null;
+  mouse('pointerdown',90,1);
+  mouse('pointermove',4,1);
+  mouse('pointercancel',4,0);
+  assert.equal(pointer.orbiting(),false,'a cancelled turn also releases the controls');
   dom.window.close();
 });
 test('catalogue matches accents, case, and whitespace; empty search can recover', () => {
