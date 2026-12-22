@@ -19,10 +19,7 @@ SITE = "https://itsdavis.com"
 INDEX_URL = SITE + "/research-notes/"
 CATALOGUE_PREFIX = SITE + "/solved-conjectures/docs/"
 TITLE = "Mathematical research notes and verification records | Cinna Davis"
-DESCRIPTION = (
-    "Browse published mathematical working notes, candidate calculations, "
-    "verification records and Lean formalization notes from the solved-conjectures catalogue."
-)
+DESCRIPTION = "How much of this did we get through Lean? I’ve linked my calculations and the verification records for Solved Conjectures here."
 SECTIONS = [
     ("Verification and formalization", "verification"),
     ("Candidate investigations", "candidate"),
@@ -124,16 +121,16 @@ def render(entries: list[dict]) -> str:
   <meta property="og:image:type" content="image/jpeg">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="Research notes, beside the illustrated orbital diagram on the desk’s research volume.">
+  <meta property="og:image:alt" content="Research notes. The orbit diagram on the green book on my shelf.">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:image" content="{SITE}/assets/share/research-notes-v1.jpg">
-  <meta name="twitter:image:alt" content="Research notes, beside the illustrated orbital diagram on the desk’s research volume.">
+  <meta name="twitter:image:alt" content="Research notes. The orbit diagram on the green book on my shelf.">
   <link rel="icon" href="/assets/prints/favicon.png">
   <link rel="stylesheet" href="/shelf.css?v=36">
   <link rel="stylesheet" href="/projects/project-pages.css?v=5">
   <link rel="stylesheet" href="/research-notes/notes.css?v=4">
   <link rel="stylesheet" href="/desk-extras.css?v=13">
-  <script defer src="/project-paper.js?v=2"></script>
+  <script defer src="/project-paper.js?v=3"></script>
   <script type="application/ld+json">{structured}</script>
 </head>
 <body>

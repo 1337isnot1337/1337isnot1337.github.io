@@ -193,7 +193,7 @@ test('sound actions have one notes route, with search sources inside the disclos
  assert.ok(sound.querySelector('.desk-permalink[href="#desk-sound"]'));
  assert.equal(d.querySelectorAll('.notebook-current').length,0);
  assert.match(d.querySelector('.desk-cards .desk-copy .desk-small').textContent,/OpenAI Codex and I maintain Solved Conjectures.*Lean/);
- assert.match(d.querySelector('#conjectures > p').textContent,/OpenAI Codex and I curate/);
+ assert.match(d.querySelector('#conjectures .outbound').previousElementSibling.textContent,/OpenAI Codex and I maintain Solved Conjectures.*Each entry.*checked in Lean/);
  assert.equal(d.querySelector('meta[name="google-site-verification"]').content,'h4ySSSK_u3l1oEaAhd7lgn_6gM3ePOdC6Iz_FDDQC1o');
  dom.window.close();
 });

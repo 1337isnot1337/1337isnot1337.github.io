@@ -244,7 +244,8 @@ async function enterDeskRoom(page) {
    await page.locator('.desk-rail [href="#catalogue"]').click();
    assert.ok(await page.locator('.firmware-project').isVisible());
    await page.locator('.firmware-note summary').click();
-   assert.match(await page.locator('.firmware-limit').textContent(),/not yet hardware-verified/);
+   assert.match(await page.locator('.firmware-checks').textContent(),/can’t tell you I’ve booted what’s on GitHub/);
+   assert.match(await page.locator('.firmware-limit').textContent(),/don’t know if it’ll hang again/);
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
    await page.locator('.firmware-note').screenshot({path:`test-results/${name}-firmware-note.png`});
    await page.locator('.firmware-note summary').click();
@@ -943,7 +944,8 @@ async function enterDeskRoom(page) {
      await shelfMouse.mouse.down();
      await shelfMouse.mouse.move(contact.x+contact.width*.8,y,{steps:5});
      await shelfMouse.mouse.up();
-     assert.match(await pair.locator('svg').last().getAttribute('aria-label'),/motor-controller/);
+     assert.match(await pair.locator('svg').first().getAttribute('aria-label'),/12\.6 V/);
+     assert.match(await pair.locator('svg').last().getAttribute('aria-label'),/green and yellow wires/);
     }
     for(let i=0;i<8;i++)await hand.press('ArrowLeft');
     assert.equal(await back.getAttribute('aria-hidden'),'true','arrow keys turn the same sheet');
@@ -1222,7 +1224,7 @@ async function enterDeskRoom(page) {
   await plain.locator('#desk-map summary').click();
   await plain.locator('.firmware-note summary').click();
   assert.ok(await plain.locator('.firmware-order').isVisible());
-  assert.match(await plain.locator('.firmware-limit').textContent(),/not a BIOS flash/);
+  assert.match(await plain.locator('.firmware-limit').textContent(),/didn’t flash the BIOS/);
   await plain.locator('.firmware-note summary').click();
   await plain.locator('.incident-note summary').click();
   assert.ok(await plain.locator('.incident-ledger').isVisible());

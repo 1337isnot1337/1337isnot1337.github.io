@@ -200,7 +200,7 @@
     // renderer and, on some software drivers, open a second context.
     for(const href of [
       '/vendor/three/three.core.min.js','/vendor/three/three.module.min.js','/desk-stage.js?v=15',
-      '/desk-lighting.js?v=2','/room-window-view.js?v=11','/desk-surfaces.js?v=8','/furniture.js?v=129','/desk-model.js?v=85',
+      '/desk-lighting.js?v=2','/room-window-view.js?v=11','/desk-surfaces.js?v=8','/furniture.js?v=130','/desk-model.js?v=86',
       '/desk-botany.js?v=1','/desk-lamp.js?v=1','/desk-scope.js?v=2','/model-plane.js?v=3','/desk-batch.js?v=2','/desk-bounds.js?v=3',
       '/desk-room.js?v=43','/room-objects.js?v=18','/room-print.js?v=2','/room-furnishings.js?v=5',
       '/room-shell.js?v=24','/room-posters.js?v=3','/shelf-clock.js?v=2',
@@ -238,7 +238,7 @@
     }
     // The stage needs only the renderer, so its shaders start compiling before the furniture arrives.
     import("./desk-stage.js?v=15").then(module=>module.prepareDeskStage(sceneCanvas,{context,software,performanceMode}),()=>{});
-    import("./furniture.js?v=129").then(module => {
+    import("./furniture.js?v=130").then(module => {
       if (!deskIsReadyToMount()) { sceneStarted=false; return; }
       setLoadStep(3);
       try {
@@ -257,8 +257,8 @@
       if(keyboard)(indexButton.hidden ? objects.querySelector('a') : indexButton).focus({preventScroll:true});
       showFurniture();
     });
-    import("./desk-moths.js?v=1").then(()=>{
-      console.log("Cinna Davis · itsdavis.com\nHand-built desk, zero frames at rest.\nSomething fluttered into the drawer — try deskMoths().");
+    import("./desk-moths.js?v=3").then(()=>{
+      console.log("There are moths in the drawer. Type deskMoths() to play.");
     },()=>{});
     if ("IntersectionObserver" in window) {
       new IntersectionObserver(([entry]) => {
@@ -500,12 +500,9 @@
       (/iPhone|iPod/.test(ua) && 'iOS') || (/Android/.test(ua) && 'Android') || (/CrOS/.test(ua) && 'ChromeOS') ||
       navigator.userAgentData?.platform || (/Windows/.test(ua) && 'Windows') ||
       (/Mac/.test(ua) && 'macOS') || (/Linux/.test(ua) && 'Linux') || 'an unmarked machine';
-    const now=new Date(),hour=now.getHours();
-    const reader=hour<5 || hour>=22 ? 'the night owl' : hour<9 ? 'the early bird' : 'the desk detective';
+    const now=new Date();
     const hourMinute=now.toLocaleTimeString([], {hour:'numeric',minute:'2-digit'});
-    recipient.textContent=hour<5||hour>=23
-      ? 'To the person opening drawers at '+hourMinute
-      : 'To '+reader;
+    recipient.textContent='To whoever opened this drawer at '+hourMinute;
     device.textContent=browser+' on '+os;
     const zone=Intl.DateTimeFormat().resolvedOptions().timeZone || 'local';
     destination.textContent=zone.split('/').pop().replaceAll('_',' ')+' time';
@@ -627,9 +624,9 @@
       download.click();
       download.remove();
       setTimeout(() => URL.revokeObjectURL(url), 30000);
-      status.textContent = "Your two-sided postcard is ready.";
+      status.textContent = "Check your downloads.";
     } catch {
-      status.textContent = "The postcard could not be saved. Please try again.";
+      status.textContent = "Couldn’t save the postcard. Try again.";
     } finally { save.disabled = false; }
   });
 

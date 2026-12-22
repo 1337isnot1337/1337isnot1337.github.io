@@ -162,6 +162,5 @@
   const reset = panel.querySelector('#desk-number-reset');
   reset.hidden = false;
   reset.addEventListener('click', () => { kept = new Set(example); render(); });
-  panel.querySelector('.numberline-instruction').textContent = 'Toggle the first row; the same pattern repeats below.';
   render();
 })();

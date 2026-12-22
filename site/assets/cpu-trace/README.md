@@ -3,17 +3,17 @@
 Source: `1337isnot1337/nand2tetris-verilog-improved`, commit
 `063f0c4a24cefde327ffba93678ff5586608791d`.
 
-These are RTL simulation snapshots, not hardware measurements. The website uses
-170, 180, 190, 200 and 210 ns from the existing testbench. Samples are taken on
-falling clock edges, after the preceding rising-edge nonblocking assignments
-have settled. The testbench clock has a 10 ns period; reset is released at 12 ns.
+Why isn’t there a line for 195 ns? I’m printing on the falling edge, i.e. at
+20, 30, 40 ns, etc. The clock period is 10 ns and reset comes off at 12 ns. By
+the time I print D the write on the previous rising edge has gone through.
 
-At 190 ns, execute holds address 6 (`D;JGT`) with D=0 and A=5. Its saved
-prediction selected address 5, but the correct next address is 7. At the 195 ns
-rising edge, address 5's fetched subtraction is discarded. At 200 ns, execute
-contains an inserted NOP and fetch reads address 7. The inserted NOP's ex_pc
-register is reset to 0; this is NOT execution of program address 0. D remains 0.
-At 210 ns the original program NOP at address 7 executes while address 8 is fetched.
+Take the last five rows of `trace.csv` (170 to 210 ns). At 190 ns I have
+`D;JGT` at 6, D=0 and A=5. The predictor guessed 5. It should have been 7. At
+195 ns I throw out the subtraction at 5. Look down the `execute_inst` column at
+200 and 210 ns. Why is 8a80 there twice? They’re both NOPs. I put the first one
+there to fill the hole. The 0 in `execute_pc` is from clearing that register.
+We didn’t go back to the start of the program. The second NOP is instruction 7.
+D is still 0.
 
 ## Sources
 
@@ -24,8 +24,8 @@ At 210 ns the original program NOP at address 7 executes while address 8 is fetc
 
 ## Reproduce
 
-Put this packet's `monitor.sv` and `harness.sv` in an empty working directory.
-Download the pinned, unmodified sources:
+Start in an empty directory with `monitor.sv` and `harness.sv`. This downloads
+the four source files at the revision above.
 
 ```sh
 mkdir -p 02 05
@@ -41,8 +41,8 @@ verilator --binary --timing -Wno-fatal --top-module trace_harness --Mdir ../obj 
 diff -u ../trace.csv ../verilator-trace.csv
 ```
 
-Verified with Icarus Verilog 13.0 and Verilator 5.054: identical 20–210 ns prefix.
-The original testbench's constant-only `rdata` combinational block produces an
-Icarus sensitivity warning. The selected prefix never reads external memory;
-independent Verilator agreement verifies this window. Later memory-dependent
-behavior is outside this artifact's scope. No source RTL or testbench was edited.
+I got the same 20 rows in Icarus Verilog 13.0 and Verilator 5.054 with the
+original RTL and testbench. Icarus warns about the sensitivity list for
+`rdata`. It’s assigned a constant. Through 210 ns the program hasn’t read
+external memory yet, so I’ve only included the first 210 ns here. These times
+are on the testbench clock.

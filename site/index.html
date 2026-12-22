@@ -1,12 +1,8 @@
 <!doctype html>
 <!--
   Cinna Davis · https://itsdavis.com/
-  Writing desk built from code with Three.js r180 — no model files,
-  zero frames at rest, rendered only when something moves.
-  Notes on the prints: 2022 = 2 × 3 × 337, and the cards come home
-  after 90 turns.
-  Something fluttered into the drawer: open the console and try
-  deskMoths().
+  Desk built with Three.js r180.
+  There are moths in the drawer. Type deskMoths() to play.
 -->
 <html lang="en">
   <head>
@@ -26,7 +22,7 @@
     <title>Cinna Davis | Software, Mathematics & Research</title>
     <meta
       name="description"
-      content="Software, mathematics and research by Cinna Davis, an IMSA senior and incoming Software Engineer Intern on Neuralink's implant team (summer 2027)."
+      content="I’m Cinna Davis, an IMSA senior and incoming Software Engineer Intern on Neuralink’s implant team. The model plane on my desk plays a real flyover."
     />
     <link rel="canonical" href="https://itsdavis.com/" />
     <meta name="robots" content="index,follow,max-image-preview:large" />
@@ -36,18 +32,18 @@
     <meta property="og:title" content="Cinna Davis | Software, Mathematics & Research" />
     <meta
       property="og:description"
-      content="Software, mathematics and research by Cinna Davis, an IMSA senior and incoming Software Engineer Intern on Neuralink's implant team (summer 2027)."
+      content="I’m Cinna Davis, an IMSA senior and incoming Software Engineer Intern on Neuralink’s implant team. The model plane on my desk plays a real flyover."
     />
     <meta property="og:image" content="https://itsdavis.com/assets/share/portfolio-v1.jpg">
     <meta property="og:image:type" content="image/jpeg">
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
-    <meta property="og:image:alt" content="Cinna Davis, software, mathematics and research, beside illustrated prints from the project shelf.">
+    <meta property="og:image:alt" content="Cinna Davis. On my project shelf there’s a streetcar, a plane, a cat with an abacus and a deck of cards.">
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:image" content="https://itsdavis.com/assets/share/portfolio-v1.jpg">
-    <meta name="twitter:image:alt" content="Cinna Davis, software, mathematics and research, beside illustrated prints from the project shelf.">
+    <meta name="twitter:image:alt" content="Cinna Davis. On my project shelf there’s a streetcar, a plane, a cat with an abacus and a deck of cards.">
     <meta name="twitter:title" content="Cinna Davis | Software, Mathematics & Research" />
-    <meta name="twitter:description" content="Software, mathematics and research by Cinna Davis, an IMSA senior and incoming Software Engineer Intern on Neuralink's implant team (summer 2027)." />
+    <meta name="twitter:description" content="I’m Cinna Davis, an IMSA senior and incoming Software Engineer Intern on Neuralink’s implant team. The model plane on my desk plays a real flyover." />
     <link rel="icon" type="image/png" sizes="48x48" href="/assets/prints/favicon.png" />
     <link rel="stylesheet" href="/pixelation.css?v=8">
     <link rel="stylesheet" href="/vendor/swiper-bundle.min.css" />
@@ -56,19 +52,19 @@
     <link rel="stylesheet" href="/workbench.css?v=8" />
     <link rel="stylesheet" href="/notebook.css?v=7" />
     <link rel="stylesheet" href="/numberline.css?v=1" />
-    <script defer src="/numberline.js?v=3"></script>
-    <script defer src="/workbench.js?v=10"></script>
-    <link rel="stylesheet" href="/cpu-trace.css?v=1" />
+    <script defer src="/numberline.js?v=5"></script>
+    <script defer src="/workbench.js?v=12"></script>
+    <link rel="stylesheet" href="/cpu-trace.css?v=2" />
     <link rel="stylesheet" href="/firmware-note.css?v=2" />
     <link rel="stylesheet" href="/rook-graph.css?v=1" />
     <link rel="stylesheet" href="/war-queues.css?v=1" />
     <link rel="stylesheet" href="/schedule-example.css?v=2" />
     <link rel="stylesheet" href="/incident-note.css?v=3" />
-    <script defer src="/cpu-trace.js?v=3"></script>
-    <script defer src="/shelf.js?v=50" data-swiper-src="/vendor/swiper-bundle.min.js" onerror="
+    <script defer src="/cpu-trace.js?v=4"></script>
+    <script defer src="/shelf.js?v=51" data-swiper-src="/vendor/swiper-bundle.min.js" onerror="
       const restoreReading = () => {
         document.documentElement.classList.add('script-unavailable');
-        document.querySelector('.shelf-heading p').textContent = 'The interactive shelf could not load. You can still read the project notes below.';
+        document.querySelector('.shelf-heading p').textContent = 'The shelf didn’t load. The project notes are still here.';
         for (const media of document.querySelectorAll('img[data-src], audio[data-src]')) {
           media.src = media.dataset.src;
           media.hidden = false;
@@ -79,13 +75,13 @@
     "></script>
     <script defer src="/rook-graph.js?v=3"></script>
     <link rel="stylesheet" href="/studio.css?v=40" />
-    <script defer src="/studio.js?v=135" onerror="if (!location.pathname.startsWith('/boring')) delete document.documentElement.dataset.view"></script>
+    <script defer src="/studio.js?v=136" onerror="if (!location.pathname.startsWith('/boring')) delete document.documentElement.dataset.view"></script>
     <script defer src="/paper-turn.js?v=5"></script>
-    <script defer src="/desk-keepsakes.js?v=14"></script>
+    <script defer src="/desk-keepsakes.js?v=15"></script>
     <script defer src="/internship-card.js?v=1"></script>
     <script defer src="/paper-dismiss.js?v=2"></script>
-    <script defer src="/desk-paper-extras.js?v=17"></script>
-    <script defer src="/project-paper.js?v=2"></script>
+    <script defer src="/desk-paper-extras.js?v=18"></script>
+    <script defer src="/project-paper.js?v=3"></script>
     <link rel="stylesheet" href="/desk-extras.css?v=12" />
     <noscript
       ><style>
@@ -98,7 +94,7 @@
         }
       </style></noscript
     >
-    <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://itsdavis.com/#website","url":"https://itsdavis.com/","name":"Cinna Davis","alternateName":"Cinna Davis's project shelf","publisher":{"@id":"https://itsdavis.com/#person"}},{"@type":"Person","@id":"https://itsdavis.com/#person","name":"Cinna Davis","url":"https://itsdavis.com/about/","sameAs":["https://github.com/1337isnot1337","https://x.com/1337isnot1337","https://www.linkedin.com/in/cinna-davis/"],"knowsAbout":["software development","mathematics","computer systems","computational research"],"description":"Cinna Davis is a software developer and student researcher at the Illinois Mathematics and Science Academy, working in mathematics, computational physics and robotics. Davis will join Neuralink as a Software Engineer Intern on the implant team in summer 2027.","affiliation":{"@type":"EducationalOrganization","name":"Illinois Mathematics and Science Academy","url":"https://www.imsa.edu/"},"mainEntityOfPage":{"@id":"https://itsdavis.com/about/#page"}},{"@type":"WebPage","@id":"https://itsdavis.com/#page","url":"https://itsdavis.com/","name":"Cinna Davis | Software, Mathematics & Research","description":"Software, mathematics and research by Cinna Davis, an IMSA senior and incoming Software Engineer Intern on Neuralink's implant team (summer 2027).","isPartOf":{"@id":"https://itsdavis.com/#website"},"about":{"@id":"https://itsdavis.com/#person"}}]}</script>
+    <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://itsdavis.com/#website","url":"https://itsdavis.com/","name":"Cinna Davis","alternateName":"Cinna Davis's project shelf","publisher":{"@id":"https://itsdavis.com/#person"}},{"@type":"Person","@id":"https://itsdavis.com/#person","name":"Cinna Davis","url":"https://itsdavis.com/about/","sameAs":["https://github.com/1337isnot1337","https://x.com/1337isnot1337","https://www.linkedin.com/in/cinna-davis/"],"knowsAbout":["software development","mathematics","computer systems","computational research"],"description":"Cinna Davis is a senior at the Illinois Mathematics and Science Academy and leads programming for FIRST Team 2022. Davis will join Neuralink’s implant team as a Software Engineer Intern in summer 2027.","affiliation":{"@type":"EducationalOrganization","name":"Illinois Mathematics and Science Academy","url":"https://www.imsa.edu/"},"mainEntityOfPage":{"@id":"https://itsdavis.com/about/#page"}},{"@type":"WebPage","@id":"https://itsdavis.com/#page","url":"https://itsdavis.com/","name":"Cinna Davis | Software, Mathematics & Research","description":"I’m Cinna Davis, an IMSA senior and incoming Software Engineer Intern on Neuralink’s implant team. The model plane on my desk plays a real flyover.","isPartOf":{"@id":"https://itsdavis.com/#website"},"about":{"@id":"https://itsdavis.com/#person"}}]}</script>
 </head>
   <body>
     <svg class="brand-symbols" width="0" height="0" aria-hidden="true"><defs><symbol id="brand-github" viewBox="0 0 24 24"><path d="M12 .8a11.3 11.3 0 0 0-3.57 22.02c.56.1.77-.24.77-.54v-2.1c-3.14.68-3.8-1.33-3.8-1.33-.51-1.3-1.25-1.64-1.25-1.64-1.02-.7.08-.69.08-.69 1.13.08 1.73 1.16 1.73 1.16 1.01 1.73 2.65 1.23 3.3.94.1-.73.4-1.23.71-1.51-2.51-.29-5.15-1.26-5.15-5.59 0-1.23.44-2.23 1.16-3.02-.12-.29-.5-1.44.11-3 0 0 .95-.3 3.11 1.15a10.83 10.83 0 0 1 5.65 0c2.16-1.45 3.1-1.15 3.1-1.15.62 1.56.24 2.71.12 3 .72.79 1.16 1.79 1.16 3.02 0 4.34-2.64 5.3-5.16 5.58.41.35.76 1.04.76 2.1v3.08c0 .3.21.65.78.54A11.3 11.3 0 0 0 12 .8z"/></symbol><symbol id="brand-linkedin" viewBox="0 0 24 24"><path d="M3 2h18a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1zm2.4 7.1v9.8h3.1V9.1H5.4zm1.55-4.7a1.8 1.8 0 1 0 0 3.6 1.8 1.8 0 0 0 0-3.6zM10.5 9.1v9.8h3.1v-5.3c0-1.5.3-2.4 1.7-2.4 1.3 0 1.5 1 1.5 2.4v5.3h3.1v-6c0-2.9-1-4.1-3.4-4.1-1.4 0-2.4.6-3 1.5V9.1z" fill-rule="evenodd"/></symbol><symbol id="brand-x" viewBox="0 0 24 24"><path d="M18.901 1.153h3.68l-8.04 9.19L24 22.846h-7.406l-5.8-7.584-6.64 7.584H.47l8.6-9.835L0 1.154h7.594l5.243 6.932zm-1.29 19.49h2.039L6.487 3.24H4.3z"/></symbol></defs></svg>
@@ -303,40 +299,40 @@
   </div>
   <article class="desk-sheet desk-sound" data-desk-panel="sound" id="desk-sound">
     <header class="desk-intro"><a class="desk-project" href="#flyover" data-project="flyover"><img src="/assets/furniture/prints/flyover.webp" alt="" width="32" height="40" loading="lazy" /><span>DOPPLERGEIST<small>Recording notes ↗</small></span></a><h3>Where was<br> the microphone?</h3></header>
-    <figure class="desk-artifact desk-recording"><div class="desk-figure-heading"><span>Livermore recording</span><span>100–400 Hz</span></div><div class="desk-spectrum"><img src="/assets/livermore.webp" srcset="/assets/livermore-800.webp 800w, /assets/livermore.webp 1600w" sizes="(max-width: 680px) 90vw, 640px" width="1600" height="550" loading="lazy" alt="Bright harmonics bend downward in the flyover recording as the aircraft pitch falls."/><span class="desk-playhead" aria-hidden="true" hidden></span></div><div class="desk-time"><span>0:00</span><span>Time →</span><span>1:25</span></div><div class="desk-listen" hidden><button type="button" id="desk-play-recording">Play the flyover</button></div><p id="desk-audio-status" role="status" hidden></p><audio id="desk-audio" controls preload="none" data-desk-src="/assets/livermore.mp3" aria-label="Livermore aircraft flyover" tabindex="0" hidden></audio><figcaption>The bright lines bend down as the pitch drops.</figcaption><small>Recording: <a href="https://doi.org/10.5281/zenodo.23424278">Praveen Pathak</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></small></figure>
-    <div class="desk-copy"><p>I wrote DOPPLERGEIST to compare the Doppler shift in a recording with the shift you’d expect from each flight in the area.</p><a class="desk-permalink" href="#desk-sound" aria-label="Direct link to the flyover experiment">Link to this experiment</a></div>
+    <figure class="desk-artifact desk-recording"><div class="desk-figure-heading"><span>Livermore recording</span><span>100–400 Hz</span></div><div class="desk-spectrum"><img src="/assets/livermore.webp" srcset="/assets/livermore-800.webp 800w, /assets/livermore.webp 1600w" sizes="(max-width: 680px) 90vw, 640px" width="1600" height="550" loading="lazy" alt="The bright lines bend down as the plane goes by."/><span class="desk-playhead" aria-hidden="true" hidden></span></div><div class="desk-time"><span>0:00</span><span>Time →</span><span>1:25</span></div><div class="desk-listen" hidden><button type="button" id="desk-play-recording">Play the flyover</button></div><p id="desk-audio-status" role="status" hidden></p><audio id="desk-audio" controls preload="none" data-desk-src="/assets/livermore.mp3" aria-label="Livermore aircraft flyover" tabindex="0" hidden></audio><figcaption>The bright lines bend down as the pitch drops.</figcaption><small>Recording: <a href="https://doi.org/10.5281/zenodo.23424278">Praveen Pathak</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></small></figure>
+    <div class="desk-copy"><p>Would you have heard the same drop in pitch a block away? I wrote DOPPLERGEIST to try different microphone positions and flight tracks against the recording.</p><a class="desk-permalink" href="#desk-sound" aria-label="Direct link to the flyover experiment">Link to this experiment</a></div>
     <details class="desk-map" id="desk-map">
       <summary><span>See the location search</span><small>Historical run · inconclusive</small></summary>
       <div class="desk-map-body">
         <p class="desk-map-lede">Livermore, California</p>
-        <p>The best fit was 476 m from the estimated microphone position. The model couldn’t handle 187 track evaluations, so the search was incomplete.</p>
+        <p>My best fit was 476 m away. Tenth place was only 152 m away. I couldn’t finish the search because 187 track evaluations fell outside the model’s limits.</p>
         <figure>
           <div id="desk-map-image"></div>
-          <template id="desk-map-template"><img data-src="/assets/livermore-automatic-mp3.webp" data-srcset="/assets/livermore-automatic-mp3-960.webp 960w, /assets/livermore-automatic-mp3.webp 2610w" sizes="(max-width: 680px) 90vw, 1000px" width="2610" height="1278" alt="Measured spectrogram and fitted aircraft curve beside an aerial map of candidate microphone positions. A star marks the highest fit score, a diamond an alternative, and a circle the inferred reference. The map includes its fit-score legend and USGS / USDA NAIP imagery credit." /></template>
+          <template id="desk-map-template"><img data-src="/assets/livermore-automatic-mp3.webp" data-srcset="/assets/livermore-automatic-mp3-960.webp 960w, /assets/livermore-automatic-mp3.webp 2610w" sizes="(max-width: 680px) 90vw, 1000px" width="2610" height="1278" alt="On the left my fit follows the dark blue line down from about 162 Hz to 101 Hz in 85 seconds. On the map the diamond almost touches the circle. The star is farther to the left. Each dot is a place I tried putting the mic. Pale yellow dots scored highest." /></template>
           <p id="desk-map-error" role="status" hidden>The figure could not load. Use the full-size figure or the source notes below.</p>
-          <figcaption>The star marks the best fit. The circle marks an estimate of where the microphone was. The colors show fit scores, not probabilities. The map shows part of the search area.</figcaption>
+          <figcaption>Both distances are from the circle, an estimate of where the microphone was. The star is my best fit. The colors are scores, not probabilities. Only part of the search area is shown.</figcaption>
         </figure>
-        <div class="desk-map-links"><a href="/assets/livermore-automatic-mp3.webp">Open the full-size figure ↗</a><a href="/DOPPLERGEIST/examples.html#livermore">Recording example page</a><a href="https://github.com/1337isnot1337/DOPPLERGEIST/blob/250df50211ff78a868e94234aed3a671a6bfa2ca/docs/LIVERMORE_DEMO.md#all-aircraft-archive-mp3-ranking">Read this historical run</a></div>
+        <div class="desk-map-links"><a href="/assets/livermore-automatic-mp3.webp">Full-size figure ↗</a><a href="/DOPPLERGEIST/examples.html#livermore">Livermore recording</a><a href="https://github.com/1337isnot1337/DOPPLERGEIST/blob/250df50211ff78a868e94234aed3a671a6bfa2ca/docs/LIVERMORE_DEMO.md#all-aircraft-archive-mp3-ranking">Scores for this run</a></div>
         <small class="desk-map-credit">Figure © 2026 Cinna Davis · <a href="https://github.com/1337isnot1337/DOPPLERGEIST/blob/250df50211ff78a868e94234aed3a671a6bfa2ca/LICENSE">PolyForm Noncommercial</a>. Imagery: USGS / USDA NAIP. Recording: <a href="https://doi.org/10.5281/zenodo.23424278">Praveen Pathak</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.</small>
       </div>
     </details>
   </article>
   <article class="desk-sheet desk-cards" data-desk-panel="cards" id="desk-war">
     <header class="desk-intro"><a class="desk-project" href="#conjectures" data-project="conjectures"><img src="/assets/furniture/prints/conjectures.webp" alt="" width="32" height="40" loading="lazy" /><span>Solved Conjectures<small>Project notes ↗</small></span></a><h3>Three-player War</h3></header>
-    <div class="desk-artifact desk-deal"><div class="desk-figure-heading"><span>The next cards</span><span id="desk-turn">Turn 0 / 90</span></div><div class="desk-playing-cards" aria-label="Next card for each player"><div><small>Player A</small><b id="desk-card-a">15</b><span id="desk-count-a">8 cards</span></div><div><small>Player B</small><b id="desk-card-b">10</b><span id="desk-count-b">8 cards</span></div><div><small>Player C</small><b id="desk-card-c">4</b><span id="desk-count-c">7 cards</span></div></div><div class="desk-controls" hidden><button type="button" id="desk-deal-one">Deal a turn</button><button type="button" id="desk-deal-cycle">Go to turn 90</button><button type="button" id="desk-deal-reset">Reset</button></div><p id="desk-deal-status" role="status">Highest card wins. Won cards go underneath, highest first.</p><p class="desk-small">The numbers are ranks in the actual 23-card deal, not a standard 52-card deck.</p></div>
-    <div class="desk-copy"><p>After six turns, each player has as many cards as they started with. It takes 90 turns to get them back in the same order.</p><p class="desk-small">OpenAI Codex and I maintain Solved Conjectures. Each entry says what’s been checked in Lean.</p><a href="#conjectures" data-project="conjectures" class="desk-action">Explore the full cycle <span aria-hidden="true">↗</span></a><a class="desk-permalink" href="#desk-war" aria-label="Direct link to the card game experiment">Link to this experiment</a></div>
+    <div class="desk-artifact desk-deal"><div class="desk-figure-heading"><span>The next cards</span><span id="desk-turn">Turn 0 / 90</span></div><div class="desk-playing-cards" aria-label="Next card for each player"><div><small>Player A</small><b id="desk-card-a">15</b><span id="desk-count-a">8 cards</span></div><div><small>Player B</small><b id="desk-card-b">10</b><span id="desk-count-b">8 cards</span></div><div><small>Player C</small><b id="desk-card-c">4</b><span id="desk-count-c">7 cards</span></div></div><div class="desk-controls" hidden><button type="button" id="desk-deal-one">Deal a turn</button><button type="button" id="desk-deal-cycle">Go to turn 90</button><button type="button" id="desk-deal-reset">Reset</button></div><p id="desk-deal-status" role="status">Highest card wins. Won cards go underneath, highest first.</p><p class="desk-small">This deck has 23 cards, numbered 1 through 23.</p></div>
+    <div class="desk-copy"><p>Keep an eye on the 15. After six turns everybody’s back to 8, 8 and 7 cards, but the 15 is third in line. It started on top. You have to play 90 turns to get the whole deal back.</p><p class="desk-small">OpenAI Codex and I maintain Solved Conjectures. Each entry says what’s been checked in Lean.</p><a href="#conjectures" data-project="conjectures" class="desk-action">Explore the full cycle <span aria-hidden="true">↗</span></a><a class="desk-permalink" href="#desk-war" aria-label="Direct link to the card game experiment">Link to this experiment</a></div>
   </article>
   <article class="desk-sheet desk-bits" data-desk-panel="bits" id="desk-bits">
     <header class="desk-intro"><a class="desk-project" href="#cpu" data-project="cpu"><img src="/assets/furniture/prints/cpu-switch.webp" alt="" width="32" height="40" loading="lazy" /><span>Hack CPU<small>Project notes ↗</small></span></a><h3>Encoding an address</h3></header>
     <div class="desk-artifact desk-register"><div class="desk-figure-heading"><span>Hack A-instruction</span><span>15-bit address</span></div><div class="desk-address"><span>@</span><output id="desk-address-value" aria-live="off">42</output></div><p class="desk-bit-hint">Each 1 contributes its place value.</p><div class="desk-bit-row" aria-label="Address bits"><span class="desk-fixed-bit" title="Instruction bit is fixed at zero">0<small>fixed</small></span><span class="desk-bit-fallback">000 0000 0010 1010</span></div><p id="desk-bit-sum" role="status">32 + 8 + 2 = 42</p><button class="desk-register-reset" type="button" hidden>Reset to 42</button></div>
-    <div class="desk-copy"><p>I extended the Hack CPU with a two-stage pipeline, branch prediction and fused instructions.</p><p class="desk-small">In a Hack A-instruction, the first bit is always 0. The other 15 hold the address.</p><a href="#cpu" data-project="cpu" class="desk-action">Try the branch predictor <span aria-hidden="true">↗</span></a><a class="desk-permalink" href="#desk-bits" aria-label="Direct link to the address-bit experiment">Link to this experiment</a></div>
+    <div class="desk-copy"><p>You can get from 42 to 10 by flipping one bit. Getting from 42 to 41 takes two.</p><p class="desk-small">I left the first 0 alone. That’s how the Hack CPU knows this is an A-instruction. The other 15 bits go into the A register.</p><a href="#cpu" data-project="cpu" class="desk-action">Try the branch predictor <span aria-hidden="true">↗</span></a><a class="desk-permalink" href="#desk-bits" aria-label="Direct link to the address-bit experiment">Link to this experiment</a></div>
   </article>
 <article class="desk-sheet desk-numbers" data-desk-panel="numbers" id="desk-numbers">
     <header class="desk-intro"><a class="desk-project" href="#conjectures" data-project="conjectures"><img src="/assets/furniture/prints/conjectures.webp" alt="" width="32" height="40" loading="lazy" /><span>Solved Conjectures<small>Project notes ↗</small></span></a>
     <h3>Forbidden distances</h3></header>
     <div class="desk-artifact numberline-paper">
     <div class="desk-figure-heading"><span>Forbidden gaps: 2, 5, 9</span><span>Period 7</span></div>
-    <p class="numberline-instruction">One pattern, repeated three times.</p>
+    <p class="numberline-instruction">Pick as many as you can in the first row.</p>
     <div class="numberline-strips" role="group" aria-label="Integers zero through twenty, displayed as three consecutive strips">
       <div class="numberline-row" role="group" aria-label="Pattern, integers zero through six">
         <span data-integer="0" class="is-selected">0</span><span data-integer="1" class="is-selected">1</span><span data-integer="2">2</span><span data-integer="3">3</span><span data-integer="4" class="is-selected">4</span><span data-integer="5">5</span><span data-integer="6">6</span>
@@ -348,20 +344,20 @@
         <span data-integer="14" class="is-selected">14</span><span data-integer="15" class="is-selected">15</span><span data-integer="16">16</span><span data-integer="17">17</span><span data-integer="18" class="is-selected">18</span><span data-integer="19">19</span><span data-integer="20">20</span>
       </div>
     </div>
-    <p class="numberline-continuation">The pattern continues in both directions. Each row continues the same line.</p>
+    <p class="numberline-continuation">I’ve folded one long number line into rows. It goes on in both directions.</p>
     <div id="desk-number-status" role="status" aria-atomic="true">
       <p class="numberline-density">Fraction of all integers selected: <span id="desk-number-density">3/7</span></p>
       <p id="desk-number-explanation">No pair is 2, 5 or 9 apart.</p>
     </div>
     <button type="button" id="desk-number-reset" hidden>Restore 0, 1, 4</button>
     <details class="numberline-reason">
-      <summary>Why is 3/7 the limit for these gaps?</summary>
-      <p>Within any seven consecutive integers, gaps 2 and 5 form a cycle: 0, 2, 4, 6, 1, 3, 5, then back to 0 (shifted to that block). Two neighbors cannot both be kept, so at most three of the seven fit.</p>
-      <p>This works for any block of seven. Taking 0, 1 and 4 in each block gives exactly 3/7 and also avoids gaps of 9.</p>
+      <summary>Why can’t I have four?</summary>
+      <p>Say I’ve picked four numbers from 0 through 6. I add 2 to each one and wrap around at 7. So 5 goes to 0 and 6 goes to 1. I’m either adding 2 or subtracting 5, both forbidden.</p>
+      <p>Where am I going to put these four new numbers? I can’t reuse any of the old ones and I only have three spots left. This works for any seven consecutive integers.</p>
     </details>
   </div>
     <div class="desk-copy">
-    <p>Choose integers, but never choose two that differ by 2, 5 or 9. Here, a seven-position pattern repeats along the whole number line.</p>
+    <p>I can have three, though. I took 0, 1 and 4. Add 2, subtract 5 or add 9 and I land in columns 2, 3 and 6 every time.</p>
     <p class="desk-small">This is one case of the Haralambis problem. The proof below covers general triples.</p>
     <a class="desk-action" href="/solved-conjectures/results/haralambis-three-differences/proof/">Read the argument <span aria-hidden="true">↗</span></a>
     <a class="desk-source" href="https://github.com/1337isnot1337/solved-conjectures/blob/d0baa69c2eb911888d9d93ef6efec707a9a86630/lean/Conjectures/HaralambisExamples.lean">Lean source for this example</a>
@@ -402,19 +398,19 @@
         </div>
         <div class="file-stack">
         <ul class="catalogue-list">
-          <li data-category="Mathematics">
+          <li data-category="Mathematics" data-terms="Egyptian fractions lonely runner proofs counterexamples">
             <a href="/solved-conjectures/"
               ><strong>Solved conjectures</strong
               ><span
-                >Proofs and counterexamples on three-player War, Egyptian fractions and the lonely runner problem.</span
+                >How to deal 23 cards so that three people can play War forever.</span
               ></a
             >
           </li>
-          <li data-category="Software" data-terms="aircraft airplane flight audio geolocation microphone">
+          <li data-category="Software" data-terms="Doppler shift aircraft airplane flight audio geolocation microphone">
             <a href="/DOPPLERGEIST/"
               ><strong>DOPPLERGEIST</strong
               ><span
-                >Estimating where a plane was recorded from its Doppler shift and flight track.</span
+                >Trying to find a mic using 85 seconds of plane noise and ADS-B tracks.</span
               ></a
             >
           </li>
@@ -422,156 +418,150 @@
             <a href="https://github.com/1337isnot1337/matrix-mult-bounds"
               ><strong>Matrix multiplication bounds</strong
               ><span
-                >Which constructions could lower the matrix multiplication exponent?</span
+                >Trying to get ω below 9/4.</span
               ></a
             >
           </li>
           <li data-category="Software" class="firmware-project">
-<a href="https://github.com/1337isnot1337/hp-acpi-lock-order-fix"><strong>HP firmware workaround</strong><span>An experimental Linux fix for a deadlock in HP’s battery firmware.</span></a>
+<a href="https://github.com/1337isnot1337/hp-acpi-lock-order-fix"><strong>HP firmware workaround</strong><span>A battery deadlock on the Dragonfly G4. Experimental.</span></a>
 <details class="firmware-note">
-  <summary>How the deadlock happens</summary>
+  <summary>Why is my load average so high?</summary>
   <div class="firmware-note-body">
-    <p>Two workers take the same locks in opposite orders. Each can hold the lock the other needs, so both wait.</p>
+    <p>Say I run <code>acpi -b</code> to check my battery and it hangs. So I open another terminal and run <code>acpi -b</code>. And that hangs. Every copy of acpi stuck in D counts towards the load average even if the CPU is sitting idle. Here’s the problem on an HP Dragonfly G4, BIOS V90 01.13.01.</p>
     <div class="firmware-wait" aria-label="The circular wait">
-      <div><b>Battery worker</b><span>Owns <code>GBAP</code></span><span class="firmware-arrow" aria-hidden="true">→</span><span>Waits for <code>ECMX</code></span></div>
-      <div><b>Controller worker</b><span>Owns <code>ECMX</code></span><span class="firmware-arrow" aria-hidden="true">→</span><span>Waits for <code>GBAP</code></span></div>
+      <div><b>Battery read</b><span><code>GBAP</code></span><span class="firmware-arrow" aria-hidden="true">→</span><span><code>ECMX</code></span></div>
+      <div><b>_Q08, _Q09</b><span><code>ECMX</code></span><span class="firmware-arrow" aria-hidden="true">→</span><span><code>GBAP</code></span></div>
     </div>
-    <p class="firmware-observation">These waits can drive up load average even with the CPU idle.</p>
-    <div class="firmware-order"><div><b>Before</b><p>In <code>_Q08</code> and <code>_Q09</code></p><code>Acquire ECMX → call GBAP</code></div><div><b>After</b><p>Move the call ahead of the lock</p><code>Call GBAP → acquire ECMX</code></div></div>
-    <p><code>GBAP</code> stays serialized: one call at a time. The builder works from the machine’s own firmware table and refuses unsupported layouts.</p>
-    <div class="firmware-checks"><b>Before accepting a build</b><p>Original methods must round-trip byte for byte. The complete corrected disassembly must match the intended change.</p></div>
-    <p class="firmware-limit">Experimental local Linux override, not a BIOS flash. A related host-specific override has booted; the public builder’s exact output and long-term prevention are not yet hardware-verified.</p>
-    <a class="firmware-source" href="https://github.com/1337isnot1337/hp-acpi-lock-order-fix/blob/0b3ce30fb568bc28e9dd84e7994e32bb977e8b25/README.md">Read the workaround and its limits ↗</a>
+    <p class="firmware-observation">What if I get <code>GBAP</code> and you get <code>ECMX</code>? You can’t finish till I’m done and I can’t finish till you’re done.</p>
+    <div class="firmware-order"><div><b>Before</b><code>Acquire ECMX → call GBAP</code></div><div><b>After</b><code>Call GBAP → acquire ECMX</code></div></div>
+    <p>The script runs locally on your own DSDT. I check that <code>_Q08</code> and <code>_Q09</code> round-trip byte for byte and diff the entire disassembly.</p>
+    <p><code>GBAP</code> stays serialized. Now where do I put the result of <code>GBAP</code> in <code>_Q08</code>?</p>
+    <div class="firmware-checks"><b><code>Local0</code>?</b><p>That worked for me. How do I know you aren’t using <code>Local0</code> for something else? I don’t. So the script on GitHub looks for the first of <code>Local0</code>, <code>Local1</code>, ..., <code>Local7</code> that doesn’t occur anywhere in your <code>_Q08</code>.</p><p>On the very same DSDT I started with I now get <code>Local1</code>. That’s why I can’t tell you I’ve booted what’s on GitHub. I booted the one with <code>Local0</code>.</p></div>
+    <p class="firmware-limit">It’s an override in the Linux initrd. I didn’t flash the BIOS. One suspend and resume is about all I can vouch for. I don’t know if it’ll hang again.</p>
+    <div class="firmware-links"><a class="firmware-source" href="https://github.com/1337isnot1337/hp-acpi-lock-order-fix/blob/0b3ce30fb568bc28e9dd84e7994e32bb977e8b25/docs/AUDIT.md#first-physical-boot-2026-11-16">Boot test</a> · <a class="firmware-source" href="https://github.com/1337isnot1337/hp-acpi-lock-order-fix/blob/0b3ce30fb568bc28e9dd84e7994e32bb977e8b25/README.md">Source ↗</a></div>
   </div>
 </details>
           </li>
-          <li data-category="Software" class="incident-project">
-<a href="https://github.com/1337isnot1337/incidentmesh"><strong>IncidentMesh</strong><span>An incident response prototype that rejects plans when new evidence comes in.</span></a>
+          <li data-category="Software" class="incident-project" data-terms="incident response prototype">
+<a href="https://github.com/1337isnot1337/incidentmesh"><strong>IncidentMesh</strong><span>Three guesses as to why checkout is down. Gemini gave me 0.85, 0.85, 0.85.</span></a>
 <details class="incident-note">
-  <summary>What happens to a stale plan?</summary>
+  <summary>Which of the three do I check?</summary>
   <div class="incident-note-body">
-    <p>Both runs use the same plan and evidence. Only the timing of the reports changes.</p>
+    <p>I took the first one, a deadlock in the payment code. Now I’m waiting on an OK to go check for it. I’ve got two more answers coming. Can I get my proposal through?</p>
     <div class="incident-ledger">
       <div class="incident-lane" data-incident-arm="concurrent" data-policy-reason="stale-plan" data-action="request_corroboration">
-        <h3>Evidence arrives during planning</h3>
-        <div class="incident-revisions"><span>Plan uses revision <b data-revision="plan">1</b></span><span>At the action check <b data-revision="boundary">3</b></span></div>
-        <p class="incident-verdict">Outdated plan rejected</p>
-        <p>The proposed probe is replaced with a request for corroborating evidence.</p>
+        <h3>Both come in before I finish</h3>
+        <div class="incident-revisions"><span>Reports when I start <b data-revision="plan">1</b></span><span>When I finish <b data-revision="boundary">3</b></span></div>
+        <p class="incident-verdict">No. One says we timed out and one says we had a bad deploy.</p>
         <code>request_corroboration</code>
       </div>
       <div class="incident-lane" data-incident-arm="sequential" data-policy-reason="fresh-bounded-evidence" data-action="targeted_canary_probe">
-        <h3>Evidence arrives after the check</h3>
-        <div class="incident-revisions"><span>Plan uses revision <b data-revision="plan">1</b></span><span>At the action check <b data-revision="boundary">1</b></span></div>
-        <p class="incident-verdict">Fresh proposal-only probe allowed</p>
-        <p>The same probe passes first. The same conflicting evidence arrives later.</p>
+        <h3>I make them wait</h3>
+        <div class="incident-revisions"><span>Reports when I start <b data-revision="plan">1</b></span><span>When I finish <b data-revision="boundary">1</b></span></div>
+        <p class="incident-verdict">Yes. And then I get the same two reports.</p>
         <code>targeted_canary_probe</code>
       </div>
     </div>
-    <p class="incident-replan" data-incident-replan><b>Fresh does not mean approved.</b> A new plan at revision 3 reaches the check at revision 3 and is still blocked by conflicting evidence.</p>
-    <p class="incident-scope">Deterministic prototype replay, with hypotheses frozen from a historical model run. The probe is proposal-only: no production changes, and no rollback authorized. This is not a speed comparison.</p>
-    <a class="incident-source" href="https://github.com/1337isnot1337/incidentmesh/blob/7bb27809e5a5278963a7186ebe3604246cbfbc9f/docs/evidence/stale-plan-ablation.md">Read the replay and its limits ↗</a>
+    <p class="incident-replan" data-incident-replan><b>What if I go back and ask again?</b> I did. Now I’ve got three reports that conflict.</p>
+    <p class="incident-scope">I set the delay to 135 ms. I’ve got Gemini’s answers frozen so the replay is deterministic. This was a proposal-only test with no production changes and no rollback authorized.</p>
+    <a class="incident-source" href="https://github.com/1337isnot1337/incidentmesh/blob/7bb27809e5a5278963a7186ebe3604246cbfbc9f/docs/evidence/stale-plan-ablation.md">Replay ↗</a>
   </div>
 </details>
           </li>
-          <li data-category="Mathematics">
+          <li data-category="Mathematics" data-terms="minimum diameter point packing geometry open">
             <a href="https://github.com/1337isnot1337/erdos-99"
               ><strong>Erdős Problem 99</strong
               ><span
-                >When must a minimum-diameter point packing contain a unit
-                equilateral triangle? The general problem is open.</span
+                >Can I pack n points as tightly as possible without making a unit equilateral triangle?</span
               ></a
             >
           </li>
-          <li data-category="Collaborations">
+          <li data-category="Collaborations" data-terms="quizbowl tossup buzzpoint">
             <a href="https://github.com/qbreader/website/pull/356"
               ><strong>QB Reader</strong
               ><span
-                >Keeping the buzzpoint when you turn a quizbowl tossup into a flashcard.</span
+                >Say I buzzed on the word right before the giveaway. Can I see that on my flashcard?</span
               ></a
             >
           </li>
-          <li data-category="Collaborations" data-terms="FIRST FRC 2022">
+          <li data-category="Collaborations" data-terms="Java FIRST FRC 2022">
             <a href="https://github.com/titan2022/FRC-2026-JAVA/pull/4"
               ><strong>Titan Robotics</strong
               ><span
-                >Java code for the intake on our 2026 robot.</span
+                >My first stab at the intake on Timmy, our 2026 robot.</span
               ></a
             >
           </li>
-          <li data-category="Mathematics">
-            <a href="https://github.com/1337isnot1337/catalan-constant"
+          <li data-category="Mathematics" data-terms="irrationality exponent certificates rational approximations">
+            <a href="/projects/all/catalan-constant/"
               ><strong>Catalan’s constant</strong
               ><span
-                >Rational approximations to Catalan’s constant, with a written
-                irrationality-exponent bound and exact certificates.</span
+                >My Lean proof that μ(G) ≤ 6602911/12500.</span
               ></a
             >
           </li>
-          <li data-category="Mathematics">
+          <li data-category="Mathematics" data-terms="counting satisfying assignments worst case algorithms">
             <a href="https://github.com/1337isnot1337/3-SAT"
               ><strong>3-SAT bounds</strong
               ><span
-                >Approaches to faster worst-case 3-SAT algorithms, with explicit
-                cost accounting.</span
+                >I count seven ways to satisfy x OR y OR z. How fast can I do that for a whole formula?</span
               ></a
             >
           </li>
-          <li data-category="Mathematics">
+          <li data-category="Mathematics" data-terms="smallest prime factor Lean time complexity">
             <a href="https://github.com/1337isnot1337/integer-factoring"
               ><strong>Integer factoring</strong
               ><span
-                >A Lean proof of a time bound for finding the smallest prime factor.</span
+                >For 221 I want 13 back. For 223 I want 223.</span
               ></a
             >
           </li>
-          <li data-category="Mathematics">
+          <li data-category="Mathematics" data-terms="3 × 3 open problem graph theory">
             <a href="https://github.com/1337isnot1337/conway-99"
               ><strong>Conway’s 99-graph</strong
               ><span
-                >How many 3 × 3 rook grids could fit in Conway’s graph? The existence question is open.</span
+                >Counting rook grids in a graph that might not exist.</span
               ></a
             >
           </li>
-          <li data-category="Mathematics">
+          <li data-category="Mathematics" data-terms="zeros half planes">
             <a href="https://github.com/1337isnot1337/quasi-riemann"
               ><strong>Zero-free half-planes</strong
               ><span
-                >Proof gaps and obstructions encountered while studying zeros of
-                Dirichlet L-functions.</span
+                >Where I got stuck with Dirichlet L-functions.</span
               ></a
             >
           </li>
-          <li data-category="Collaborations">
+          <li data-category="Collaborations" data-terms="contact span conditional">
             <a href="https://github.com/CrocSwap/integer-mult-bounds/pull/4447"
               ><strong>Integer multiplication bounds</strong
               ><span
-                >A three-dimensional contact-span construction for a conditional exponent bound.</span
+                >Frame 732. I get κ = 0.00300123 under the project’s assumptions.</span
               ></a
             >
           </li>
-          <li data-category="Collaborations">
+          <li data-category="Collaborations" data-terms="logarithmic endpoint threshold">
             <a
               href="https://github.com/rohanarun/van-der-waerden-refinement/pull/12"
               ><strong>Van der Waerden bounds</strong
               ><span
-                >A conditional logarithmic endpoint bound with an explicit threshold.</span
+                >For c = 1/9 how big is big enough? A conditional answer.</span
               ></a
             >
           </li>
-          <li data-category="Collaborations">
+          <li data-category="Collaborations" data-terms="Hodge elliptic residue contraction">
             <a href="https://github.com/hodge-computer/sextics/pull/149"
               ><strong>The sextic fourfold atlas</strong
               ><span
-                >Elliptic residue contraction for one family of sextic fourfolds.</span
+                >I did crossed-ternary-asymmetric in Lean.</span
               ></a
             >
           </li>
-          <li data-category="Collaborations">
+          <li data-category="Collaborations" data-terms="integer certificate">
             <a href="https://github.com/bigospeedrun/verifier/pull/23"
               ><strong>Big O Speedrun verifier</strong
               ><span
-                >An independent replay of an integer certificate for block
-                sensitivity.</span
+                >I get 380/187 two ways for equation (12) in the block sensitivity paper.</span
               ></a
             >
           </li>
@@ -580,33 +570,32 @@
               href="https://digitalcommons.imsa.edu/sir_presentations/2026/session2/5/"
               ><strong>Doubly charged Higgs search</strong
               ><span
-                >Nathan Catlett and I estimated the background for a high-mass Higgs search at IMSA.</span
+                >Nathan Catlett and I worked on estimating the background at IMSA.</span
               ></a
             >
           </li>
-          <li data-category="Software">
+          <li data-category="Software" data-terms="SystemVerilog pipeline global history branch prediction predictor instruction fusion">
             <a
               href="https://github.com/1337isnot1337/nand2tetris-verilog-improved"
               ><strong>The Hack CPU</strong
               ><span
-                >A two-stage pipeline, global-history branch predictor, and
-                fused instructions in SystemVerilog.</span
+                >My Elements of Computing Systems capstone.</span
               ></a
             >
           </li>
-          <li data-category="Software">
+          <li data-category="Software" data-terms="Rust WebAssembly classrooms">
             <a href="/imsa-map/"
               ><strong>IMSA schedule map</strong
               ><span
-                >Paste an IMSA schedule to see each day’s classrooms. Written in Rust and WebAssembly.</span
+                >I get 2(A,C-D) from PowerSchool. I want to know where to go on a C day.</span
               ></a
             >
           </li>
-          <li data-category="Software">
+          <li data-category="Software" data-terms="self-hosted assignments submissions course materials">
             <a href="https://github.com/1337isnot1337/canvas-lms-mcp"
               ><strong>Canvas LMS MCP</strong
               ><span
-                >A self-hosted MCP server for assignments, missing submissions and course materials. Read-only by default.</span
+                >My Canvas MCP server. Read-only by default.</span
               ></a
             >
           </li>
@@ -615,8 +604,7 @@
             <a href="https://github.com/1337isnot1337/cozi"
               ><strong>Cozi</strong
               ><span
-                >A command-line package manager for unofficial Vencord
-                plugins.</span
+                >A package manager for Vencord plugins.</span
               ></a
             >
           </li>
@@ -625,7 +613,7 @@
               href="https://github.com/1337isnot1337/timesave-firefox-extension"
               ><strong>Speed Savings Tracker</strong
               ><span
-                >A Firefox extension that totals the time you save by speeding up videos.</span
+                >I watch YouTube at 2-3-4x speed so I wrote a Firefox extension to see how much time I save.</span
               ></a
             >
           </li>
@@ -633,7 +621,7 @@
             <a href="https://github.com/1337isnot1337/image-measurement"
               ><strong>Pixel measurer</strong
               ><span
-                >Measure the distance in pixels between two points in an image.</span
+                >I needed the distance between two pixels for one of my projects.</span
               ></a
             >
           </li>
@@ -641,8 +629,7 @@
             <a href="https://github.com/1337isnot1337/dotfiles"
               ><strong>Arch &amp; Hyprland desktop</strong
               ><span
-                >Window-manager configuration, desktop panels, media controls,
-                and day and night themes.</span
+                >My dotfiles. I have a day theme and a night theme.</span
               ></a
             >
           </li>
@@ -650,21 +637,21 @@
             <a href="https://github.com/1337isnot1337/sillyMaxwell"
               ><strong>Maxwell for Vencord</strong
               ><span
-                >Maxwell bounces around the corner of your Discord window.</span
+                >Maxwell the cat bounces around in a corner of Discord.</span
               ></a
             >
           </li>
           <li data-category="Side projects">
             <a href="https://github.com/1337isnot1337/refind-custom"
               ><strong>rEFInd theme</strong
-              ><span>A custom boot menu for rEFInd.</span></a
+              ><span>My boot menu. I started with Terminal Bootloader.</span></a
             >
           </li>
           <li data-category="Side projects">
             <a href="https://github.com/1337isnot1337/brainfuck"
               ><strong>Brainfuck interpreter</strong
               ><span
-                >An interpreter for the eight-command esoteric language.</span
+                >I was learning Java so I wrote a Brainfuck interpreter.</span
               ></a
             >
           </li>
@@ -672,8 +659,7 @@
             <a href="https://github.com/1337isnot1337/roulette"
               ><strong>Buckshot Roulette CLI</strong
               ><span
-                >A terminal adaptation of the video game Buckshot
-                Roulette.</span
+                >Buckshot Roulette in a terminal.</span
               ></a
             >
           </li>
@@ -681,21 +667,21 @@
             <a href="https://github.com/1337isnot1337/autoDelete"
               ><strong>Timed messages</strong
               ><span
-                >A Vencord plugin that deletes messages in a channel after a delay you set.</span
+                >A Vencord plugin to delete messages after a delay. I’ve only tested it on Arch.</span
               ></a
             >
           </li>
-          <li data-category="Collaborations">
+          <li data-category="Collaborations" data-terms="IMSA computing club">
             <a href="https://github.com/epochml/epochml.github.io/pull/2"
               ><strong>Epoch website</strong
               ><span
-                >Updates to the computing club’s events and site content.</span
+                >I updated our classes and projects for 2026–27.</span
               ></a
             >
           </li>
         </ul>
         <p id="no-projects" hidden>
-          No matching projects. Try another search or category.
+          No matches.
           <button type="button" id="clear-projects">Clear filters</button>
         </p>
         <div class="catalogue-tail">
@@ -727,8 +713,8 @@
       <div class="leaf-art"><img src="/assets/studio/tracks.webp" width="500" height="500" loading="lazy" alt="Particle tracks radiating across a dark field." /></div>
       <div class="leaf-writing">
       <h3 id="physics-story-title">Doubly charged Higgs bosons</h3>
-      <p>I work with Dr. Peter Dong’s IMSA–CMS group at Fermilab. We’re looking for a doubly charged Higgs boson.</p>
-      <p>At high masses, too few simulated collisions pass our cuts to estimate the background by counting them. Nathan Catlett and I used kernel density estimation. I wrote most of the code.</p>
+      <p>Nathan Catlett and I worked on the background estimate for Dr. Peter Dong’s IMSA–CMS group at Fermilab.</p>
+      <p>We’re looking for a doubly charged Higgs. If we don’t find any simulated events that pass our cuts at a particular mass, what should we put down for the background there? Zero is a pretty bad guess. I wrote most of the code for the kernel density estimate we used.</p>
       <figure class="notebook-abstract">
         <figcaption>Research abstract</figcaption>
         <h4>Conservative Estimate of the Doubly Charged Higgs Boson Background Using Kernel Density</h4>
@@ -739,15 +725,18 @@
       </div>
     </article>
     <article id="about-robotics" data-leaf="about-robotics" class="notebook-page notebook-robotics" aria-labelledby="robotics-story-title">
-      <div class="leaf-art"><img src="/assets/studio/reefscape.webp" srcset="/assets/furniture/prints/reefscape.webp 288w, /assets/studio/448-reefscape.webp 448w, /assets/studio/560-reefscape.webp 560w, /assets/studio/672-reefscape.webp 672w, /assets/studio/768-reefscape.webp 768w, /assets/studio/960-reefscape.webp 960w, /assets/studio/1152-reefscape.webp 1152w, /assets/studio/reefscape.webp 1440w" sizes="auto, (max-width: 720px) 86vw, min(35vw, 448px)" width="1440" height="1440" loading="lazy" alt="Team 2022’s 2025 REEFSCAPE robot carrying a white coral pipe above its blue bumpers." /></div>
+      <div class="leaf-art"><img src="/assets/studio/reefscape.webp" srcset="/assets/furniture/prints/reefscape.webp 288w, /assets/studio/448-reefscape.webp 448w, /assets/studio/560-reefscape.webp 560w, /assets/studio/672-reefscape.webp 672w, /assets/studio/768-reefscape.webp 768w, /assets/studio/960-reefscape.webp 960w, /assets/studio/1152-reefscape.webp 1152w, /assets/studio/reefscape.webp 1440w" sizes="auto, (max-width: 720px) 86vw, min(35vw, 448px)" width="1440" height="1440" loading="lazy" alt="Our robot for REEFSCAPE holding a white pipe just above the 2022 on its blue bumpers." /></div>
       <div class="leaf-writing">
       <h3 id="robotics-story-title">Titan Robotics</h3>
-      <p>I lead programming for Titan Robotics, FIRST Team 2022. Ten of us write the robot’s Java code. I teach rookies and review pull requests. If something goes wrong on the field, I go through the match logs.</p>
+      <p>That’s our 2025 robot in the picture. 2022 is our team number.</p>
+      <p>I lead programming for Titan Robotics. Ten of us write Java for our robot, Timmy. I teach the rookies and review pull requests.</p>
+      <p>In <a href="https://github.com/titan2022/FRC-2026-JAVA/pull/4">my first pass at Timmy’s intake</a> I put “<code>TODO: Set to actual voltage</code>” above a line that set the motor voltage to 1.0.</p>
+      <p>It’s 10.0 now. <a href="https://github.com/titan2022/FRC-2026-JAVA/blob/0641817ba024a8d8fb33861e0fef7fae1c1fdc2b/src/main/java/frc/robot/subsystems/intake/Intake.java#L26-L27">The TODO is still there.</a></p>
       <p class="notebook-season"><a href="https://titanrobotics2022.com/robot/current-season/">Meet Timmy, our 2026 robot ↗</a></p>
       </div>
     </article>
     <div id="about-teaching" data-leaf="about-teaching" class="notebook-page notebook-teaching">
-      <div class="leaf-art"><img src="/assets/studio/terminal.webp" width="500" height="500" loading="lazy" alt="A school computer with a pencil and an open notebook." /></div>
+      <div class="leaf-art"><img src="/assets/studio/terminal.webp" width="500" height="500" loading="lazy" alt="A pencil and a notebook by a school computer." /></div>
       <div class="leaf-writing">
       <h3>Teaching at IMSA</h3>
       <p>I’m co-president of Epoch, IMSA’s computer science club. I’ve taught Linux workshops there. I was a TA for both semesters of Elements of Computing Systems.</p>
@@ -755,7 +744,7 @@
       </div>
     </div>
     <aside id="off-the-clock" data-leaf="off-the-clock" class="notebook-page favorites notebook-favorites" aria-labelledby="favorites-title">
-      <div class="leaf-art"><img src="/assets/studio/tape.webp" width="500" height="500" loading="lazy" alt="A plum cassette with a loose ribbon of tape." /></div>
+      <div class="leaf-art"><img src="/assets/studio/tape.webp" width="500" height="500" loading="lazy" alt="Purple cassette. Some of the tape’s come out." /></div>
       <div class="leaf-writing">
       <h3 id="favorites-title">Off the clock</h3>
       <ul>
@@ -806,19 +795,19 @@
           </figcaption>
         </figure>
         <p>In <a href="https://xkcd.com/2529/">xkcd #2529</a> by Randall Munroe, three marbles line up. What if you turn right on the last step?</p>
-        <p>Of the 17,245,332 walks from a fixed start, 240,500 line up all four (1.39%). That counts each finished walk once. Picking a random direction at each step favors walks with fewer ways out.</p>
+        <p>I get four in a row on 240,500 of the 17,245,332 possible walks (1.39%). I’m picking a whole walk at random here. If you flip a coin at a fork, each way gets half the odds, even if one leaves you a lot more ways to finish.</p>
         <a href="https://github.com/1337isnot1337/solved-conjectures/issues/2573#issuecomment-7758178565">Count and Lean check</a> · <a href="https://github.com/1337isnot1337/solved-conjectures/issues/2573">Unreviewed notes</a>
       </div>
       <div class="leaf-writing">
         <time datetime="2026-12-08">8 December 2026</time>
         <h3>Why the propeller wouldn’t start</h3>
-        <p>The plane on this desk passed its hover test. On a trackpad the propeller would barely start.</p>
-        <p>It took 120 ms of hovering for the plane to lift. Every time the cursor moved, even by one pixel, the timer started over. The test cursor stayed perfectly still.</p>
-        <p>Now the timer only resets when you leave the plane. <a href="https://github.com/1337isnot1337/1337isnot1337.github.io/commit/94ef1d60a43a7d75adf23262ea223e954ec720e7">The fix</a></p>
+        <p>I was resetting a 120 ms timer every time you moved the mouse. Even if you only moved it a pixel and you were still on the plane.</p>
+        <p>This worked fine in my test, since the mouse in the test would get to the plane and stop moving.</p>
+        <p>Now I have it wiggle the mouse every 40 ms to make sure the plane still lifts. <a href="https://github.com/1337isnot1337/1337isnot1337.github.io/commit/94ef1d60a43a7d75adf23262ea223e954ec720e7">The fix</a></p>
         <time datetime="2026-11-19">19 November 2026</time>
         <h3>Where was the microphone?</h3>
-        <p>DOPPLERGEIST’s best fit for Praveen Pathak’s <a href="/DOPPLERGEIST/examples.html#livermore">Livermore recording</a> was 476 meters from the reference point.</p>
-        <p>I can’t tell how far off that is. The reference point was itself an estimate, and 187 flight track evaluations fell outside the model’s limits. The search was inconclusive.</p>
+        <p>I’d love to be able to say I got within 476 meters of Praveen Pathak’s microphone on the <a href="/DOPPLERGEIST/examples.html#livermore">Livermore recording</a>.</p>
+        <p>I don’t know that, though. The 476 meters is from my best fit to an estimate of where the microphone was. DOPPLERGEIST hit the limits of its model on 187 flight track evaluations. The search was inconclusive.</p>
         <a href="#flyover" data-project="flyover">Listen to the recording</a>
       </div>
     </article>
@@ -840,7 +829,7 @@
           <figure class="post-office">
             <div class="calling-card-hand" data-turn-paper tabindex="0" role="group" aria-label="Calling card">
               <div class="postcard calling-card">
-                <div class="calling-card-face"><b>Cinna Davis</b><small>Desk correspondence</small></div>
+                <div class="calling-card-face"><b>Cinna Davis</b><small>Turn over to copy a link</small></div>
                 <div class="calling-card-links" aria-hidden="true"></div>
               </div>
             </div>
@@ -851,7 +840,7 @@
           <form method="dialog"><button class="return-post">Put back</button></form>
   <figure class="post-office">
     <div class="post-hand" data-turn-paper tabindex="0" role="group" aria-label="Postcard. Drag to turn, or use the arrow keys."><div class="postcard">
-      <img class="postcard-front" draggable="false" src="/assets/studio/night-mail.webp" srcset="/assets/studio/432-night-mail.webp 432w, /assets/studio/720-night-mail.webp 720w, /assets/studio/936-night-mail.webp 936w, /assets/studio/night-mail.webp 1200w" sizes="min(90vw, 85dvh, 720px)" width="1200" height="800" loading="lazy" alt="A calico mail carrier with a pink envelope at a moonlit window." />
+      <img class="postcard-front" draggable="false" src="/assets/studio/night-mail.webp" srcset="/assets/studio/432-night-mail.webp 432w, /assets/studio/720-night-mail.webp 720w, /assets/studio/936-night-mail.webp 936w, /assets/studio/night-mail.webp 1200w" sizes="min(90vw, 85dvh, 720px)" width="1200" height="800" loading="lazy" alt="A calico cat with a pink envelope at the window." />
       <div class="postcard-back" aria-hidden="true">
         <div class="post-message"><h3>From Cinna’s desk</h3><p>Your stops on this visit</p><ol id="post-route"></ol></div>
         <div class="post-address">
@@ -1089,14 +1078,12 @@
             <div class="project-links"><a class="project-site" href="/solved-conjectures/">Open project site <span aria-hidden="true">↗</span></a><a class="project-source" href="https://github.com/1337isnot1337/solved-conjectures">GitHub source</a></div>
           </div>
           <p>
-            OpenAI Codex and I curate these proofs and counterexamples. The catalogue links to each argument and shows which parts Lean verifies.
+            If you’ve got two friends and a deck of cards you can try this one. You’ll need 23 different ranks so it might be easier to just write 1 through 23 on scraps of paper.
           </p>
           <section class="toy war" aria-labelledby="war-title">
-            <h3 id="war-title">A 90-turn cycle in War</h3>
+            <h3 id="war-title">Three-player War</h3>
             <p>
-              This three-player War deal uses 23 different ranks. Each player
-              reveals a card. The highest wins all three and collects them in
-              descending order.
+              Deal them out in the order below. Play one card each. Highest takes all three and puts them on the bottom, biggest to smallest. A wins the first round and puts 15, 10, 4 under the 9.
             </p>
             <div class="war-hands" aria-label="Next cards">
               <span>A <b>15</b></span
@@ -1112,8 +1099,8 @@
               >Starting deal. The next three cards are face up.</output
             >
             <figure class="war-cycle" hidden>
-              <figcaption>Where the cards go</figcaption>
-              <p>Hand sizes repeat every six turns. The full card order takes 90.</p>
+              <figcaption>Cards left</figcaption>
+              <p>Notice anything about turns 0, 6, 12, 18…?</p>
               <svg id="war-trace" viewBox="0 0 480 150" role="img" aria-labelledby="war-chart-title war-chart-desc">
                 <title id="war-chart-title">Cards in each hand over one 90-turn cycle</title>
                 <desc id="war-chart-desc">A solid line follows player A, a dashed line player B, and a dotted line player C. The hands return to their starting sizes at turn 90. Matching sizes alone do not prove a repeat: the full card order also matches.</desc>
@@ -1133,10 +1120,10 @@
             </figure>
 <details class="hand-inspector war-queue-inspector">
   <summary>Compare every card with the start</summary>
-  <p>For the deal to repeat, every card has to come back to its original position.</p>
+  <p>I get 8, 8, 7 every six turns. It takes me fifteen of those sixes to get the cards back in order.</p>
   <div class="war-queue-tools" hidden><button type="button" id="war-compare-six">Inspect turn 6</button><button type="button" id="war-compare-ninety">Inspect turn 90</button></div>
   <p id="war-queue-comparison">Starting deal: every position matches.</p>
-  <small class="war-queue-legend">Each hand plays from the left. Dashed borders mark cards that differ from the starting deal.</small>
+  <small class="war-queue-legend">Play from the left. The cards with dashed borders are out of place.</small>
   <div id="war-queues">
     <section class="war-queue-hand" data-war-player="A" aria-label="Player A hand comparison"><h4>Player A · 8 cards</h4><p class="war-queue-direction">Start above · Current below</p><div class="war-queue-pairs">
       <div class="war-queue-position" data-position="1" role="group" aria-label="Position 1"><small aria-hidden="true">1</small><span role="img" class="war-queue-token" data-queue="start" aria-label="Start 15">15</span><span role="img" class="war-queue-token" data-queue="current" aria-label="Current 15">15</span></div>
@@ -1170,6 +1157,7 @@
   </div>
 </details>
           </section>
+          <p>OpenAI Codex and I maintain Solved Conjectures. Each entry says what’s been checked in Lean.</p>
           <a
             class="outbound"
             href="/solved-conjectures/"
@@ -1199,7 +1187,7 @@
             <div class="project-links"><a class="project-site" href="/DOPPLERGEIST/">Open project site <span aria-hidden="true">↗</span></a><a class="project-source" href="https://github.com/1337isnot1337/DOPPLERGEIST">GitHub source</a></div>
           </div>
           <p>
-            I’m trying to locate a microphone from the sound of a passing plane. DOPPLERGEIST compares the pitch in the recording with past flight tracks. It needs a justified UTC start time or a bounded time window.
+            I’ve got a minute and 25 seconds of airplane noise. Where was Praveen Pathak’s microphone? I need a justified UTC start time or a bounded time window so I can look up the flights that went by. Then I can compare the Doppler shift I’d expect with what’s in the recording.
           </p>
           <figure class="player">
             <p class="spectrum-label">Frequency ↑ <span>100–400 Hz</span></p>
@@ -1211,7 +1199,7 @@
                 srcset="/assets/livermore-800.webp 800w, /assets/livermore.webp 1600w"
                 sizes="(max-width: 680px) 90vw, 720px"
                 loading="lazy"
-                alt="The recorded aircraft’s harmonics slope down as its pitch falls."
+                alt="On the spectrogram the bright lines bend down as the pitch drops."
               /><span class="playhead" hidden></span
               ><input
                 class="spectrum-seek"
@@ -1227,7 +1215,7 @@
               <span class="seek-hint" aria-hidden="true"></span>
             </div>
             <div class="spectrum-time" aria-hidden="true"><span>0:00</span><span>Time →</span><span>1:25</span></div>
-            <p class="listening-note">Each bright line follows one of the plane’s harmonics. Listen at 0:10 and 1:10 to hear the pitch change.</p>
+            <p class="listening-note">Play 0:10, then 1:10. The pitch goes down. Each bright line is one of the plane’s harmonics.</p>
             <div class="outcomes audio-cues" role="group" aria-label="Compare the aircraft pitch" hidden>
               <button type="button" data-audio-cue="10">Play at 0:10</button>
               <button type="button" data-audio-cue="70">Play at 1:10</button>
@@ -1274,7 +1262,7 @@
             <div class="project-links"><a class="project-site" href="/projects/integer-factoring/">Open project site <span aria-hidden="true">↗</span></a><a class="project-source" href="https://github.com/1337isnot1337/integer-factoring">GitHub source</a></div>
           </div>
           <p>
-            The Lean proof bounds the time to find the smallest prime factor of an <i>n</i>-bit integer.
+            The smallest prime factor of 221 is 13. How long did it take you to get that? How about 222? 223? All three are eight bits long. Here <i>n</i> is the number of bits.
           </p>
           <figure class="research-bound">
             <math display="block" xmlns="http://www.w3.org/1998/Math/MathML" aria-label="T of n equals exponential of big O of n divided by the square root of log n">
@@ -1285,7 +1273,7 @@
             </figcaption>
           </figure>
           <form id="factor-form" class="toy">
-            <label for="composite">Pick a whole number from 2 to 999,999</label>
+            <label for="composite">Trial division (2 to 999,999)</label>
             <div class="input-row">
               <input
                 id="composite"
@@ -1300,7 +1288,7 @@
             <output id="factors" for="composite" aria-live="polite"
               >221 = 13 × 17</output
             >
-            <small>The calculator uses trial division. The bound above applies to a different algorithm.</small>
+            <small>Click Factor it and double-click the answer. Yes, I really did try dividing 221 by 4 even after I knew it was odd. I wouldn’t use the code I wrote for this little calculator to time the algorithm in the paper.</small>
             <details class="factor-working">
               <summary>See the divisions</summary>
               <ol id="factor-steps" aria-label="Successful divisions">
@@ -1328,14 +1316,12 @@
             <div class="project-links"><a class="project-site" href="/projects/hack-cpu/">Open project site <span aria-hidden="true">↗</span></a><a class="project-source" href="https://github.com/1337isnot1337/nand2tetris-verilog-improved">GitHub source</a></div>
           </div>
           <p>
-            For my computing systems capstone, I extended the Hack CPU with a
-            two-stage pipeline, a global-history branch predictor, and fused
-            instructions. The fetch stage has to pick the next address before the execute stage knows whether to jump.
+            I added a branch predictor to the Hack CPU for my computing systems capstone. Here’s how to get one of its two-bit counters to be wrong every single time.
           </p>
           <section class="toy predictor" aria-labelledby="predictor-title">
             <h3 id="predictor-title">Train the predictor</h3>
             <p>
-              Each entry in the prediction table stores a two-bit counter.
+              Start with Taken. Then Not taken. Then Taken again. Keep going as long as you want.
             </p>
             <div class="counter-track" aria-hidden="true">
               <span>00</span><span>01</span><span>10</span><span>11</span>
@@ -1347,23 +1333,22 @@
             </div>
             <div id="prediction-status" role="status" aria-live="polite" aria-atomic="true">
               <p id="forecast">01 · Weakly predicts not taken.</p>
-              <p id="prediction-result" class="experiment-note">The counter guesses
-                before seeing the next outcome. Try a few taken jumps, then switch.</p>
+              <p id="prediction-result" class="experiment-note">You’ll go back and forth between 01 and 10.</p>
             </div>
           </section>
 <section class="toy cpu-trace" id="cpu-trace" data-time="190" data-state="mispredict" aria-labelledby="cpu-trace-title">
-  <h3 id="cpu-trace-title">When the guess is wrong</h3>
-  <p>A loop subtracts 5 until D reaches zero. See how the processor recovers when it predicts one more jump.</p>
-  <div class="cpu-trace-meta"><span>Recorded RTL simulation</span><span id="trace-time">190 ns</span></div>
+  <h3 id="cpu-trace-title">Line 46 of mod_cpu_tests.sv</h3>
+  <p>My test program adds 10 and 20 and subtracts 5 over and over till it gets to 0. Can I have it subtract 6 instead? I tried changing <code>16'd5</code> to <code>16'd6</code> on line 46. I got to 24 in both iverilog and Verilator and that was about it. You can probably see why if you look at <code>imem[6]</code>. I’d told the jump to jump to itself. Here it is with the 5 back in.</p>
+  <div class="cpu-trace-meta"><span>RTL simulation</span><span id="trace-time">190 ns</span></div>
   <div class="cpu-trace-lanes">
-    <div class="cpu-trace-lane" id="cpu-trace-fetch"><span class="cpu-lane-label">Fetch <small>Reading ahead</small></span><p><span id="trace-fetch-address">Address 5</span><code id="trace-fetch-instruction">D = D − A</code></p><span id="trace-fetch-note" class="cpu-lane-note">Wrong path · will be discarded</span></div>
-    <div class="cpu-trace-lane" id="cpu-trace-execute"><span class="cpu-lane-label">Execute <small>Resolving the instruction</small></span><p><span id="trace-execute-address">Address 6</span><code id="trace-execute-instruction">D;JGT</code></p><span id="trace-execute-note" class="cpu-lane-note">D is zero · do not jump</span></div>
+    <div class="cpu-trace-lane" id="cpu-trace-fetch"><span class="cpu-lane-label">Fetch</span><p><span id="trace-fetch-address">Address 5</span><code id="trace-fetch-instruction">D = D − A</code></p><span id="trace-fetch-note" class="cpu-lane-note">0xe4d0</span></div>
+    <div class="cpu-trace-lane" id="cpu-trace-execute"><span class="cpu-lane-label">Execute</span><p><span id="trace-execute-address">Address 6</span><code id="trace-execute-instruction">D;JGT</code></p><span id="trace-execute-note" class="cpu-lane-note">0xe301</span></div>
   </div>
-  <div class="cpu-trace-registers"><span>Register <strong>D = <span id="trace-register-d">0</span></strong></span><span>A = 5 throughout</span></div>
-  <div id="trace-explanation" role="status" aria-live="polite" aria-atomic="true"><p id="trace-prediction">Predicted next address: 5. Correct next address: 7.</p><p id="trace-summary">At the next rising edge (195 ns), fetch redirects to 7 and an inserted NOP replaces the wrong-path instruction. D stays zero.</p></div>
+  <div class="cpu-trace-registers"><span><strong>D = <span id="trace-register-d">0</span></strong></span><span>A = 5</span></div>
+  <div id="trace-explanation" role="status" aria-live="polite" aria-atomic="true"><p id="trace-prediction">Predicted next: 5 · Actual next: 7</p><p id="trace-summary">I’ve still got the subtraction at address 5 sitting in fetch. If I don’t get rid of it at 195 ns I’ll have -5 in D.</p></div>
   <div class="trace-controls" hidden><button type="button" id="trace-prev">Previous snapshot</button><button type="button" id="trace-next">Next snapshot</button><button type="button" id="trace-reset">Reset</button></div>
-  <p class="cpu-trace-scope">Five snapshots from the existing testbench, 170–210 ns. These are simulation timestamps, not hardware speed measurements. An inserted NOP is a pipeline bubble, not program address 0.</p>
-  <div class="cpu-trace-sources"><a href="https://github.com/1337isnot1337/nand2tetris-verilog-improved/blob/063f0c4a24cefde327ffba93678ff5586608791d/05/cpu_optimized.sv#L167-L207">Pipeline source ↗</a><a href="https://github.com/1337isnot1337/nand2tetris-verilog-improved/blob/063f0c4a24cefde327ffba93678ff5586608791d/05/mod_cpu_tests.sv#L42-L65">Test program ↗</a><a href="/assets/cpu-trace/README.md">Reproduce the trace ↗</a><a href="/assets/cpu-trace/trace.csv">Recorded CSV ↗</a></div>
+  <p class="cpu-trace-scope">In <code>trace.csv</code> the 0 in <code>execute_pc</code> at 200 ns means a bubble, not program address 0. These are simulator times, not hardware speed measurements.</p>
+  <div class="cpu-trace-sources"><a href="https://github.com/1337isnot1337/nand2tetris-verilog-improved/blob/063f0c4a24cefde327ffba93678ff5586608791d/05/cpu_optimized.sv#L167-L207">cpu_optimized.sv ↗</a><a href="https://github.com/1337isnot1337/nand2tetris-verilog-improved/blob/063f0c4a24cefde327ffba93678ff5586608791d/05/mod_cpu_tests.sv#L42-L65">mod_cpu_tests.sv ↗</a><a href="/assets/cpu-trace/README.md">Reproduce this run ↗</a><a href="/assets/cpu-trace/trace.csv">trace.csv ↗</a></div>
 </section>
           <a
             class="outbound"
@@ -1379,7 +1364,7 @@
             <div class="project-links"><a class="project-site" href="/imsa-map/">Open schedule tool <span aria-hidden="true">↗</span></a><a class="project-source" href="https://github.com/1337isnot1337/1337isnot1337.github.io/tree/main/src">GitHub source</a></div>
           </div>
           <p>
-            I wrote a Rust program that takes an IMSA schedule and lists the rooms you need each day.
+            2(A,C-D) means second period on A, C and D days. It’s a B day. Where am I supposed to be second period? I wrote a little Rust program to read my IMSA schedule the other way around.
           </p>
 <section class="schedule-example" aria-labelledby="schedule-example-title">
   <h3 id="schedule-example-title">Weekly room list</h3>
@@ -1391,14 +1376,14 @@
   </div>
   <div class="schedule-example-output">
     <h4>S1 room list</h4>
-    <p>Periods 2–3 shown; all other periods are free in this example.</p>
+    <p>Periods 2–3 shown. I’m free second period on B days. Third period I go to B204.</p>
     <div class="schedule-example-day" data-example-day="A"><h5>A day</h5><dl><div><dt>Period 2</dt><dd data-example-period="2">A113</dd></div><div><dt>Period 3</dt><dd data-example-period="3">Free period</dd></div></dl></div>
     <div class="schedule-example-day" data-example-day="B"><h5>B day</h5><dl><div><dt>Period 2</dt><dd data-example-period="2">Free period</dd></div><div><dt>Period 3</dt><dd data-example-period="3">B204</dd></div></dl></div>
     <div class="schedule-example-day" data-example-day="I"><h5>I day</h5><dl><div><dt>Period 2</dt><dd data-example-period="2">Free period</dd></div><div><dt>Period 3</dt><dd data-example-period="3">B204</dd></div></dl></div>
     <div class="schedule-example-day" data-example-day="C"><h5>C day</h5><dl><div><dt>Period 2</dt><dd data-example-period="2">A113</dd></div><div><dt>Period 3</dt><dd data-example-period="3">Free period</dd></div></dl></div>
     <div class="schedule-example-day" data-example-day="D"><h5>D day</h5><dl><div><dt>Period 2</dt><dd data-example-period="2">A113</dd></div><div><dt>Period 3</dt><dd data-example-period="3">Free period</dd></div></dl></div>
   </div>
-  <p class="schedule-example-privacy">The tool processes your schedule in your browser. Nothing is uploaded or saved.</p>
+  <p class="schedule-example-privacy">Your schedule stays in your browser. Nothing is uploaded or saved.</p>
   <a class="inline-link" href="/imsa-map/?example=1">Try this example week ↗</a>
 </section>
 
@@ -1411,14 +1396,11 @@
             <div class="project-links"><a class="project-site" href="/projects/conway-99/">Open project site <span aria-hidden="true">↗</span></a><a class="project-source" href="https://github.com/1337isnot1337/conway-99">GitHub source</a></div>
           </div>
           <p>
-            Conway asked for a graph with 99 vertices and 14 neighbors per vertex.
-            Adjacent vertices must share exactly one neighbor. Nonadjacent vertices must share two. Whether it exists is still open.
-            I proved that any such graph contains
-            <a href="https://github.com/1337isnot1337/conway-99/blob/main/research/grids-and-triangles/grid_intersections.md">at most 120 induced 3 × 3 rook grids</a>.
+            I can draw you a (9, 4, 1, 2) graph. I can’t draw you a (99, 14, 1, 2) graph.
           </p>
           <div class="toy">
             <p>
-              Two squares are neighbors if they share a row or column. Select a pair to see their common neighbors.
+              Here’s the first one. Put a rook on A1. I can get to A2, A3, B1 and C1 in one move. From B1 I can get to B2, B3, A1 and C1. So I have just the one square in common, C1. Try it with A1 and B2.
             </p>
             <div class="outcomes rook-presets" role="group" aria-label="Compare rook positions">
               <button type="button" data-rook-pair="A1,B1">Same row</button>
@@ -1437,8 +1419,9 @@
             ></div>
             <p class="rook-graph-key" hidden>Crossing lines are not extra vertices.</p>
             <output id="rook-caption" aria-live="polite"></output>
-            <small>Your selections are dark. Common neighbors are lavender. This smaller graph has the same rule for common neighbors, but each square has only four neighbors.</small>
+            <small>This smaller graph has only four neighbors per vertex. The 1 and 2 are the number of common neighbors (in purple) for adjacent and nonadjacent pairs respectively.</small>
           </div>
+          <p>Conway asked for 99 vertices with 14 neighbors apiece. Whether it exists is still open. I proved that any such graph contains <a href="https://github.com/1337isnot1337/conway-99/blob/main/research/grids-and-triangles/grid_intersections.md">at most 120 induced 3 × 3 rook grids</a>.</p>
           <a class="outbound" href="/projects/conway-99/"
             >Notes on the 99-graph</a
           >
@@ -1451,12 +1434,11 @@
       <form method="dialog"><button type="submit" autofocus>Put back</button></form>
       <div class="internship-card-paper">
         <div class="internship-card-heading">
-          <img src="/assets/furniture/posters/neuralink.webp" alt="Neuralink wall poster" loading="lazy" width="112" height="64">
+          <img src="/assets/furniture/posters/neuralink.webp" alt="Neuralink poster" loading="lazy" width="112" height="64">
           <div><p class="internship-card-date">Incoming · Summer 2027</p><h2 id="internship-card-title">Neuralink</h2></div>
         </div>
         <p class="internship-card-role">Software Engineer Intern, Implant</p>
         <p>Austin, Texas</p>
-        <p>I’ll be joining the implant software team in summer 2027.</p>
         <a href="https://neuralink.com/">Neuralink ↗</a>
       </div>
     </dialog>
@@ -1483,37 +1465,37 @@
     </dialog>
     <template id="back-factoring-print">
       <small>Integer factoring</small><b class="print-equation">2 × 3 × 337</b>
-      <p>2022 is our robotics team number.</p><small>2022 · factorization</small>
+      <p>Yes, I factored our robotics team number.</p><small>2022 · factorization</small>
     </template>
     <template id="back-cpu-print">
       <small>The Hack CPU</small><b class="print-equation">0000 0000<br>0010 1010</b>
-      <p>One instruction to put 42 in the A register.</p><small>@42 · Hack assembly</small>
+      <p>Put 42 in the A register. 32 + 8 + 2.</p><small>@42 · Hack assembly</small>
     </template>
     <template id="back-schedule-print">
-      <small>Schedule map</small><b class="print-equation">A · B · C · D · E</b>
-      <p>Room numbers by day and period.</p><small>IMSA · school week</small>
+      <small>Schedule map</small><b class="print-equation">A · B · I · C · D</b>
+      <p>Room numbers for 2(A,C-D) go under A, C and D.</p><small>IMSA · school week</small>
     </template>
     <template id="back-conjectures-print">
       <small>Solved conjectures</small><b class="print-equation">15 · 10 · 4</b>
-      <p>After 90 turns, all 23 cards are back in order.</p><small>Three-player War</small>
+      <p>A starts with 15 on top, B with 10 and C with 4. Play 90 turns and check again.</p><small>Three-player War</small>
     </template>
     <template id="back-robot-photo">
       <small>Titan Robotics · 2025</small>
-      <img class="contact-strip" data-src="/assets/studio/reefscape-build.webp" width="750" height="270" alt="Three build-table photos showing the belly pan, wiring and motor controllers." />
-      <p>Before the bumpers went on.</p>
+      <img class="contact-strip" data-src="/assets/studio/reefscape-build.webp" width="750" height="270" alt="Three photos of the belly pan, the voltage display and the wiring." />
+      <p>Before the bumpers went on. Can you find the 12.6?</p>
       <small>Build table · February 4</small>
     </template>
     <template id="back-flyover-print">
       <small>DOPPLERGEIST · Livermore</small>
       <figure><img data-src="/assets/studio/flyover-wave.svg" width="314" height="105" alt="Waveform of the 85-second excerpt. The largest peak comes just after one minute." /><figcaption><span>0:00</span><span>1:25</span></figcaption></figure>
-      <p>The pitch drops as the plane passes.</p>
+      <p>The pitch drops. Where was the mic?</p>
       <small>Recording by Praveen Pathak · CC BY 4.0</small>
     </template>
     <template id="back-conway-print">
       <small>Conway’s 99-graph</small>
       <img class="neighbor-sketch" data-src="/assets/studio/conway-neighbors.svg" width="190" height="174" alt="Fourteen neighbors paired around one vertex, forming seven triangles." />
-      <p>Pick any vertex. Its fourteen neighbors have to pair off.</p>
-      <small>Seven triangles through a point</small>
+      <p>Start with fourteen neighbors. I have to pair them off.</p>
+      <small>14 ÷ 2 = 7 triangles</small>
     </template>
     <dialog class="open-project" aria-label="Project details">
       <div class="modal-top">
