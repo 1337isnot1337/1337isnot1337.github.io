@@ -113,6 +113,10 @@ input:focus-visible {
   outline: 3px solid #6b3986;
   outline-offset: 3px;
 }
+/* A title takes focus so a screen reader starts there. It is not a control. */
+:is(h1, h2, h3)[tabindex="-1"]:focus {
+  outline: none;
+}
 h1,
 h2,
 h3,

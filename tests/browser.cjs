@@ -1203,6 +1203,19 @@ async function assertLowersInPlace(page, selector) {
   await touch.goto(base+'/boring/#conway');
   await touch.locator('.open-project[open]').waitFor();
   await assertLowersInPlace(touch,'.open-project');
+  // Chromium can run a hidden fling after a quick sideways drag and drop the next tap.
+  for(const [address,toy] of [['#desk-sound','.desk-spectrum'],['#desk-war','.desk-playing-cards > div']]){
+    await touch.goto(base+'/boring/'+address);
+    await touch.locator(toy).first().scrollIntoViewIfNeeded();
+    const drag=await touch.locator(toy).first().boundingBox(),y=Math.round(drag.y+drag.height/2);
+    await touch.evaluate(()=>{window.taps=0;addEventListener('click',event=>{window.taps++;event.preventDefault();event.stopImmediatePropagation();},true);});
+    await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:drag.x+drag.width*.8,y,id:1}]});
+    for(let step=1;step<=6;step++)await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:drag.x+drag.width*(.8-step*.1),y,id:1}]});
+    await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+    await touch.evaluate(()=>{window.taps=0;});
+    await touch.touchscreen.tap(195,Math.max(8,drag.y-30));
+    await touch.waitForFunction(()=>window.taps===1,null,{timeout:3000});
+  }
   await touch.goto(base+'/boring/#about');
   const story=touch.locator('#physics-story-title');
   await story.scrollIntoViewIfNeeded();
