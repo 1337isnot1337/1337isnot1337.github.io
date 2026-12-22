@@ -645,6 +645,8 @@ if (typeof dialog.showModal === "function") {
   dialog.addEventListener("close", () => {
     // A new hash can reopen the reader before the queued close event fires.
     if (dialog.open) return;
+    // Turning pages may have moved on to another print. Go back down toward that one.
+    aimReader();
     if (activeArticle) {
       const article = activeArticle;
       activeArticle = null;
