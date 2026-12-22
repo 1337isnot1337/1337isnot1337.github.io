@@ -944,10 +944,15 @@ details[data-citation-note] a {
 }
 /* Paper leaves the way it came. The dialog has already closed; paper-dismiss.js keeps its picture for a moment. */
 .open-project { --shade: #37263d74; }
-dialog.laid-down {
-  display: block;
+/* What the browser gives an open modal dialog, at no specificity, so each dialog keeps its own size and place. */
+:where(dialog.laid-down) {
   position: fixed;
   inset: 0;
+  max-width: calc(100% - 6px - 2em);
+  max-height: calc(100% - 6px - 2em);
+}
+dialog.laid-down {
+  display: block;
   z-index: 40;
   box-shadow: 0 0 0 200vmax var(--shade);
   pointer-events: none;

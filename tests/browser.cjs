@@ -42,6 +42,22 @@ async function enterDeskRoom(page) {
 async function settle(page, selector) {
  await page.locator(selector).evaluate(element => Promise.allSettled(element.getAnimations().map(motion => motion.finished)));
 }
+// Closing a dialog drops the browser's modal layout. Its picture must stay where the open sheet was.
+async function assertLowersInPlace(page, selector) {
+ await settle(page, selector);
+ const {open,closed} = await page.locator(selector).evaluate(async dialog => {
+  const box = () => {const r=dialog.getBoundingClientRect();return [r.x,r.y,r.width,r.height].map(Math.round);};
+  const open = box();
+  dialog.close();
+  await Promise.resolve();
+  const lowering = dialog.getAnimations().at(-1);
+  lowering.pause();lowering.currentTime=0;
+  const closed = box();
+  lowering.finish();
+  return {open,closed};
+ });
+ assert.deepEqual(closed,open,`${selector} goes down from where it was`);
+}
 (async () => {
  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
  const base = `http://127.0.0.1:${server.address().port}`;
@@ -1181,6 +1197,9 @@ async function settle(page, selector) {
   assert.deepEqual(touchErrors,[]);
   await touch.locator('#close-dialog').tap();
   await touch.waitForFunction(()=>!document.body.classList.contains('modal-open'));
+  await touch.goto(base+'/boring/#conway');
+  await touch.locator('.open-project[open]').waitFor();
+  await assertLowersInPlace(touch,'.open-project');
   await touch.goto(base+'/boring/#about');
   const story=touch.locator('#physics-story-title');
   await story.scrollIntoViewIfNeeded();
@@ -1212,7 +1231,7 @@ async function settle(page, selector) {
   await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{...finger,x:finger.x+photo.width*.7}]});
   await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
   assert.equal(await touch.locator('.photo-back').getAttribute('aria-hidden'),'false','touch turns the print');
-  await touch.locator('.put-down').tap();
+  await assertLowersInPlace(touch,'.pickup');
   await touch.locator('.pickup').waitFor({state:'hidden'});
   await touch.close();
   console.log('touch-enabled mobile: swipe, momentum and deliberate tap passed');
