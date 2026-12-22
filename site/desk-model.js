@@ -5,7 +5,7 @@ import { lampProjection } from './desk-lamp.js?v=1';
 import { paintScope, followProbe, drawGraticule } from './desk-scope.js?v=2';
 import { airframeGeometry, wingUnderside } from './model-plane.js?v=3';
 import { batchDeskMeshes } from './desk-batch.js?v=2';
-import { roomVisibility } from './desk-bounds.js?v=3';
+import { occluder, roomVisibility } from './desk-bounds.js?v=4';
 import { decorateRoom, finePosterSheet } from './desk-room.js?v=43';
 import { clockHands, setClock } from './shelf-clock.js?v=2';
 import { corkMaterial, curledPrint, scopeScale } from './desk-finishes.js?v=2';
@@ -1437,8 +1437,8 @@ export async function furnish(narrow, repaint, {
     if(staticRoots.has(parent) && !m.parent.userData.roomProp){
       if(!m.geometry.boundingBox)m.geometry.computeBoundingBox();
       if(!m.material.isMeshBasicMaterial){
-        if(parent===world)deskOccluders.push(m.geometry.boundingBox.clone().applyMatrix4(localMatrix.multiplyMatrices(deskInverse,m.matrixWorld)));
-        else occluders.push(m.geometry.boundingBox.clone().applyMatrix4(m.matrixWorld));
+        if(parent===world)deskOccluders.push(occluder(m.geometry.boundingBox,localMatrix.multiplyMatrices(deskInverse,m.matrixWorld)));
+        else occluders.push(occluder(m.geometry.boundingBox,m.matrixWorld));
       }
     }
     if(software && m.material.map){

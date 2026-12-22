@@ -23,6 +23,28 @@ test('rigid bounds and moving pick groups match the renderer through rotations a
   }
 });
 
+test('only the part itself stands in front of a click, however it is turned', async () => {
+  const T = await import('../site/vendor/three/three.module.min.js');
+  const { blocks, occluder } = await import('../site/desk-bounds.js');
+  const rail = new T.BoxGeometry(2,.1,.05);
+  rail.computeBoundingBox();
+  const place = (angle, scale = 1) => new T.Matrix4().makeRotationY(angle).scale(new T.Vector3(scale,scale,scale)).setPosition(4,1,-2);
+  // Looking along -z, level with the rail, from four units in front of its middle.
+  const from = x => new T.Ray(new T.Vector3(4+x,1,2), new T.Vector3(0,0,-1));
+
+  assert.equal(occluder(rail.boundingBox, place(Math.PI/2)).turned, undefined, 'a quarter turn needs no second box');
+  const turned = occluder(rail.boundingBox, place(.6)), roomBox = new T.Box3().copy(turned), meeting = new T.Vector3();
+  const near = from(.6), real = new T.Mesh(rail);
+  real.matrixWorld.copy(place(.6));
+  const [{ distance }] = new T.Raycaster(near.origin, near.direction).intersectObject(real);
+  assert.ok(near.origin.distanceTo(near.intersectBox(roomBox, meeting)) < distance - .8, 'the rail is well behind the front of its room box');
+  assert.equal(blocks(turned, near, distance - .01), false, 'something between the front of that box and the rail can be clicked');
+  assert.equal(blocks(turned, near, distance + .01), true, 'something behind the rail cannot');
+  assert.equal(blocks(turned, from(1.5), Infinity), false);
+  assert.equal(blocks(occluder(rail.boundingBox, place(.6,.5)), from(0), 3.99), true, 'a smaller part keeps room distances');
+  assert.equal(blocks(occluder(rail.boundingBox, place(.6,.5)), from(0), 3.97), false);
+});
+
 test('wide wall batches leave the view without losing shadows or changing picking', async () => {
   const T = await import('../site/vendor/three/three.module.min.js');
   const { roomVisibility } = await import('../site/desk-bounds.js');
