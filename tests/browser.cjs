@@ -1194,6 +1194,8 @@ async function assertLowersInPlace(page, selector) {
   await swipeLeft(level);
   await touch.waitForFunction(id=>document.querySelector('.open-project').getAttribute('aria-labelledby')!==id,firstProject);
   assert.equal(await touch.locator('dialog[open]').count(),1,'a swipe turns the page and keeps the reader open');
+  // Chromium drops a tap that lands within a few frames of a fast swipe, as when a tap stops a scroll.
+  await touch.waitForTimeout(600);
   assert.deepEqual(touchErrors,[]);
   await touch.locator('#close-dialog').tap();
   await touch.waitForFunction(()=>!document.body.classList.contains('modal-open'));
