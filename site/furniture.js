@@ -829,6 +829,8 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
       }
     }
     if(current()){
+      // These draw before the first shadow does. Without its map the browser refuses the ones that read it.
+      if(shadowDepth)engine.initRenderTarget(sun.shadow.map);
       if(turn.children.length)preview(turn);
       await driverIdle(gl);
     }
