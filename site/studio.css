@@ -461,6 +461,7 @@ body:has(.desktop-picture.is-rendered) .desk-guide-toggle span { transition:max-
 }
 @media (prefers-reduced-motion:no-preference) {
   #desk-guide:popover-open { animation:unfold-menu .16s cubic-bezier(.2,.8,.3,1); }
+  .index[open] > ul { animation:unfold-menu .16s cubic-bezier(.2,.8,.3,1); }
 }
 @keyframes unfold-menu { from { opacity:0; transform:translateY(-9px); } }
 #desk-guide[popover] .mode-switch {
