@@ -481,6 +481,15 @@
     reveal(target, true);
   });
   document.addEventListener("keydown", event => {
+    // The notebook turns under the arrow keys, as the project reader does. A photograph, slider or field keeps its own.
+    if ((event.key === "ArrowLeft" || event.key === "ArrowRight") && current === notebook && !event.defaultPrevented
+        && !event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey && !document.querySelector("dialog[open]")
+        && !(guide.hasAttribute("popover") && guide.matches(":popover-open"))
+        && !event.target.closest?.("input, select, textarea, audio, [contenteditable]")) {
+      event.preventDefault();
+      notebook.querySelector(event.key === "ArrowLeft" ? "#leaf-prev" : "#leaf-next").click();
+      return;
+    }
     // Clicking or selecting text on a sheet moves focus to body; Escape still puts it back unless a dialog is above it.
     // A text field on the sheet keeps its own Escape, and browser chords are left alone.
     if (event.key === "Escape" && !event.altKey && !event.ctrlKey && !event.metaKey && current

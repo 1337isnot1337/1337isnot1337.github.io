@@ -173,6 +173,26 @@ function hand(window, surface) {
   };
 }
 
+test('the arrow keys turn the notebook, and leave a photograph and other sheets alone', t => {
+  const { window, doc } = desk(t);
+  const press = (key, target = doc.body, options = {}) =>
+    !target.dispatchEvent(new window.KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...options }));
+  assert.equal(press('ArrowRight'), false, 'a closed notebook');
+  doc.querySelector('[data-object="book"]').click();
+  const shown = () => doc.querySelector('.notebook-spread [data-leaf]:not([hidden])').dataset.leaf;
+  const first = shown();
+  assert.equal(press('ArrowRight'), true);
+  const second = shown();
+  assert.notEqual(second, first);
+  assert.equal(press('ArrowLeft'), true);
+  assert.equal(shown(), first);
+  assert.equal(press('ArrowRight', doc.body, { altKey: true }), false, 'the browser keeps its own Back and Forward keys');
+  const photograph = doc.querySelector('.notebook-spread').appendChild(doc.createElement('div'));
+  photograph.addEventListener('keydown', event => event.preventDefault());
+  press('ArrowRight', photograph);
+  assert.equal(shown(), first, 'a control that used the key');
+});
+
 test('a sideways swipe turns a notebook page, unless its corner is already in the hand', t => {
   const { window, doc } = desk(t, { scripts: ['studio.js', 'paper-swipe.js'] });
   doc.querySelector('[data-object="book"]').click();
