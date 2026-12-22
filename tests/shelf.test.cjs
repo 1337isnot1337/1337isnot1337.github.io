@@ -234,6 +234,61 @@ test('desk controls preserve keyboard focus, browser zoom, and shelf arrow keys'
   assert.equal(pointer.orbiting(),false,'a cancelled turn also releases the controls');
   dom.window.close();
 });
+test('Escape, Home or two quick taps on the bare room turn it back to the desk', () => {
+  const dom = new JSDOM(`<html data-view="desk"><body><input>
+    <div class="desk-overview"><div class="is-rendered"><canvas></canvas><button data-object="lamp">Lamp</button></div></div>
+    <dialog></dialog></body></html>`, { runScripts: 'outside-only' });
+  const { document, MouseEvent, KeyboardEvent, PointerEvent } = dom.window;
+  dom.window.requestAnimationFrame = () => 1;
+  dom.window.cancelAnimationFrame = () => {};
+  dom.window.eval(fs.readFileSync('site/desk-arrows.js', 'utf8').replace('export function', 'function'));
+  dom.window.eval(fs.readFileSync('site/desk-pointer.js', 'utf8').replace(/^import[^\n]*\n/, '').replace('export function', 'function'));
+  const stage = document.querySelector('.is-rendered'), canvas = stage.querySelector('canvas');
+  stage.setPointerCapture = () => {};
+  stage.hasPointerCapture = () => false;
+  canvas.getBoundingClientRect = () => ({ left: 0, top: 0, width: 100, height: 100, right: 100, bottom: 100 });
+  let picked = null, away = true, turns = 0, catches = 0;
+  dom.window.attachDeskPointer(stage, {
+    pick: () => picked, track() {}, zoomBy() {}, orbitBy() {}, endOrbit() {}, gesture: () => false,
+    halt: () => catches++, face() { if (away) turns++; return away; }
+  });
+  function key(name, target = document.body, options = {}) {
+    const event = new KeyboardEvent('keydown', { key: name, bubbles: true, cancelable: true, ...options });
+    target.dispatchEvent(event);
+    return event.defaultPrevented;
+  }
+  assert.equal(key('Escape'), true);
+  assert.equal(key('Home'), true);
+  assert.equal(turns, 2);
+  away = false;
+  assert.equal(key('Escape'), false, 'the key keeps its usual meaning when the desk is already in front');
+  away = true;
+  key('Home', document.querySelector('input'));
+  key('Escape', document.body, { ctrlKey: true });
+  document.querySelector('dialog').setAttribute('open', '');
+  key('Escape');
+  document.querySelector('dialog').removeAttribute('open');
+  document.querySelector('.desk-overview').inert = true;
+  key('Escape');
+  document.querySelector('.desk-overview').inert = false;
+  assert.equal(turns, 2, 'text fields, browser chords, dialogs and open sheets keep the key');
+
+  function tap(x) {
+    canvas.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, isPrimary: true, button: 0, clientX: x, clientY: 50 }));
+    canvas.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1, clientX: x, clientY: 50 }));
+  }
+  tap(20);
+  assert.equal(turns, 2, 'one tap leaves the camera alone');
+  tap(24);
+  assert.equal(turns, 3);
+  tap(24); tap(80);
+  assert.equal(turns, 3, 'taps in two places are not a pair');
+  picked = 'lamp';
+  tap(80); tap(80);
+  assert.equal(turns, 3, 'tapping an object twice only uses the object');
+  assert.equal(catches, 6, 'every press catches a coasting room');
+  dom.window.close();
+});
 test('catalogue matches accents, case, and whitespace; empty search can recover', () => {
   const p = page();
   assert.equal(p.d.querySelector('#result-count').textContent, '6 of 31 projects');

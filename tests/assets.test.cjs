@@ -27,9 +27,14 @@ test('the Pages build preserves content and preloads exactly the opening graph a
     const packed = read(page);
     assert.equal(packed.split('</head>')[1], original.split('</head>')[1], page);
     if (page !== 'index.html') assert.match(packed, /href="\/reading\.css\?v=/);
+    const rules = [...new JSDOM(packed).window.document.querySelectorAll('head script[type="speculationrules"]')];
+    assert.equal(rules.length, 1, page);
+    assert.deepEqual(Object.keys(JSON.parse(rules[0].textContent)), ['prefetch'], 'pages are never run before a visit');
   }
   const reading = read('reading.css');
   assert.ok(!reading.includes('bricolage-title.woff2'));
+  for (const sheet of [reading, read('portfolio.css')])
+    assert.match(sheet, /@media\s*\(prefers-reduced-motion:\s*no-preference\)\s*\{\s*@view-transition/);
   const heading = 'assets/fonts/bricolage-common.woff2?v=2';
   assert.ok(reading.includes('url(' + heading + ')'));
   assert.ok(read('projects/index.html').includes('href="/' + heading + '"'));

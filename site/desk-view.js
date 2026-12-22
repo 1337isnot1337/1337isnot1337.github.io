@@ -10,6 +10,7 @@ const rearGain=rearAngle-frontLimit-(orbitTravel-frontTravel)*sideGain;
 const horizontalSteeringStart=.60;
 const verticalSteeringStart=.40;
 const upwardTravel=.68;
+const coastTime=.22;
 const clamp=(value,min,max)=>Math.min(max,Math.max(min,value));
 const wrap=(value,limit)=>value>limit?value-2*limit:value< -limit?value+2*limit:value;
 const edgeSpeed=(value,threshold)=>{
@@ -20,8 +21,63 @@ const edgeSpeed=(value,threshold)=>{
 export function deskView(){
   let travel=0,depth=0,yaw=0,pitch=0,moving=false;
   let zoom=0, zoomTarget=0, lookX=0, lookY=0, lookDelay=0;
+  // A flick carries on after the pointer lets go. Turning home follows its own short curve.
+  let glide=null, homing=null;
+  const samples=[];
 
-  function drag(x,y){
+  function halt(){
+    glide=homing=null;samples.length=0;
+  }
+
+  function drag(x,y,time){
+    glide=homing=null;
+    if(time!==undefined){
+      samples.push({x,y,time});
+      while(time-samples[0].time>=90)samples.shift();
+    }
+    move(x,y);
+  }
+
+  function release(time){
+    const recent=samples.filter(sample=>time-sample.time<90);
+    samples.length=0;
+    // The first sample only marks where the measured stretch began.
+    const start=recent.shift();
+    if(!recent.length)return false;
+    const seconds=Math.max(16,time-start.time)/1000;
+    let x=0,y=0;
+    for(const sample of recent){x+=sample.x;y+=sample.y;}
+    const speed=Math.hypot(x,y)/seconds;
+    if(speed<.3)return false;
+    const scale=Math.min(1,2.4/speed)/seconds;
+    glide={x:x*scale,y:y*scale*.6};
+    return true;
+  }
+
+  function face(){
+    halt();look(0,0);
+    if(!travel && !depth && !zoomTarget)return false;
+    homing={travel,depth,zoom:zoomTarget,time:0,duration:.42+.3*Math.abs(travel)/orbitTravel};
+    return true;
+  }
+
+  function carry(dt,reduced){
+    if(reduced){glide=null;if(homing)homing.time=homing.duration;}
+    if(glide){
+      const kept=Math.exp(-dt/coastTime);
+      move(glide.x*coastTime*(1-kept),glide.y*coastTime*(1-kept));
+      glide.x*=kept;glide.y*=kept;
+      if(Math.hypot(glide.x,glide.y)<.03)glide=null;
+    }
+    if(homing){
+      homing.time+=dt;
+      const t=Math.min(1,homing.time/homing.duration), left=1-t*t*t*(t*(6*t-15)+10);
+      travel=homing.travel*left;depth=homing.depth*left;zoomTarget=homing.zoom*left;
+      if(t===1){travel=depth=zoomTarget=0;homing=null;}
+    }
+  }
+
+  function move(x,y){
     travel-=x;
     // Cross the seam with the target. Picking the shortest arc instead
     // can reverse a fast swipe when several moves arrive in one frame.
@@ -44,6 +100,7 @@ export function deskView(){
   }
 
   function wheel(delta){
+    homing=null;
     zoomTarget=clamp(zoomTarget-delta*.00115,Math.log(.72),Math.log(1.72));
   }
 
@@ -54,12 +111,15 @@ export function deskView(){
     const lastTravel=travel,lastDepth=depth;
     // Give a passing pointer time to click an object near the edge.
     const waiting=lookDelay>0;
-    const steerTime=Math.max(0,dt-lookDelay);
-    lookDelay=Math.max(0,lookDelay-dt);
+    // Edge steering resumes once a flick or a turn home has finished.
+    const carried=Boolean(glide||homing);
+    carry(dt,reduced);
+    const steerTime=carried?0:Math.max(0,dt-lookDelay);
+    if(!carried)lookDelay=Math.max(0,lookDelay-dt);
     const position=Math.abs(travel)/orbitTravel;
     // Match the angular speed near the front and the back despite the drag curve.
     const slope=(Math.abs(travel)<frontTravel?frontGain:sideGain)+4*rearGain/orbitTravel*position**3;
-    drag(lookX*steerTime*1.60/slope,lookY*steerTime*.94);
+    move(lookX*steerTime*1.60/slope,lookY*steerTime*.94);
     const distance=Math.abs(travel);
     const side=frontLimit+Math.max(0,distance-frontTravel)*sideGain;
     const angle=Math.sign(travel)*(Math.min(distance*frontGain,side)+rearGain*(distance/orbitTravel)**4);
@@ -74,7 +134,7 @@ export function deskView(){
     pitch=Math.abs(depth-pitch)<.005?depth:pitch+(depth-pitch)*blend;
     zoom=Math.abs(zoomTarget-zoom)<.002?zoomTarget:zoom+(zoomTarget-zoom)*blend;
 
-    moving=waiting||travel!==lastTravel||depth!==lastDepth||Math.abs(yaw-angle)>.000001||pitch!==depth||zoom!==zoomTarget;
+    moving=waiting||Boolean(glide||homing)||travel!==lastTravel||depth!==lastDepth||Math.abs(yaw-angle)>.000001||pitch!==depth||zoom!==zoomTarget;
     return {
       yaw:heading, below:pitch, above:Math.max(0,-pitch)/upwardTravel, zoom:Math.exp(zoom), rear:Math.abs(heading)>2.24?Math.sign(heading):0,
       move:moving
@@ -82,8 +142,9 @@ export function deskView(){
   }
 
   function faceFront(){
+    halt();
     travel=0;depth=0;yaw=0;pitch=0;moving=false;
     look(0,0);
   }
-  return {drag,look,step,faceFront,wheel};
+  return {drag,release,halt,face,look,step,faceFront,wheel};
 }

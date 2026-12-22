@@ -1,0 +1,215 @@
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const { JSDOM } = require('jsdom');
+const html = fs.readFileSync('site/index.html', 'utf8');
+const source = name => fs.readFileSync('site/' + name, 'utf8');
+const settle = () => new Promise(resolve => setImmediate(resolve));
+
+// jsdom has no Web Animations. Each motion here ends only when the test says so.
+function recordMotion(window) {
+  const motions = [];
+  window.Element.prototype.animate = function (frames, timing) {
+    const motion = { element: this, frames, timing, playState: 'running' };
+    motion.finished = new Promise((resolve, reject) => {
+      motion.finish = () => { motion.playState = 'finished'; resolve(motion); };
+      motion.cancel = () => { if (motion.playState === 'running') reject(new Error('cancelled')); motion.playState = 'idle'; };
+    });
+    motion.finished.catch(() => {});
+    motions.push(motion);
+    return motion;
+  };
+  window.Element.prototype.getAnimations = function () {
+    return motions.filter(motion => motion.element === this && motion.playState === 'running');
+  };
+  return motions;
+}
+function open(t, { url = 'https://itsdavis.com/', reduced = false, scripts }) {
+  const dom = new JSDOM(html, { url, runScripts: 'outside-only', pretendToBeVisual: true });
+  const { window } = dom, doc = window.document;
+  t.after(() => window.close());
+  window.matchMedia = query => ({ matches: reduced && query.includes('reduce'), addEventListener() {} });
+  window.scrollTo = window.HTMLElement.prototype.scrollIntoView = () => {};
+  window.HTMLDialogElement.prototype.showModal = function () { this.open = true; };
+  window.HTMLDialogElement.prototype.close = function () {
+    this.open = false;
+    window.setTimeout(() => this.dispatchEvent(new window.Event('close')), 0);
+  };
+  window.HTMLMediaElement.prototype.pause = () => {};
+  window.HTMLCanvasElement.prototype.getContext = type => type === 'webgl2'
+    ? { getExtension: () => null, getContextAttributes: () => ({}), getParameter: () => 'GPU' } : null;
+  window.requestModule = () => new Promise(() => {});
+  const motions = recordMotion(window);
+  return { window, doc, motions, run() {
+    for (const name of scripts) window.eval(source(name).replaceAll('import(', 'window.requestModule('));
+  } };
+}
+function desk(t, options) {
+  const page = open(t, { ...options, scripts: ['studio.js'] });
+  page.doc.documentElement.dataset.view = 'desk';
+  page.run();
+  page.reader = page.doc.querySelector('.desk-reading');
+  return page;
+}
+const wait = (window, ms = 20) => new Promise(resolve => window.setTimeout(resolve, ms));
+
+test('a sheet goes back down while the desk is already in use', async t => {
+  const { doc, motions, reader } = desk(t);
+  const book = doc.querySelector('[data-object="book"]');
+  book.click();
+  assert.equal(reader.hidden, false);
+  assert.equal(motions.at(-1).element, reader);
+  doc.querySelector('.back-to-desk').click();
+  const lowering = motions.at(-1);
+  assert.equal(lowering.element, reader);
+  assert.equal(lowering.frames.at(-1).opacity, 0);
+  assert.equal(doc.activeElement, book, 'focus is back at once');
+  assert.equal(doc.querySelector('.put-down-surface').hidden, true);
+  assert.equal(reader.hidden, false, 'the picture lingers');
+  assert.equal(reader.inert, true);
+  assert.equal(reader.style.position, 'fixed');
+  lowering.finish();
+  await settle();
+  assert.equal(reader.hidden, true);
+  assert.equal(reader.inert, false);
+  assert.equal(reader.style.position, '');
+  assert.equal(doc.querySelector('#about').hidden, true);
+});
+
+test('opening another sheet replaces one that is still going down', async t => {
+  const { doc, motions, reader } = desk(t);
+  doc.querySelector('[data-object="book"]').click();
+  doc.querySelector('.back-to-desk').click();
+  const lowering = motions.at(-1);
+  doc.querySelector('.desk-objects a[href="#elsewhere"]').click();
+  await settle();
+  assert.notEqual(lowering.playState, 'running');
+  assert.equal(reader.hidden, false);
+  assert.equal(reader.inert, false);
+  assert.equal(reader.style.position, '');
+  assert.equal(doc.querySelector('#elsewhere').hidden, false);
+  assert.equal(doc.querySelector('#about').hidden, true);
+});
+
+test('the browser Back button lowers the sheet once, though it reports the address twice', async t => {
+  const { window, doc, motions, reader } = desk(t);
+  doc.querySelector('[data-object="book"]').click();
+  window.history.back();
+  await wait(window);
+  assert.equal(window.location.hash, '');
+  window.dispatchEvent(new window.Event('hashchange'));
+  const lowering = motions.at(-1);
+  assert.equal(lowering.element, reader);
+  assert.equal(lowering.playState, 'running');
+  assert.equal(reader.hidden, false);
+  lowering.finish();
+  await settle();
+  assert.equal(reader.hidden, true);
+});
+
+test('notebook pages and rooms move the way the reader is going', t => {
+  const { doc, motions } = desk(t);
+  doc.querySelector('[data-object="book"]').click();
+  const sideways = () => Number(/translateX\((-?[\d.]+)px\)/.exec(motions.at(-1).frames[0].transform)[1]);
+  doc.querySelector('#leaf-next').click();
+  assert.ok(sideways() > 0, 'next comes from the right');
+  doc.querySelector('#leaf-prev').click();
+  assert.ok(sideways() < 0, 'previous comes from the left');
+  doc.querySelector('#leaf-prev').click();
+  assert.ok(sideways() < 0, 'the first page still turns back to the last');
+  doc.querySelector('.desk-rail a[href="#elsewhere"]').click();
+  assert.ok(sideways() > 0);
+  doc.querySelector('.desk-rail a[href="#desk"]').click();
+  assert.ok(sideways() < 0);
+});
+
+test('reduced motion opens and closes sheets at once', t => {
+  const { doc, motions, reader } = desk(t, { reduced: true });
+  doc.querySelector('[data-object="book"]').click();
+  doc.querySelector('.back-to-desk').click();
+  assert.equal(reader.hidden, true);
+  assert.equal(motions.length, 0);
+});
+
+test('a closed dialog keeps its picture for one motion, and reopening clears it', async t => {
+  for (const reduced of [false, true]) {
+    const { doc, motions, run } = open(t, { reduced, scripts: ['paper-dismiss.js'] });
+    run();
+    const dialog = doc.querySelector('.pickup');
+    dialog.open = true;
+    await settle();
+    dialog.open = false;
+    await settle();
+    assert.equal(dialog.classList.contains('laid-down'), !reduced);
+    if (reduced) { assert.equal(motions.length, 0); continue; }
+    dialog.open = true;
+    await settle();
+    assert.equal(dialog.classList.contains('laid-down'), false, 'reopened');
+    dialog.open = false;
+    await settle();
+    motions.at(-1).finish();
+    await settle();
+    assert.equal(dialog.classList.contains('laid-down'), false, 'finished');
+  }
+});
+
+async function reader(t, options) {
+  const page = open(t, { url: 'https://itsdavis.com/boring/', ...options, scripts: ['paper-dismiss.js', 'shelf.js'] });
+  page.window.history.replaceState(null, '', '/boring/#conway');
+  page.run();
+  page.slot = page.doc.querySelector('#detail-slot');
+  page.shown = () => page.slot.querySelector('article')?.id;
+  await settle();
+  return page;
+}
+
+test('a closing reader keeps its words until it is down, even when another project opens first', async t => {
+  const { window, doc, motions, slot, shown } = await reader(t);
+  const catalogue = doc.querySelector('.project-details'), dialog = doc.querySelector('.open-project');
+  assert.equal(shown(), 'conway');
+  dialog.close();
+  await wait(window);
+  assert.equal(shown(), 'conway');
+  motions.filter(motion => motion.element === dialog).at(-1).finish();
+  await settle();
+  assert.equal(shown(), undefined);
+  assert.ok(catalogue.querySelector('#conway'));
+
+  window.location.hash = '#cpu';
+  await wait(window);
+  dialog.close();
+  await wait(window);
+  window.location.hash = '#conway';
+  await wait(window);
+  assert.equal(shown(), 'conway');
+  assert.equal(slot.querySelectorAll('article').length, 1);
+  assert.ok(catalogue.querySelector('#cpu'), 'the first project went back to the catalogue');
+});
+
+test('a sideways swipe turns the project page; scrolling, short drags and controls do not', async t => {
+  const { window, slot, shown } = await reader(t);
+  let clock = 0;
+  Object.defineProperty(window.document.querySelector('.open-project'), 'clientWidth', { value: 390 });
+  const point = (type, x, y, target = slot, pointerType = 'touch') => {
+    const event = new window.MouseEvent(type, { bubbles: true, clientX: x, clientY: y });
+    Object.defineProperties(event, { pointerId: { value: 7 }, isPrimary: { value: true },
+      pointerType: { value: pointerType }, timeStamp: { value: clock += 80 } });
+    target.dispatchEvent(event);
+  };
+  const swipe = (dx, dy, target, pointerType) => {
+    point('pointerdown', 200, 200, target, pointerType);
+    point('pointermove', 200 + dx / 2, 200 + dy / 2, target, pointerType);
+    point('pointermove', 200 + dx, 200 + dy, target, pointerType);
+    point('pointerup', 200 + dx, 200 + dy, target, pointerType);
+    return shown();
+  };
+  assert.equal(swipe(-6, 120), 'conway', 'vertical scroll');
+  assert.equal(swipe(-24, 0), 'conway', 'short drag');
+  assert.equal(slot.style.transform, '');
+  assert.equal(swipe(-140, 0, slot, 'mouse'), 'conway', 'mouse text selection');
+  assert.equal(swipe(-140, 0, slot.querySelector('.toy, button, input')), 'conway', 'a control keeps its drag');
+  const next = swipe(-140, 6);
+  assert.notEqual(next, 'conway');
+  assert.equal(slot.style.transform, '');
+  assert.equal(swipe(140, 6), 'conway', 'and back again');
+});

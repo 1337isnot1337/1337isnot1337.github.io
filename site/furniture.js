@@ -6,10 +6,10 @@ import { includeBounds } from './desk-bounds.js?v=3';
 import { posterPickLayer } from './desk-poster-batch.js?v=4';
 import { inspectDeskObjects, inspectionMeshes } from './desk-inspect.js?v=25';
 
-import { attachDeskPointer } from './desk-pointer.js?v=32';
+import { attachDeskPointer } from './desk-pointer.js?v=33';
 
 import { deskLife } from './desk-life.js?v=23';
-import { deskView } from './desk-view.js?v=16';
+import { deskView } from './desk-view.js?v=17';
 import { drawerTravel } from './desk-drawer.js?v=1';
 import { setClock } from './shelf-clock.js?v=2';
 import { bindRoomActions } from './room-actions.js?v=5';
@@ -859,7 +859,7 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
     setHands();
     const reading=held||opened||paperOpen;
     const preview=reading?'':hovered||focused;
-    if(reading)view.look(0,0);
+    if(reading){view.look(0,0);view.halt();}
     let previewMoved=false,previewMoving=false;
     for(const [id,value] of previews){
       const goal=Number(preview===id),next=target(value,goal);
@@ -1090,6 +1090,12 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
     },
     zoomBy(delta){view.wheel(delta);redraw();},
     stopLook(){view.look(0,0);},
+    halt(){view.halt();},
+    face(){
+      if(!view.face())return false;
+      centerUntil=0;redraw();
+      return true;
+    },
     track(x,y,overObject) {
       life.pointerMoved(x,y,performance.now());
       if(view.look(x,y,overObject)){
@@ -1221,7 +1227,7 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
     },
     orbitBy(delta,vertical,time) {
       centerUntil=0;
-      view.drag(-delta*.76,vertical);
+      view.drag(-delta*.76,vertical,time);
       if(Math.abs(delta)+Math.abs(vertical)>.035)life.startleMoth(time);
       redraw();
     },
@@ -1235,8 +1241,10 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
       }
       if(cancelled){
         pickedUp='';pickupTravel=0;
+        view.halt();
         redraw();return;
       }
+      if(!software && !performanceMode && !motion.matches)view.release(time);
       if(pickedUp==='drawer-note'&&pickupTravel<-.038)inspector.open('drawer-note','A complaint from the furniture');
       if(pickupTravel<-.085){
         if(pickedUp==='airframe')inspector.open('plane','DOPPLERGEIST model airplane','Open DOPPLERGEIST');

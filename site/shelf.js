@@ -23,6 +23,7 @@ const shop = document.querySelector(".shop");
 let opener = null;
 let activeArticle = null;
 let returningToShelf = false;
+let turnedBy = 0;
 
 // Adapted from Swiper's Coverflow demo. Keep an ordinary scrollable shelf if
 // the enhancement is unavailable, and keep every print addressable by a link.
@@ -478,6 +479,13 @@ function updateReaderScrollPadding() {
     dialog.style.scrollPaddingTop = dialog.querySelector('.modal-top').offsetHeight + 'px';
   }
 }
+// The reader opens out of whatever was picked up and closes back toward it.
+function aimReader() {
+  const from = opener?.getBoundingClientRect();
+  const x = from ? from.x + from.width / 2 : innerWidth / 2, y = from ? from.y + from.height / 2 : innerHeight / 2;
+  dialog.style.transformOrigin = (Math.max(0, Math.min(innerWidth, x)) - dialog.offsetLeft) + "px "
+    + (Math.max(0, Math.min(innerHeight, y)) - dialog.offsetTop) + "px";
+}
 function displayFromHash() {
   returningToShelf = false;
   const article = articles.get(location.hash.slice(1));
@@ -552,7 +560,10 @@ function displayFromHash() {
     article.querySelector('.detail-heading').append(deskReturn);
   }
   dialog.setAttribute("aria-labelledby", article.id + "-title");
-  if (!dialog.open) dialog.showModal();
+  if (!dialog.open) {
+    dialog.showModal();
+    aimReader();
+  }
   updateReaderScrollPadding();
   document.body.classList.add("modal-open");
   dialog.scrollTop = 0;
@@ -561,12 +572,13 @@ function displayFromHash() {
   if (turning && !reducedMotion.matches) {
     slot.animate(
       [
-        { opacity: 0.5, transform: "translateY(4px)" },
-        { opacity: 1, transform: "translateY(0)" },
+        { opacity: 0.3, transform: "translateX(" + turnedBy * 28 + "px)" },
+        { opacity: 1, transform: "none" },
       ],
-      { duration: 175, easing: "ease-out" },
+      { duration: 220, easing: "cubic-bezier(.2,.8,.3,1)" },
     );
   }
+  turnedBy = 0;
 }
 function returnToShelf() {
   // Repeated Escape/clicks must not walk past our own history entry.
@@ -634,9 +646,14 @@ if (typeof dialog.showModal === "function") {
     // A new hash can reopen the reader before the queued close event fires.
     if (dialog.open) return;
     if (activeArticle) {
-      activeArticle.querySelector("audio")?.pause();
-      catalog.append(activeArticle);
+      const article = activeArticle;
       activeArticle = null;
+      article.querySelector("audio")?.pause();
+      const putBack = () => { if (article !== activeArticle) catalog.append(article); };
+      // Leave the words on the sheet while it goes back down.
+      const leaving = dialog.getAnimations?.() || [];
+      if (leaving.length) Promise.allSettled(leaving.map(motion => motion.finished)).then(putBack);
+      else putBack();
     }
     document.body.classList.remove("modal-open");
     const focusTarget =
@@ -655,6 +672,7 @@ if (typeof dialog.showModal === "function") {
     );
     const next = prints[(current + direction + prints.length) % prints.length];
     if (opener?.classList.contains("print")) opener = next;
+    turnedBy = direction;
     history.replaceState(history.state, "", "#" + next.dataset.project);
     displayFromHash();
   }
@@ -677,6 +695,42 @@ if (typeof dialog.showModal === "function") {
     event.preventDefault();
     turnPrint(event.key === "ArrowLeft" ? -1 : 1);
   });
+  // A sideways swipe turns the page. The sheet leans after the finger, and the browser keeps
+  // vertical scrolling, pinching and anything that scrolls or slides by itself.
+  let swipe = null;
+  function takesDrag(target) {
+    if (target.closest("input, audio, select, button, textarea, .toy, .spectrum, .numberline-strips")) return true;
+    for (let part = target; part && part !== slot; part = part.parentElement) {
+      const { touchAction, overflowX } = getComputedStyle(part);
+      if (touchAction && touchAction !== "auto") return true;
+      if (/auto|scroll/.test(overflowX) && part.scrollWidth > part.clientWidth + 1) return true;
+    }
+    return false;
+  }
+  function endSwipe(event) {
+    if (swipe?.id !== event.pointerId) return;
+    const { dx, time } = swipe;
+    swipe = null;
+    const far = Math.abs(dx) > Math.min(110, dialog.clientWidth * .28);
+    const quick = Math.abs(dx) > 36 && event.timeStamp - time < 260;
+    slot.style.transform = "";
+    if (event.type === "pointerup" && (far || quick)) turnPrint(dx < 0 ? 1 : -1);
+    else if (dx && !reducedMotion.matches) slot.animate(
+      [{ transform: "translateX(" + dx * .3 + "px)" }, { transform: "none" }], { duration: 160, easing: "ease-out" });
+  }
+  slot.addEventListener("pointerdown", (event) => {
+    swipe = event.pointerType !== "mouse" && event.isPrimary && !takesDrag(event.target)
+      ? { id: event.pointerId, x: event.clientX, y: event.clientY, dx: 0, time: event.timeStamp } : null;
+  });
+  slot.addEventListener("pointermove", (event) => {
+    if (swipe?.id !== event.pointerId) return;
+    const dx = event.clientX - swipe.x, dy = event.clientY - swipe.y;
+    if (!swipe.dx && Math.hypot(dx, dy) < 10) return;
+    if (!swipe.dx && Math.abs(dx) < Math.abs(dy) * 1.4) { swipe = null; return; }
+    swipe.dx = dx || 1;
+    if (!reducedMotion.matches) slot.style.transform = "translateX(" + dx * .3 + "px)";
+  });
+  for (const type of ["pointerup", "pointercancel"]) window.addEventListener(type, endSwipe);
   dialog.addEventListener("cancel", (event) => {
     event.preventDefault();
     returnToShelf();

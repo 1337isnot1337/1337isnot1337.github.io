@@ -1158,6 +1158,15 @@ async function enterDeskRoom(page) {
     await touch.locator(`[data-desk-panel="${deskPanel}"] .desk-project`).tap();
   }
   await touch.locator('dialog[open]').waitFor();
+  await touch.waitForFunction(()=>!document.querySelector('.open-project').getAnimations().length);
+  const firstProject=await touch.locator('.open-project').getAttribute('aria-labelledby');
+  const words=await touch.locator('#detail-slot .detail-heading').boundingBox();
+  const level=Math.round(words.y+words.height/2);
+  await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:310,y:level,id:1}]});
+  for(let step=1;step<=6;step++)await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:310-step*35,y:level,id:1}]});
+  await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+  await touch.waitForFunction(id=>document.querySelector('.open-project').getAttribute('aria-labelledby')!==id,firstProject);
+  assert.equal(await touch.locator('dialog[open]').count(),1,'a swipe turns the page and keeps the reader open');
   assert.deepEqual(touchErrors,[]);
   await touch.locator('#close-dialog').tap();
   await touch.waitForFunction(()=>!document.body.classList.contains('modal-open'));
@@ -1186,6 +1195,16 @@ async function enterDeskRoom(page) {
   await touch.locator('.pickup').waitFor({state:'hidden'});
   await touch.close();
   console.log('touch-enabled mobile: swipe, momentum and deliberate tap passed');
+  for(const reducedMotion of ['no-preference','reduce']){
+    const walk=await browser.newPage({viewport:{width:1200,height:800},reducedMotion});
+    await walk.addInitScript(()=>addEventListener('pagereveal',event=>{window.arrivedByFade=Boolean(event.viewTransition);}));
+    await walk.goto(base+'/projects/');
+    await walk.getByRole('navigation',{name:'Main navigation'}).getByRole('link',{name:'About',exact:true}).click();
+    await walk.waitForURL('**/about/');
+    await walk.waitForFunction(()=>'arrivedByFade' in window);
+    assert.equal(await walk.evaluate(()=>window.arrivedByFade),reducedMotion==='no-preference',`${reducedMotion}: page fade`);
+    await walk.close();
+  }
   } else console.log(`${engineName}: native touch-drag injection and PDF export not exercised`);
 
   // WCAG text-spacing overrides: content may grow vertically, never disappear.

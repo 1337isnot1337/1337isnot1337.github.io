@@ -107,7 +107,7 @@ The blotter leads with DOPPLERGEIST. A coral-and-ivory single-engine model sits 
 
 All six shelf covers are pinned to the corkboard as separate two-sided prints. The wide hutch holds a single row, and the narrow hutch holds two rows of three. Dragging or using the arrow keys turns the paper in perspective. The REEFSCAPE photograph (DSC09480.png in the 2024–25 team photo collection) has three February build photos on the back. The flyover print carries the waveform of the Livermore recording, and the graph print has the required seven triangles around one vertex. The plant, both pencils, the cup and the cassette lift into a full-screen inspection view. Their actual model can be rotated with a pointer, touch or the arrow keys. Both pencils and the cup lead to the same sheet of scratch paper as the blotter. The lamp switches on a warm light. The postcard can only be taken from the open drawer.
 
-The desk takes no input while someone reads an experiment, the catalogue, a notebook leaf or Letters, but in normal mode it stays alive behind the sheet: a moving drawer finishes its travel, the flyover marker crosses the desk while the recording plays, and the clocks keep time. Performance mode and software rendering freeze the picture behind a sheet. Clicking the exposed desktop or choosing Put it back returns focus to the originating object. A tap beside a held model puts it back, while dragging turns it in the hand. Reduced motion applies cover and drawer positions immediately and skips paper entrance animations.
+The desk takes no input while someone reads an experiment, the catalogue, a notebook leaf or Letters, but in normal mode it stays alive behind the sheet: a moving drawer finishes its travel, the flyover marker crosses the desk while the recording plays, and the clocks keep time. Performance mode and software rendering freeze the picture behind a sheet. Clicking the exposed desktop or choosing Put it back returns focus to the originating object. A tap beside a held model puts it back, while dragging turns it in the hand. Reduced motion applies cover and drawer positions immediately and skips the motion of paper.
 
 ## Open workbench
 
@@ -184,6 +184,14 @@ The Schedule map reader shows the existing public sample before sending a visito
 A native disclosure in the existing IncidentMesh catalogue entry contrasts two recorded action checks using the same plan and eventual evidence. One lane advances from revision 1 to 3 while planning and rejects the stale proposal; the other remains at revision 1 until the check and allows only the bounded proposal fixture. The fresh revision-3 replan still fails the conflicting-evidence check. This is a deterministic replay of frozen historical model hypotheses, not a live incident or a performance comparison; no production changes or rollback are claimed.
 
 The data comes from `incidentmesh` at `7bb27809e5a5278963a7186ebe3604246cbfbc9f`, `docs/evidence/stale-plan-ablation.json` and its readable Markdown companion. The exact public JSON is retained under `tests/fixtures/incidentmesh/` with SHA-256 and source/receipt identities. Tests compare the visible revision numbers and action names to those bytes. The note uses the catalogue's full width only when opened, stacks its two lanes on mobile, and works without JavaScript. No runtime replay, external model call, or new data collection is performed.
+
+## How paper and the room move
+
+A quick horizontal drag lets the room coast and settle, and pressing it again stops it. A slow drag stops where it is let go. Escape, Home or two quick taps on bare room turn it back to the desk. Coasting belongs to normal mode on a graphics device; performance mode, software rendering and reduced motion stop with the finger.
+
+Sheets, readers, photographs and cards rise from the object that was picked up and go back down toward it. Closing one is immediate for the address, focus and the desk behind it: only its picture lingers, for less than a fifth of a second, and it takes no input. Next and previous arrive from the side they are on, for notebook pages, rooms, experiments and projects. Notebook tabs stay where they are while they are in view. On a touch screen a sideways swipe turns a project page, except on something that takes a drag or scrolls sideways itself. Reduced motion skips all of this.
+
+Moving between pages of the site is one short fade where the browser supports it. Resting the pointer on a link to another short page fetches it early. The result collection waits for a click because of its size.
 
 ## Phone reading sheets
 

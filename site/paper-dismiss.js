@@ -6,9 +6,26 @@
     ['.pickup', '.put-down'],
     ['.open-project', '#close-dialog']
   ];
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+  const phone = matchMedia('(max-width: 680px)');
+  // Focus, history and the page behind are ready as soon as a dialog closes. Only its picture goes down slowly.
+  function layDown(dialog) {
+    let motion = null;
+    new MutationObserver(() => {
+      motion?.cancel();
+      if (dialog.open || reducedMotion.matches || typeof dialog.animate !== 'function') return;
+      dialog.classList.add('laid-down');
+      const leaving = motion = dialog.animate([{opacity:1, transform:'none'},
+        {opacity:0, transform:phone.matches ? 'translateY(48px)' : 'translateY(14px) scale(.94)'}],
+      {duration:170, easing:'cubic-bezier(.4,0,.9,.6)'});
+      const settle = () => { if (motion === leaving || dialog.open) dialog.classList.remove('laid-down'); };
+      leaving.finished.then(settle, settle);
+    }).observe(dialog, {attributes:true, attributeFilter:['open']});
+  }
   for (const [selector, control] of surfaces) {
     const surface = document.querySelector(selector);
     const paper = surface.tagName === 'DIALOG';
+    if (paper) layDown(surface);
     let press = null;
     function outside(event) {
       if (event.target !== surface) return false;
