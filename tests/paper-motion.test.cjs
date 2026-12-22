@@ -30,6 +30,7 @@ function open(t, { url = 'https://itsdavis.com/', reduced = false, scripts }) {
   t.after(() => window.close());
   window.matchMedia = query => ({ matches: reduced && query.includes('reduce'), addEventListener() {} });
   window.scrollTo = window.HTMLElement.prototype.scrollIntoView = () => {};
+  window.visualViewport = Object.assign(new window.EventTarget(), { scale: 1 });
   window.HTMLDialogElement.prototype.showModal = function () { this.open = true; };
   window.HTMLDialogElement.prototype.close = function () {
     this.open = false;
@@ -163,8 +164,9 @@ function hand(window, surface) {
       pointerType: { value: pointerType }, timeStamp: { value: clock += 80 } });
     target.dispatchEvent(event);
   };
-  return (dx, dy = 0, target = surface, pointerType = 'touch') => {
+  return (dx, dy = 0, target = surface, pointerType = 'touch', held = 0) => {
     point('pointerdown', 200, 200, target, pointerType);
+    clock += held;
     point('pointermove', 200 + dx / 2, 200 + dy / 2, target, pointerType);
     point('pointermove', 200 + dx, 200 + dy, target, pointerType);
     point('pointerup', 200 + dx, 200 + dy, target, pointerType);
@@ -230,6 +232,15 @@ test('a sideways swipe turns the project page; scrolling, short drags and contro
   assert.equal(slot.style.transform, '');
   assert.equal(swipe(-140, 0, slot, 'mouse'), 'conway', 'mouse text selection');
   assert.equal(swipe(-140, 0, slot.querySelector('.toy, button, input')), 'conway', 'a control keeps its drag');
+  assert.equal(swipe(-140, 0, slot, 'touch', 600), 'conway', 'selecting words after a long press');
+  const view = window.visualViewport;
+  view.scale = 2;
+  view.dispatchEvent(new window.Event('resize'));
+  assert.equal(slot.style.touchAction, 'auto', 'a zoomed page pans sideways');
+  assert.equal(swipe(-140), 'conway', 'panning a zoomed page');
+  view.scale = 1;
+  view.dispatchEvent(new window.Event('resize'));
+  assert.equal(slot.style.touchAction, '');
   const next = swipe(-140, 6);
   assert.notEqual(next, 'conway');
   assert.equal(slot.style.transform, '');

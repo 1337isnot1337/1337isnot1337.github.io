@@ -2,6 +2,8 @@
 // after the finger. The browser keeps vertical scrolling, pinching and anything that scrolls or slides by itself.
 (() => {
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+  // Someone who has zoomed in drags sideways to read the rest of a line.
+  const zoomed = () => (window.visualViewport?.scale || 1) > 1.02;
   const own = 'input, audio, select, button, textarea, .toy, .spectrum, .numberline-strips';
   function takesDrag(target, surface) {
     if (target.closest(own)) return true;
@@ -18,16 +20,17 @@
   ]) {
     const surface = document.querySelector(selector);
     let swipe = null;
+    window.visualViewport?.addEventListener('resize', () => { surface.style.touchAction = zoomed() ? 'auto' : ''; });
     surface.addEventListener('pointerdown', event => {
-      swipe = event.pointerType !== 'mouse' && event.isPrimary && !takesDrag(event.target, surface)
+      swipe = event.pointerType !== 'mouse' && event.isPrimary && !zoomed() && !takesDrag(event.target, surface)
         ? {id:event.pointerId, x:event.clientX, y:event.clientY, dx:0, time:event.timeStamp} : null;
     });
     surface.addEventListener('pointermove', event => {
       if (swipe?.id !== event.pointerId) return;
       const dx = event.clientX - swipe.x, dy = event.clientY - swipe.y;
       if (!swipe.dx && Math.hypot(dx, dy) < 10) return;
-      // A steep move is a scroll. A page held by its corner is already turning.
-      if ((!swipe.dx && Math.abs(dx) < Math.abs(dy) * 1.4) || surface.querySelector('[data-page-curl]')) {
+      // A steep move is a scroll, and one after a long press selects words. A page held by its corner is already turning.
+      if ((!swipe.dx && (Math.abs(dx) < Math.abs(dy) * 1.4 || event.timeStamp - swipe.time > 400)) || surface.querySelector('[data-page-curl]')) {
         swipe = null; surface.style.transform = '';
         return;
       }
