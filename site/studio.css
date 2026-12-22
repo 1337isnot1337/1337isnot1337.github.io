@@ -459,6 +459,10 @@ body:has(.desktop-picture.is-rendered) .desk-guide-toggle span { transition:max-
   overflow:auto; overscroll-behavior:contain; color:var(--ink); background:#fff8e9;
   border:1px solid #8c715d; border-radius:4px; box-shadow:1px 5px 16px #271d2345;
 }
+@media (prefers-reduced-motion:no-preference) {
+  #desk-guide:popover-open { transform-origin:26px 20px; animation:unfold-menu .15s cubic-bezier(.2,.8,.3,1); }
+}
+@keyframes unfold-menu { from { opacity:0; transform:scale(.95); } }
 #desk-guide[popover] .mode-switch {
   position:static; padding:0 7px; gap:12px; background:none; color:var(--ink);
   box-shadow:none; border:0; border-radius:3px; font-size:16px;
