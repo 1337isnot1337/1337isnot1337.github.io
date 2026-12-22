@@ -796,6 +796,20 @@ h1 {
 }
 /* Everything that presses gives a little. Controls with their own press or drag keep it. */
 :where(button:not(.desk-objects *, .put-down-surface), .primary, .project-card, .notebook-tabs a, .desk-rail a):active { translate: 0 1px; }
+/* A finger gets room around small links and buttons. Nothing looks different. */
+@media (pointer: coarse) {
+  :where(.desk-rail a, .leaf-pager a, .file-pager button, .index summary, .desk-permalink, .related-links a,
+    .project-footer nav a, [aria-label="Breadcrumb"] a) { position: relative; }
+  :where(.desk-rail a, .leaf-pager a, .file-pager button, .index summary, .desk-permalink, .related-links a,
+    .project-footer nav a, [aria-label="Breadcrumb"] a)::before { content: ""; position: absolute; inset: -5px -2px; }
+  .related-links a::before { inset: -7px -11px; }
+  :is(.desk-permalink, .project-footer nav a)::before { inset: -12px -11px; }
+  [aria-label="Breadcrumb"] a::before { inset: -13px -4px; }
+}
+/* Here the way back has its own row, straight above the other links. */
+@media (pointer: coarse) and (max-width: 380px) {
+  .desk-rail a:not(.back-to-desk)::before { top: 0; }
+}
 @media (prefers-reduced-motion: reduce) {
   *,
   *::after,
