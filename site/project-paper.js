@@ -96,7 +96,7 @@
       const expands=make('pre',`∃ C : ℕ, FactoringInTime (fun n =>
   C * 2 ^ (C * n / (Nat.sqrt (Nat.log 2 n) + 1)))`);
       const premise=make('a','FactoringInTime and the exact rate');premise.href=definition;
-      const prose=make('p','An existential constant C bounds the deterministic machine. Here n is the binary input length. The output is the smallest prime factor, with the pinned reference’s conventions at 0 and 1.');
+      const prose=make('p','Say I give it 221. It only has to give me 13 back. If I give it 13 it has to give me 13 again. For 0 and 1 I use the convention in the reference. The n here counts bits. The same constant C has to work for every n.');
       const caption=bound.querySelector('figcaption');
       const mark=on=>caption.classList.toggle('reader-evidence',on);
       premise.addEventListener('focus',()=>mark(true));premise.addEventListener('blur',()=>mark(false));
@@ -141,7 +141,7 @@
       const link=row.querySelector('a');
       slip?.remove();
       const descriptor=row.closest('.notes-section').querySelector('h2').firstChild.textContent.trim();
-      slip=printable({title:link.textContent,scope:descriptor+' · claim status and verification in the source',url:link.href});
+      slip=printable({title:link.textContent,scope:descriptor,url:link.href});
       row.append(slip);
       try{sessionStorage.setItem('desk-research-slip',link.href);}catch{}
     });

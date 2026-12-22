@@ -34,13 +34,13 @@ function save(page, title, description, content, kind, parts) {
   <meta property="og:title" content="${escape(siteTitle)}">
   <meta property="og:description" content="${escape(description)}">
   <meta property="og:image" content="${socialImage}">
-  <meta property="og:image:alt" content="Project shelf, with a selection of illustrated project prints.">
+  <meta property="og:image:alt" content="Project shelf. Four prints from my desk.">
   <meta property="og:image:type" content="image/jpeg">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:image" content="${socialImage}">
-  <meta name="twitter:image:alt" content="Project shelf, with a selection of illustrated project prints.">
+  <meta name="twitter:image:alt" content="Project shelf. Four prints from my desk.">
   <link rel="icon" href="/favicon.ico">
   <link rel="stylesheet" href="/shelf.css?v=36">
   <link rel="stylesheet" href="/projects/project-pages.css?v=5">
@@ -92,7 +92,7 @@ for (const [heading, items] of Object.entries(groups)) {
   sections.push(`<section><h2>${escape(heading)}</h2><ul>${entries.join('\n')}</ul></section>`);
 }
 
-save(route, 'Project index', 'Software, research and collaborations by Cinna Davis.', `<div class="prose">${sections.join('\n')}</div>`, 'CollectionPage', {
+save(route, 'Project index', 'Can’t find my little Vencord plugin with the cat? It’s called sillyMaxwell on GitHub. You can search this page by repo name.', `<div class="prose">${sections.join('\n')}</div>`, 'CollectionPage', {
   mainEntity: { '@type': 'ItemList', itemListElement: listedProjects }
 });
 

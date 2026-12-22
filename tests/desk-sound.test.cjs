@@ -153,7 +153,7 @@ test('sound switch has three internal states: untouched preserves shelf instrume
 test('corner sound button remembers three states across visits without touching localStorage until clicked', () => {
   const html=fs.readFileSync('site/index.html','utf8');
   const studioSource=fs.readFileSync('site/studio.js','utf8')
-    .replace('import("./desk-moths.js?v=1")','Promise.resolve()')
+    .replace(/import\(['"]\.\/desk-moths\.js\?v=\d+['"]\)/,'Promise.resolve()')
     .replace(/import\(['"]\.\/desk-sound\.js\?v=\d+['"]\)/,'Promise.resolve({createDeskSound:()=>({setEnabled(){}})})');
   const boot=(stored)=>{
     const { window }=new JSDOM(html,{url:'https://itsdavis.com/',runScripts:'dangerously',

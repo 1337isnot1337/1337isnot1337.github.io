@@ -16,6 +16,8 @@ test('CPU trace faithfully displays recorded snapshots, including the discarded 
   assert.equal(p.d.querySelector('#trace-fetch-address').textContent,`Address ${row[1]}`);
   assert.equal(p.d.querySelector('#trace-register-d').textContent,row[6]);
   assert.equal(p.d.querySelector('#trace-fetch-instruction').textContent,instructions[row[2]]);
+  assert.equal(p.d.querySelector('#trace-fetch-note').textContent,'0x'+row[2]);
+  assert.equal(p.d.querySelector('#trace-execute-note').textContent,'0x'+row[4]);
   if(row[0]==='200'){
    assert.match(p.d.querySelector('#trace-execute-address').textContent,/Bubble · no program address/);
    assert.equal(p.d.querySelector('#trace-execute-instruction').textContent,'Inserted NOP');

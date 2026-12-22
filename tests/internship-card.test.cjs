@@ -11,7 +11,10 @@ test('incoming internship is documented without claiming current employment', ()
   const profile = new JSDOM(about).window.document;
   assert.match(home.querySelector('.welcome-note').textContent, /I’ll be a software engineering intern on Neuralink’s implant team in summer 2027/);
   assert.match(home.querySelector('.notebook-heading').textContent, /I’ll be a software engineering intern on Neuralink’s implant team in summer 2027/);
-  assert.match(profile.querySelector('#neuralink').textContent, /summer 2027.*Software Engineer Intern.*implant team.*Austin, Texas/);
+  const internship = profile.querySelector('#neuralink').textContent;
+  assert.match(internship, /I’ll be.*summer of 2027/);
+  assert.match(internship, /Software Engineer Intern on Neuralink’s implant team/);
+  assert.match(internship, /Austin, Texas/);
   assert.doesNotMatch(profile.querySelector('#neuralink').textContent, /particularly interested/);
   for (const doc of [home, profile]) {
     assert.match(doc.querySelector('meta[name="description"]').content, /incoming Software Engineer Intern.*Neuralink/);

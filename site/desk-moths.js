@@ -38,9 +38,9 @@ function board() {
     }
     rows.push(String(y + 1).padStart(2) + '  ' + row.join('  '));
   }
-  if (state === 'won') rows.push('Drawer clear. The sweater can come out now.');
-  else if (state === 'lost') rows.push('You woke the moths. They have requested a lamp.');
-  else rows.push(`${mothCount - marked.size} moths left to mark.  # covered  ! marked  . clear`);
+  if (state === 'won') rows.push('41 clear. You win.');
+  else if (state === 'lost') rows.push('That was a moth.');
+  else rows.push(`Markers left: ${mothCount - marked.size}  # covered  ! marked  . clear`);
   console.log(rows.join('\n'));
 }
 
@@ -51,12 +51,12 @@ function reset() {
 
 function move(command, cell) {
   if (state !== 'playing') {
-    console.log('Type deskMoths("new") for a fresh drawer.');
+    console.log('Type deskMoths("new") to play again.');
     return;
   }
   const match = /^([A-G])([1-7])$/i.exec(cell);
   if (!match) {
-    console.log('Use a cell from A1 through G7.');
+    console.log('A1 through G7, please.');
     return;
   }
   const index = (+match[2] - 1) * width + letters.indexOf(match[1].toUpperCase());
@@ -87,7 +87,7 @@ window.deskMoths = function (command = '', cell = '') {
   else if (command === 'look' && state) board();
   else if ((command === 'open' || command === 'mark') && state) move(command, cell);
   else console.log('Desk Moths\n' +
-    'deskMoths("new") to start. deskMoths("open", "C4") to check a square.\n' +
-    'deskMoths("mark", "D2") to add or remove a marker. deskMoths("look") to see the board.\n' +
-    'Numbers count neighboring moths. Clear every safe square.');
+    'If I see a 1 in A1, I know I have a moth in A2, B1 or B2. If I’ve already opened A2 and B1, I’ll mark B2. ' +
+    'There are eight moths. Open the other 41 squares to win.\n\n' +
+    'deskMoths("new")\ndeskMoths("open", "C4")\ndeskMoths("mark", "B2")\ndeskMoths("look")');
 };

@@ -13,7 +13,7 @@
   <meta property="og:url" content="https://itsdavis.com/pgp/">
   <meta property="og:site_name" content="Cinna Davis">
   <meta property="og:title" content="Cinna Davis’s PGP public key">
-  <meta property="og:description" content="Download my public key for pgp@itsdavis.com and check its fingerprint.">
+  <meta property="og:description" content="Download Cinna Davis’s OpenPGP public key for pgp@itsdavis.com and check its fingerprint.">
   <meta property="og:image" content="https://itsdavis.com/assets/share/pgp-v1.jpg">
   <meta property="og:image:type" content="image/jpeg">
   <meta property="og:image:width" content="1200">
@@ -60,7 +60,7 @@
   <section class="hero">
     <div>
       <h1>PGP public key</h1>
-      <p class="lead">Use this key to verify my signatures or send me encrypted mail at <a href="mailto:pgp@itsdavis.com">pgp@itsdavis.com</a>.</p>
+      <p class="lead">If you want to send me encrypted mail, my address is <a href="mailto:pgp@itsdavis.com">pgp@itsdavis.com</a>. You can also use this key to check my signatures.</p>
       <h2 class="key-label">Fingerprint</h2>
       <code id="fingerprint">54D9 E86A E8AB 5AF1 D0B9 BD1D 0932 7CB8 0BF8 16DF</code>
       <div class="hero-actions">
@@ -78,11 +78,12 @@
   </section>
   <details class="guide">
     <summary>Import with GnuPG</summary>
-    <p>Download the key, then run this in the folder where you saved it.</p>
+    <p>Say you saved <code>pgp.asc</code> in Downloads. Open a terminal in Downloads and run this.</p>
     <code>gpg --show-keys --fingerprint pgp.asc</code>
-    <p>Compare all 40 characters of the primary fingerprint with a copy you got from me through another channel. If they match, import the key.</p>
+    <p>I’ve spaced out my fingerprint in groups of four. If you use the Copy fingerprint button you won’t get the spaces.</p>
+    <p>Get a copy from me over a different channel and compare all 40 characters with the primary fingerprint GnuPG printed. If they match you can import the key.</p>
     <code>gpg --import pgp.asc</code>
-    <p>Turn on OpenPGP encryption in your mail app before sending.</p>
+    <p>Before you hit send, check that your mail app has OpenPGP encryption turned on for that message.</p>
   </details>
 </main>
 <footer class="project-footer"><div class="page-width"><p>Cinna Davis · Software, mathematics &amp; research</p><nav aria-label="Elsewhere"><a href="https://github.com/1337isnot1337">GitHub</a><a href="https://x.com/1337isnot1337">X</a><a href="/boring/">Project shelf</a></nav></div></footer>

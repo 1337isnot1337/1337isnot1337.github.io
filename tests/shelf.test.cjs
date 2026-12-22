@@ -258,6 +258,12 @@ test('the catalogue finds a subject, an object on the desk, or a team abbreviati
     ['plane', 'DOPPLERGEIST'],
     ['microphone', 'DOPPLERGEIST'],
     ['FRC', 'Titan Robotics'],
+    ['Java', 'Titan Robotics'],
+    ['SystemVerilog', 'The Hack CPU'],
+    ['WebAssembly', 'IMSA schedule map'],
+    ['lonely runner', 'Solved conjectures'],
+    ['buzzpoint', 'QB Reader'],
+    ['Hodge', 'The sextic fourfold atlas'],
     ['math', 'Solved conjectures'],
   ]) {
     p.input('#find-project', query);
@@ -541,11 +547,17 @@ test('firmware case note is discoverable without overstating the experimental wo
  assert.equal(note.open,false);
  assert.match(note.textContent,/GBAP.*stays serialized/s);
  assert.match(note.textContent,/round-trip byte for byte/);
- assert.match(note.textContent,/not a BIOS flash/);
- assert.match(note.textContent,/exact output and long-term prevention are not yet hardware-verified/);
- assert.equal(note.querySelector('.firmware-source').href,'https://github.com/1337isnot1337/hp-acpi-lock-order-fix/blob/0b3ce30fb568bc28e9dd84e7994e32bb977e8b25/README.md');
+ assert.match(note.textContent,/Linux initrd.*didn’t flash the BIOS/s);
+ assert.match(note.textContent,/script on GitHub.*Local1.*can’t tell you I’ve booted what’s on GitHub.*booted the one with Local0/s);
+ assert.match(note.textContent,/One suspend and resume.*don’t know if it’ll hang again/s);
+ assert.deepEqual([...note.querySelectorAll('.firmware-source')].map(link=>link.href),[
+  'https://github.com/1337isnot1337/hp-acpi-lock-order-fix/blob/0b3ce30fb568bc28e9dd84e7994e32bb977e8b25/docs/AUDIT.md#first-physical-boot-2026-11-16',
+  'https://github.com/1337isnot1337/hp-acpi-lock-order-fix/blob/0b3ce30fb568bc28e9dd84e7994e32bb977e8b25/README.md'
+ ]);
  assert.deepEqual([...note.querySelectorAll('.firmware-order > div > code')].map(el=>el.textContent),['Acquire ECMX → call GBAP','Call GBAP → acquire ECMX']);
- p.input('#find-project','deadlock');assert.equal(p.d.querySelector('#result-count').textContent,'1 project');assert.equal(note.closest('li').hidden,false);
+ p.input('#find-project','deadlock');
+ assert.deepEqual([...p.d.querySelectorAll('.catalogue-list li:not([hidden]) strong')].map(n=>n.textContent),['HP firmware workaround','IncidentMesh']);
+ p.input('#find-project','battery deadlock');assert.equal(p.d.querySelector('#result-count').textContent,'1 project');assert.equal(note.closest('li').hidden,false);
  p.click('#clear-projects');assert.equal(p.d.querySelector('#result-count').textContent,'6 of 31 projects');
  p.dom.window.close();
 });
@@ -566,6 +578,8 @@ test('War comparison distinguishes matching sizes from the full ordered state', 
  for(let turn=0;turn<=90;turn++){
   p.input('#war-turn',turn);
   const actual=read('current');
+  if(turn===1)assert.deepEqual(actual[0].slice(-4),[9,15,10,4]);
+  if(turn===8)assert.deepEqual(actual.map(hand=>hand[0]),[15,23,7]);
   assert.deepEqual(actual.flat().sort((a,b)=>a-b),Array.from({length:23},(_,i)=>i+1));
   assert.deepEqual(read('start'),initial);
   assert.equal(JSON.stringify(actual)===JSON.stringify(initial),turn===0||turn===90,`first repeat at 90, not ${turn}`);

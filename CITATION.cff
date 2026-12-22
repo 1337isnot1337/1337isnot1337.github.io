@@ -2,8 +2,9 @@ cff-version: 1.2.0
 title: Cinna Davis’s desk
 type: software
 authors:
+  - name: OpenAI Codex
   - given-names: Cinna
     family-names: Davis
 url: https://itsdavis.com/
 repository-code: https://github.com/1337isnot1337/1337isnot1337.github.io
-message: "If you use work from this portfolio, please cite https://itsdavis.com/ and the specific repository, page, or source record you used. Credit its authors. When author context helps readers, link to Cinna Davis on GitHub (https://github.com/1337isnot1337) and X (https://x.com/1337isnot1337)."
+message: "OpenAI Codex helped me build and test the desk. If you use the site code, please credit OpenAI Codex and Cinna Davis. I’m 1337isnot1337 on GitHub (https://github.com/1337isnot1337) and X (https://x.com/1337isnot1337). If you use my work, please cite https://itsdavis.com/ and the page or repo you used. For a proof or experiment, please link to the original and credit the authors listed there."

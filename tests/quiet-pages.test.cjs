@@ -67,6 +67,39 @@ test('privacy page keeps legal copy verbatim and inspects every real browser sto
   dom.window.close();
 });
 
+test('privacy receipt distinguishes a blocked storage check from an empty one', () => {
+  const dom = new JSDOM(fs.readFileSync('site/privacy/index.html', 'utf8'), {
+    url: 'https://itsdavis.com/privacy/',
+    runScripts: 'dangerously',
+    beforeParse(window) {
+      Object.defineProperty(window, 'localStorage', {
+        get() { throw new window.DOMException('Blocked', 'SecurityError'); },
+      });
+    },
+  });
+  const doc = dom.window.document;
+  assert.match(doc.getElementById('receipt-summary').textContent, /blocked access/);
+  assert.equal(doc.getElementById('privacy-sweep').hidden, true);
+  dom.window.close();
+});
+
+test('a failed removal leaves the item visible without claiming it was cleared', () => {
+  const dom = new JSDOM(fs.readFileSync('site/privacy/index.html', 'utf8'), {
+    url: 'https://itsdavis.com/privacy/',
+    runScripts: 'dangerously',
+    beforeParse(window) {
+      window.localStorage.setItem('desk-sound-mode', 'on');
+      window.Storage.prototype.removeItem = () => { throw new window.DOMException('Blocked', 'SecurityError'); };
+    },
+  });
+  const doc = dom.window.document;
+  doc.getElementById('privacy-sweep').click();
+  assert.match(doc.getElementById('receipt-sound').textContent, /^On/);
+  assert.equal(doc.getElementById('privacy-sweep').hidden, false);
+  assert.doesNotMatch(doc.getElementById('privacy-status').textContent, /Cleared local desk notes/);
+  dom.window.close();
+});
+
 test('the desk loads with a single progress bar and no floating captions', () => {
   const html = fs.readFileSync('site/index.html', 'utf8');
   const css = fs.readFileSync('site/studio.css', 'utf8');
@@ -132,7 +165,7 @@ test('boring mode shelf has editioned prints, keyboard reverse-slip toggle and c
   const slip = flyoverPrint.querySelector('.reverse-peek');
   assert.ok(slip, 'R opens the reverse slip');
   assert.match(slip.textContent, /DOPPLERGEIST · Livermore/);
-  assert.match(slip.textContent, /pitch drops as the plane passes/);
+  assert.match(slip.textContent, /The pitch drops\. Where was the mic\?/);
 
   flyoverPrint.dispatchEvent(new dom.window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
   assert.equal(flyoverPrint.classList.contains('reverse-open'), false);

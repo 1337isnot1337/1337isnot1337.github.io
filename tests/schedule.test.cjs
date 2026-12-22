@@ -50,6 +50,10 @@ test('published WASM separates terms, expands periods and recovers from invalid 
   ], 'displayed input fields match the same public fixture');
 
   const outputDays = [...document.querySelectorAll('.schedule-days > section')];
+  const print = example.window.document.querySelector('#back-schedule-print').content;
+  assert.equal(print.querySelector('.print-equation').textContent,
+    outputDays.map(section => section.querySelector('h3').textContent.split(' ')[0]).join(' · '),
+    'the photo back uses the same day order as the schedule tool');
   for (const [i, day] of ['A', 'B', 'I', 'C', 'D'].entries()) {
     const periods = [...outputDays[i].querySelectorAll('li')].map(node => node.textContent);
     for (const period of [2, 3]) {

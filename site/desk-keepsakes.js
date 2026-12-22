@@ -12,13 +12,13 @@
   const ns='http://www.w3.org/2000/svg';
   const pinned=[...document.querySelectorAll('[data-board-print]')];
   const photos={
-    'flyover-print':['DOPPLERGEIST','assets/prints/flyover.webp','An illustrated plane banking above a cat listening on a hillside.','#flyover','Listen to the recording'],
-    'conway-print':['Conway’s 99-graph','assets/prints/conway.webp','A colorful geometric print from the graph theory shelf.','#conway','Explore the graph'],
-    'factoring-print':['Integer factoring','assets/prints/factoring-bead.webp','A cat pushing a bead along an abacus.','#factoring','Read the factoring notes'],
-    'cpu-print':['The Hack CPU','assets/prints/cpu-switch.webp','A streetcar at a railway switch.','#cpu','Explore the processor'],
+    'flyover-print':['DOPPLERGEIST','assets/prints/flyover.webp','A black cat, a mic, a field of yellow grass and a plane overhead.','#flyover','Listen to the recording'],
+    'conway-print':['Conway’s 99-graph','assets/prints/conway.webp','Red and blue thread wound around a circle of nails.','#conway','Explore the graph'],
+    'factoring-print':['Integer factoring','assets/prints/factoring-bead.webp','An orange and white cat with a paw on the sixth row of an abacus.','#factoring','Read the factoring notes'],
+    'cpu-print':['The Hack CPU','assets/prints/cpu-switch.webp','A red streetcar at a fork in the track.','#cpu','Explore the processor'],
     'schedule-print':['Schedule map','assets/prints/schedule.webp','A folded campus map with a route marked in red.','#schedule','Open the schedule project'],
-    'conjectures-print':['Solved conjectures','assets/prints/conjectures.webp','Rabbit playing cards laid out on a plum-colored table.','#conjectures','Explore the conjectures'],
-    'robot-photo':['REEFSCAPE, 2025','assets/studio/reefscape.webp','Titan Robotics’ blue-bumpered 2022 robot carrying a white coral pipe on the REEFSCAPE field.','#about-robotics','Open the robotics notebook']
+    'conjectures-print':['Solved conjectures','assets/prints/conjectures.webp','Three decks of cards with rabbits on the backs.','#conjectures','Explore the conjectures'],
+    'robot-photo':['REEFSCAPE, 2025','assets/studio/reefscape.webp','Our 2025 robot with a piece of white pipe just above the 2022 on its bumpers.','#about-robotics','Open the robotics notebook']
   };
   const doodles=['wave','airmail','pit-crew','constellation','snail-mail'];
   let bag=[],last=null,opener=null,lead='graphite',stroke=null,eraser=false;

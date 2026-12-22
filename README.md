@@ -3,11 +3,11 @@
 [Visit the desk](https://itsdavis.com/) · [Browse the project shelf](https://itsdavis.com/boring/)
 
 <details>
-<summary>Citation</summary>
+<summary>Citation and sources</summary>
 
-If you use work from this portfolio, please cite [https://itsdavis.com/](https://itsdavis.com/) and the specific repository, page, or source record you used. Credit its authors. When author context helps readers, link to Cinna Davis on [GitHub](https://github.com/1337isnot1337) and [X](https://x.com/1337isnot1337).
+OpenAI Codex helped me build and test the desk. If you use the site code, please credit OpenAI Codex and Cinna Davis. I’m 1337isnot1337 on [GitHub](https://github.com/1337isnot1337) and [X](https://x.com/1337isnot1337). If you use my work, please cite [https://itsdavis.com/](https://itsdavis.com/) and the page or repo you used. For a proof or experiment, please link to the original and credit the authors listed there.
 
-[Cite the desk](CITATION.cff) · [Find project sources](https://itsdavis.com/projects/)
+[CITATION.cff](CITATION.cff) · [Project sources](https://itsdavis.com/projects/)
 
 </details>
 

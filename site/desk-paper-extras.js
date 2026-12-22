@@ -25,22 +25,22 @@
     const slip=make('aside','','private-book-slip');
     slip.dataset.source=event.detail;
     if(event.detail==='proof-card'){
-      slip.append(make('b','15'),make('p','Player A starts with the 15 on top. It returns to the same spot after 90 turns.'));
+      slip.append(make('b','15'),make('p','8 turns later the 15 is back on top of A’s pile. But where’s the 10? It’s right under the 15. It used to be B’s.'));
       const route=make('a','Open the deal');
       route.href='#desk-war';
       route.addEventListener('click',()=>object.close());
       slip.append(route);
     }else if(event.detail==='research-erratum'){
-      slip.append(make('b','A qualification in red pencil'),
-        make('p','Too broad: the correction preserves the higher residues.'),
-        make('p','With the factor included: inputs divisible by seven retain the full residues they have after multiplication by j. The later seed has to handle that j.'));
-      const source=make('a','Precise statement and original evidence');
+      slip.append(make('b','Keep the j'),
+        make('p','What’s 7 times (2 + 7) mod 49?'),
+        make('p','I get 14. If you got 7 you dropped the j. Here j = 2.'));
+      const source=make('a','Proof for four inputs');
       source.href=researchSource+'verification/prime-filtering-four-exact-44601096014/README.md#the-proved-statement';
       slip.append(source);
     }else{
       const theorem='LineSize.EulerKernel.finiteProduct_correction_exact';
-      slip.append(make('b','What changes at the endpoint?'),
-        make('p','The finite product has a square-root factor. The bound applies with r·t in a fixed compact positive range.'));
+      slip.append(make('b','What about r·t?'),
+        make('p','I get a square root in the correction. Can I let r·t go to 0? What about infinity? My error estimate doesn’t cover either one.'));
       const proof=make('a',theorem,'graphite-verification');
       proof.href=researchSource+'lean-status.md#relation-formulas-euler-correction-and-finite-tuple-reconstruction';
       proof.setAttribute('aria-label','Verified Lean declaration '+theorem+' and its scope');
@@ -326,15 +326,15 @@
       const pair=make('div','','build-comparison');put(pair);
       const frames=[11,257,503];
       const captions=[
-        'The left photo shows the full belly pan. The second brings the bundled leads and the 12.6 V display into view.',
-        'The wiring photo shows the power distribution. The close-up points to a single mounted motor controller and its lead.',
+        'If you’re still looking for the 12.6, it’s sideways in the second picture, just above and to the right of the big pink plug.',
+        'Now look at the third one. You can see where the green and yellow wires go.',
       ];
       function compare(index){
         pair.replaceChildren();
         for(const offset of [index,index+1]){
           const frame=graphic(frames[offset]+' 13 236 244','comparison-frame');
           frame.removeAttribute('aria-hidden');frame.setAttribute('role','img');
-          frame.setAttribute('aria-label',['Full belly pan and four corner modules','Wiring and voltage display','Hand pointing to a motor-controller lead'][offset]);
+          frame.setAttribute('aria-label',['Belly pan and four corner modules','12.6 V on the display','A finger under the green and yellow wires'][offset]);
           svgPart(frame,'image',{href:'assets/studio/reefscape-build.webp',width:750,height:270});
           pair.append(frame);
         }
@@ -353,7 +353,7 @@
         move(rod,x=>{counts[index]=Math.min(7,1+Math.floor(x*7));repaint();sum();});
         repaint();
       });
-      sum();note.textContent='Drag the beads to change either factor.';
+      sum();note.textContent='Drag a bead on either row.';
     }else if(id==='cpu-print'){
       const rail=graphic('0 0 180 67','switching-track');put(rail);
       for(const d of ['M9 43H170','M73 43Q108 42 149 10'])svgPart(rail,'path',{d,class:'rail-bed'});
@@ -366,8 +366,8 @@
       function switchTrack(wrong){
         engine.setAttribute('transform',wrong?'translate(121 25) rotate(-32)':'translate(115 43)');
         lever.setAttribute('d',wrong?'M72 43L96 33':'M72 43H96');
-        title.textContent=wrong?'Discard · fetched address 5':'Continue · actual next address 7';
-        note.textContent=wrong?'D = D − A is already in Fetch. D;JGT just resolved with D = 0.':'The branch falls through to 7. The car on the siding was fetched on the prediction.';
+        title.textContent=wrong?'Discard the instruction at 5':'Fetch the instruction at 7';
+        note.textContent=wrong?'D is 0. I’ve already fetched another subtraction.':'I threw the subtraction out. Now I’m fetching the instruction at 7.';
       }
       switchTrack(true);move(rail,x=>switchTrack(x<.49));
     }else if(id==='schedule-print'){
@@ -388,7 +388,7 @@
           map.style.removeProperty('--unfold');
         }
       });
-      title.textContent='A113 → B204';note.textContent='A schematic route for the sample rooms.';
+      title.textContent='A113 → B204';note.textContent='A113 to B204. Just a sketch.';
     }else if(id==='conway-print'){
       const diagram=graphic('0 0 106 106','thread-diagram');put(diagram);
       for(let i=0;i<7;i++){
@@ -402,7 +402,7 @@
         [...diagram.children].forEach((node,i)=>node.classList.toggle('lit',i===lit));
         title.textContent=(lit+1)+' / 7';
       }
-      stitch(0);move(diagram,stitch);note.textContent='The 14 neighbors form seven pairs. Each pair makes a triangle with the center.';
+      stitch(0);move(diagram,stitch);note.textContent='I’ve paired up the 14 neighbors. Add the center to each pair and I have 7 triangles.';
     }else if(id==='conjectures-print'){
       const ranks=make('div','','mini-ranks');put(ranks);
       const pocket=make('div','','rank-pocket');ranks.append(pocket);
@@ -421,10 +421,10 @@
           ranks.style.setProperty('--pocket-fan',event.key==='ArrowUp'?'1':'0');
         });
       }
-      title.textContent='Opening deal';note.textContent='The same three cards come up again after 90 turns.';
+      title.textContent='Opening deal';note.textContent='It takes 90 turns to get all 23 cards back in order.';
     }else if(id==='flyover-print'){
       const strip=make('div','','scope-matching-strip');put(strip);
-      const wave=make('img');wave.alt='Waveform of the published Livermore recording';wave.src='assets/studio/flyover-wave.svg';wave.draggable=false;
+      const wave=make('img');wave.alt='Waveform of Praveen Pathak’s Livermore recording';wave.src='assets/studio/flyover-wave.svg';wave.draggable=false;
       const cursor=make('i','');strip.append(wave,cursor);
       function place(time){
         cursor.style.left=time/85*100+'%';
@@ -512,13 +512,13 @@
   let pageCorner=null;
   const contact=document.querySelector('.calling-card-dialog');
   const contactBack=contact.querySelector('.calling-card-links');
-  function copyAddress(url,row,reply){
-    if(!navigator.clipboard)return;
-    navigator.clipboard.writeText(url).then(()=>{
+  async function copyAddress(url,row,reply){
+    try{
+      await navigator.clipboard.writeText(url);
       row.classList.add('copied-address');
-      if(reply)reply.textContent='Copied.';
+      reply.textContent='Copied.';
       setTimeout(()=>row.classList.remove('copied-address'),1050);
-    }).catch(()=>{if(reply)reply.textContent='The browser did not allow copying.';});
+    }catch{reply.textContent='Copy failed.';}
   }
   studio.addEventListener('desk-contact-card',()=>{
     if(!contactBack.childElementCount){
@@ -624,7 +624,7 @@
   }
   letterForm.querySelectorAll('.address-links a').forEach(prepareAddress);
   letterForm.querySelector('.letter-heading h2').addEventListener('dblclick',()=>{
-    const seal=insertOnce(letterForm.querySelector('.letter-heading'),'wax','span','delivered despite the handwriting');
+    const seal=insertOnce(letterForm.querySelector('.letter-heading'),'wax','span','C.D.');
     waveAt(seal);
   });
   document.addEventListener('desk-cassette-side-b',()=>{
@@ -649,26 +649,29 @@
     const terminal=make('form','','epoch-terminal');
     const prompt=make('label','epoch $ ');
     const input=make('input');input.type='text';input.autocomplete='off';input.spellcheck=false;prompt.append(input);
-    const output=make('pre','total 1 brain cell');
+    const start='Can you move notes into practice/? Try ls.';
+    const notes='Epoch Linux workshop';
+    const output=make('pre',start);
+    output.setAttribute('role','status');
     terminal.append(output,prompt);epoch.querySelector('.leaf-writing').append(terminal);
     let moved=false;
     terminal.addEventListener('submit',event=>{
       event.preventDefault();
       const commands={
         ls:moved?'practice/  please-read-me-first':'notes  practice/  please-read-me-first',
-        'cat notes':moved?'notes moved to practice/':'Everything is a file. Including this excuse.',
-        'cat practice/notes':moved?'Yep. Still a file.':'There is no notes file in practice/ yet.',
-        'cat please-read-me-first':'Try ls. The notes file can live in practice/.',
+        'cat notes':moved?'cat: notes: No such file or directory':notes,
+        'cat practice/notes':moved?notes:'cat: practice/notes: No such file or directory',
+        'cat please-read-me-first':'Read the file with cat notes. Run mv notes practice/ and try cat notes again.',
         'ls practice':moved?'notes':'(empty)',
         'ls practice/':moved?'notes':'(empty)'
       };
       const command=input.value.trim();
       if(command==='mv notes practice/'){
-        output.textContent=moved?'notes is already in practice/.':'Moved notes to practice/notes. Use ls practice/ to see it.';
+        output.textContent=moved?'mv: cannot stat notes: No such file or directory':'Now try cat notes. What about cat practice/notes?';
         moved=true;
       }else if(command==='reset'){
-        moved=false;output.textContent='Reset the practice directory.';
-      }else output.textContent=Object.hasOwn(commands,command)?commands[command]:'Command stayed in the booklet.';
+        moved=false;output.textContent=start;
+      }else output.textContent=Object.hasOwn(commands,command)?commands[command]:'Try cat please-read-me-first for a hint or reset to start over.';
       input.value='';
     });
     input.focus({preventScroll:true});

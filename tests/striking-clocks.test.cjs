@@ -205,7 +205,7 @@ test('thinShelves pins both room clocks without increasing ledge item count', ()
 test('postcard postmark carries local date and almanac notes without location', () => {
   const html = fs.readFileSync('site/index.html', 'utf8');
   const studioSource = fs.readFileSync('site/studio.js', 'utf8')
-    .replace('import("./desk-moths.js?v=1")', 'Promise.resolve()')
+    .replace(/import\(['"]\.\/desk-moths\.js\?v=\d+['"]\)/, 'Promise.resolve()')
     .replace("import('./desk-sound.js?v=2')", 'Promise.resolve({createDeskSound:()=>({setEnabled(){}})})');
 
   const checkDate = (isoDate, expectMatch) => {

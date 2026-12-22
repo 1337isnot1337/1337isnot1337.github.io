@@ -883,7 +883,7 @@ document.querySelector("#reset-predictor").addEventListener("click", () => {
   track.style.setProperty("--state", counter);
   document.querySelector("#forecast").textContent = "01 · " + predictions[counter];
   document.querySelector("#prediction-result").textContent =
-    "Reset to 01. Try a few taken jumps, then switch.";
+    "Reset to 01.";
 });
 
 const board = document.querySelector("#rook-board");

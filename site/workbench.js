@@ -205,7 +205,7 @@
       figure.append(comparison);
     }
     [...comparison.querySelectorAll('button')].forEach((button,i)=>button.setAttribute('aria-pressed',String(i===index)));
-    comparison.querySelector('[data-fit-note]').textContent=candidate.offset+' from the inferred reference. The spectrogram shows the measured recording and the leading candidate’s plotted curve.';
+    comparison.querySelector('[data-fit-note]').textContent=candidate.offset+' from the circle. The curve on the spectrogram stays on the best fit even when you select tenth place.';
   }
   figure.addEventListener('dblclick',event=>{
     if(event.target.closest('img'))compareFits(comparison?1-shownRank:1);
@@ -269,7 +269,7 @@
     if(delta>0&&down.target.closest('.desk-playing-cards > div'))deal();
     else if(delta<0&&turn>0){
       turn--;hands=states[turn].map(hand=>[...hand]);renderDeal();
-      dealStatus.textContent='Rewound to turn '+turn+'. The cards have agreed to forget.';
+      dealStatus.textContent='Back to turn '+turn+'.';
     }
   });
   dealCards.addEventListener('dblclick',event=>{
@@ -363,6 +363,6 @@
     slip.setAttribute('aria-pressed',String(flip));renderBits();
   });
   const reset=desk.querySelector('.desk-register-reset');reset.hidden=false;reset.addEventListener('click',()=>{address=42;renderBits();});
-  desk.querySelector('.desk-bit-hint').textContent='Flip a bit. Watch the address change.';
+  desk.querySelector('.desk-bit-hint').textContent='Can you make 2022, my robotics team number?';
   renderBits();
 })();

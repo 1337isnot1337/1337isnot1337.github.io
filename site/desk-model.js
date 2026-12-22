@@ -429,7 +429,7 @@ export async function furnish(narrow, repaint, {
     const rear=detail(id+'-rear',volume,0,h*.57,-.155);
     rear.rotation.y=Math.PI;
     const notes=id==='proof'?
-      ['REFERENCE ONLY','639.4 · arguments still in transit','Please return all counterexamples.']:
+      ['WAR','A gets 8, B gets 8, C gets 7','Where’s the 15 now?']:
       ['ERDŐS 607','Finite Euler product','The square-root factor stays.'];
     box(rear,w*.75,h*.52,.008,cream);
     notes.forEach((line,i)=>letter(rear,line,w*.68,h*.081,0,h*(.11-i*.12),.006,{italic:i===2}));
@@ -634,7 +634,7 @@ export async function furnish(narrow, repaint, {
   const axle=cylinder(cableTip,.015,.015,.038,brass,0,0,-.038,12);axle.rotation.x=Math.PI/2;
   const warranty=detail('service-label',scope,.05,.53,-.455);
   warranty.rotation.y=Math.PI;
-  letter(warranty,'five minute fix department',1.15,.14,0,0,0,{paper:'#ead9a5'});
+  letter(warranty,'loose connection',1.15,.14,0,0,0,{paper:'#ead9a5'});
   const stickerFlap=detail('service-flap',warranty,.42,-.039,.005);
   box(stickerFlap,.18,.12,.006,finish(0xe9d3a0),-.076,-.025,.002).rotation.z=-.09;
   const circuit=drawn(detail('service-diagram',warranty,.29,-.061,.011),.57,.24,(c,w,h)=>{
@@ -643,7 +643,7 @@ export async function furnish(narrow, repaint, {
     c.save();c.resetTransform();
     const {width:cw,height:ch}=c.canvas;
     c.font=Math.round(ch*.17)+'px monospace';c.fillStyle='#644654';c.textBaseline='middle';
-    c.fillText('wait → blame cable',cw*(.075/w),ch*(.118/h),cw*(.41/w));
+    c.fillText('wiggle this end',cw*(.075/w),ch*(.118/h),cw*(.41/w));
     c.restore();
     c.beginPath();c.moveTo(.24,.061);c.lineTo(.26,.034);c.lineTo(.29,.083);c.lineTo(.32,.058);c.stroke();
   },-.03,-.11,.003,false,430);
@@ -1254,7 +1254,7 @@ export async function furnish(narrow, repaint, {
   wire(smilingScrew,[[-.017,-.007,.014],[0,-.019,.014],[.017,-.007,.014]],.0035,cream);
   const reversePlaque=detail('reverse-plaque',hutchBack,-1.68,0,0);
   box(reversePlaque,1.29,.14,.028,brassDark,0,0,.014,.008);
-  letter(reversePlaque,'pretty ambitious for a drawer',1.24,.12,0,0,.030,{ink:'#443239',paper:'#c3a76d'});
+  letter(reversePlaque,'Cinna Davis · IMSA',1.24,.12,0,0,.030,{ink:'#443239',paper:'#c3a76d'});
   hutchBack.visible=false;
   const floorShim=tag(detail('shim',world,-half+.38,-3.013,2.036),'shim',[0,0,0],.43,.31);
   floorShim.rotation.order='ZYX';
@@ -1281,7 +1281,7 @@ export async function furnish(narrow, repaint, {
       c.textAlign='center';c.textBaseline='middle';c.font='bold 7px sans-serif';c.fillText('!',x,y+1.5);
     }
     c.textAlign='center';c.textBaseline='middle';c.font='bold 12px sans-serif';
-    c.fillText('WARNING!!!',W/2,H*.43,W-10);
+    c.fillText('DO NOT REMOVE',W/2,H*.43,W-10);
     c.font='bold 6.5px sans-serif';
     c.fillText('THIS PAPER IS LOAD-BEARING',W/2,H*.58,W-8);
   },0,-.016,0,false,1800);
