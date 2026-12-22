@@ -31,6 +31,22 @@ test('charm-shelf-books is registered lazily in desk-charms.js', () => {
   assert.match(charms, /import\(['"]\.\/charm-shelf-books\.js\?v=\d+['"]\)/);
 });
 
+test('a shelf book only takes a drag from the camera when it can lean', async () => {
+  const { default: shelfBooks } = await import('../site/charm-shelf-books.js');
+  const details = new Map(makeSpecs(2, true).map(book => [book.name, { userData: { book } }]));
+  let reduced = true, redraws = 0;
+  const books = shelfBooks({
+    model: { details, lamp: { position: { x: 2 } } },
+    reduced: () => reduced,
+    redraw: () => redraws++,
+  });
+  assert.equal(books.drag('shelf-book-0', .12), false);
+  assert.equal(redraws, 0);
+  reduced = false;
+  assert.equal(books.drag('shelf-book-0', .12), true);
+  assert.equal(redraws, 1);
+});
+
 test('corner pivot keeps every companion grounded on the shelf at every angle', async () => {
   const { placeBook } = await import('../site/charm-shelf-books.js');
   const book = { x: -2.20, y: 1.52, t: .23, h: .94, a: 0, slide: 0 };
