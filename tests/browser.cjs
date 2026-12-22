@@ -1216,16 +1216,6 @@ async function settle(page, selector) {
     await notes.screenshot({path:'test-results/research-notes-filter.png'});
   }
   await notes.close();
-  for(const reducedMotion of ['no-preference','reduce']){
-    const walk=await browser.newPage({viewport:{width:1200,height:800},reducedMotion});
-    await walk.addInitScript(()=>addEventListener('pagereveal',event=>{window.arrivedByFade=Boolean(event.viewTransition);}));
-    await walk.goto(base+'/projects/');
-    await walk.getByRole('navigation',{name:'Main navigation'}).getByRole('link',{name:'About',exact:true}).click();
-    await walk.waitForURL('**/about/');
-    await walk.waitForFunction(()=>'arrivedByFade' in window);
-    assert.equal(await walk.evaluate(()=>window.arrivedByFade),reducedMotion==='no-preference',`${reducedMotion}: page fade`);
-    await walk.close();
-  }
   } else console.log(`${engineName}: native touch-drag injection and PDF export not exercised`);
 
   // WCAG text-spacing overrides: content may grow vertically, never disappear.

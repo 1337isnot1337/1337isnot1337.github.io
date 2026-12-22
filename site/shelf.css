@@ -796,12 +796,6 @@ h1 {
 }
 /* Everything that presses gives a little. Controls with their own press or drag keep it. */
 :where(button:not(.desk-objects *, .put-down-surface), .primary, .project-card, .notebook-tabs a, .desk-rail a):active { translate: 0 1px; }
-/* Moving between pages of this site is one quick fade instead of a white flash. */
-@media (prefers-reduced-motion: no-preference) {
-  @view-transition { navigation: auto; }
-  ::view-transition-group(root) { animation-duration: 0.16s; }
-  ::view-transition-old(root), ::view-transition-new(root) { animation-duration: 0.16s; }
-}
 @media (prefers-reduced-motion: reduce) {
   *,
   *::after,

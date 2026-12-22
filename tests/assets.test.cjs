@@ -33,8 +33,6 @@ test('the Pages build preserves content and preloads exactly the opening graph a
   }
   const reading = read('reading.css');
   assert.ok(!reading.includes('bricolage-title.woff2'));
-  for (const sheet of [reading, read('portfolio.css')])
-    assert.match(sheet, /@media\s*\(prefers-reduced-motion:\s*no-preference\)\s*\{\s*@view-transition/);
   const heading = 'assets/fonts/bricolage-common.woff2?v=2';
   assert.ok(reading.includes('url(' + heading + ')'));
   assert.ok(read('projects/index.html').includes('href="/' + heading + '"'));
