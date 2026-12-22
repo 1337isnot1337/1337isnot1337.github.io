@@ -38,6 +38,10 @@ async function switchView(page) {
 async function enterDeskRoom(page) {
  await page.locator('.desktop-picture.is-rendered, .graphics-warning:visible').first().waitFor();
 }
+// Paper grows a little as it is picked up. Measure it once it is at rest.
+async function settle(page, selector) {
+ await page.locator(selector).evaluate(element => Promise.allSettled(element.getAnimations().map(motion => motion.finished)));
+}
 (async () => {
  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
  const base = `http://127.0.0.1:${server.address().port}`;
@@ -484,6 +488,7 @@ async function enterDeskRoom(page) {
    await keepsake.waitFor();
    await keepsake.press('Enter');
    await page.locator('.drawer-post[open]').waitFor();
+   await settle(page,'.drawer-post[open]');
    const postal=await page.locator('.post-hand').boundingBox();
    const px=postal.x+postal.width*.12,py=postal.y+postal.height*.50;
    await page.mouse.move(px,py);await page.mouse.down();
@@ -925,6 +930,7 @@ async function enterDeskRoom(page) {
     const hand=pickup.locator('.photo-hand'),print=pickup.locator('.photo-print'),back=pickup.locator('.photo-back');
     await pickup.locator('.photo-front img').evaluate(img=>img.decode());
     assert.equal(await back.getAttribute('aria-hidden'),'true');
+    await settle(shelfMouse,'.pickup[open]');
     const box=await print.boundingBox(),x=box.x+box.width*.10,y=box.y+box.height*.52;
     await shelfMouse.mouse.move(x,y);await shelfMouse.mouse.down();
     await shelfMouse.mouse.move(x+box.width*.17,y-6,{steps:3});
@@ -997,6 +1003,7 @@ async function enterDeskRoom(page) {
   assert.equal(await shelfMouse.evaluate(()=>document.activeElement.dataset.object),'robot-photo');
   await shelfMouse.locator('[data-object="rose-pencil"]').click();
   assert.equal(await pickup.locator('[data-lead="rose"]').getAttribute('aria-pressed'),'true');
+  await settle(shelfMouse,'.pickup[open]');
   const pad=await pickup.locator('.sketch-paper').boundingBox();
   await shelfMouse.mouse.move(pad.x+35,pad.y+35);await shelfMouse.mouse.down();
   await shelfMouse.mouse.move(pad.x+85,pad.y+70,{steps:4});await shelfMouse.mouse.up();
@@ -1158,7 +1165,7 @@ async function enterDeskRoom(page) {
     await touch.locator(`[data-desk-panel="${deskPanel}"] .desk-project`).tap();
   }
   await touch.locator('dialog[open]').waitFor();
-  await touch.waitForFunction(()=>!document.querySelector('.open-project').getAnimations().length);
+  await settle(touch,'.open-project[open]');
   const firstProject=await touch.locator('.open-project').getAttribute('aria-labelledby');
   const words=await touch.locator('#detail-slot .detail-heading').boundingBox();
   const level=Math.round(words.y+words.height/2);
@@ -1175,6 +1182,7 @@ async function enterDeskRoom(page) {
   const pen=await touch.locator('[data-object="pencil"]').boundingBox();
   await touch.touchscreen.tap(pen.x+pen.width/2,pen.y+pen.height/2);
   if(await touch.locator('.object-view').isVisible())await touch.locator('.use-object').tap();
+  await settle(touch,'.pickup[open]');
   const sheet=await touch.locator('.pickup[open] .sketch-paper').boundingBox();
   const strokeStart={x:sheet.x+35,y:sheet.y+36,id:1};
   await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[strokeStart]});
@@ -1185,6 +1193,7 @@ async function enterDeskRoom(page) {
   await touch.locator('.pickup').waitFor({state:'hidden'});
   await touch.locator('[data-object="robot-photo"]').focus();
   await touch.keyboard.press('Enter');
+  await settle(touch,'.pickup[open]');
   const photo=await touch.locator('.photo-print').boundingBox();
   const finger={x:photo.x+photo.width*.12,y:photo.y+photo.height*.5,id:1};
   await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[finger]});
@@ -1195,6 +1204,18 @@ async function enterDeskRoom(page) {
   await touch.locator('.pickup').waitFor({state:'hidden'});
   await touch.close();
   console.log('touch-enabled mobile: swipe, momentum and deliberate tap passed');
+  const notes=await browser.newPage({viewport:{width:390,height:844},reducedMotion:'reduce'});
+  await notes.goto(base+'/research-notes/');
+  // The checked-in page is a short stand-in. The published one is generated and has the filter.
+  if(await notes.locator('.notes-tools').count()){
+    const all=await notes.locator('.notes-list li:visible').count();
+    await notes.locator('.notes-tools [type=search]').fill('lean');
+    const some=await notes.locator('.notes-list li:visible').count();
+    assert.ok(some>0 && some<all,'the notes filter narrows the list');
+    assert.ok(await notes.evaluate(()=>document.documentElement.scrollWidth <= innerWidth),'research notes overflow');
+    await notes.screenshot({path:'test-results/research-notes-filter.png'});
+  }
+  await notes.close();
   for(const reducedMotion of ['no-preference','reduce']){
     const walk=await browser.newPage({viewport:{width:1200,height:800},reducedMotion});
     await walk.addInitScript(()=>addEventListener('pagereveal',event=>{window.arrivedByFade=Boolean(event.viewTransition);}));
