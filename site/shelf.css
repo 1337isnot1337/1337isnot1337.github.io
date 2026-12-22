@@ -948,7 +948,7 @@ details[data-citation-note] a {
 }
 /* Paper leaves the way it came. The dialog has already closed; paper-dismiss.js keeps its picture for a moment. */
 .open-project { --shade: #37263d74; }
-.laid-down {
+dialog.laid-down {
   display: block;
   position: fixed;
   inset: 0;
