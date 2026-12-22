@@ -2,6 +2,8 @@ name: Publish project shelf
 on:
   push:
     branches: [main]
+  # The same checks before a merge. A pull request never publishes.
+  pull_request:
   workflow_dispatch:
   schedule:
     # Check for a new source revision every 15 minutes, without cross-repository credentials.
@@ -11,8 +13,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: github-pages
-  cancel-in-progress: false
+  group: ${{ github.event_name == 'pull_request' && format('check-{0}', github.ref) || 'github-pages' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   # Only the timer has to decide whether to rebuild. Pushes and manual
@@ -192,7 +194,7 @@ jobs:
   # An intentional skip of refresh must not skip the rest of the chain.
   publish:
     needs: build
-    if: ${{ !cancelled() && needs.build.result == 'success' }}
+    if: ${{ !cancelled() && needs.build.result == 'success' && github.event_name != 'pull_request' }}
     runs-on: ubuntu-latest
     timeout-minutes: 28
     permissions:

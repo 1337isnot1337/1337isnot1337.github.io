@@ -628,6 +628,7 @@ h1 {
 #detail-slot > .detail {
   padding: clamp(20px, 3vw, 33px);
 }
+#detail-slot, .notebook-spread { touch-action: pan-y pinch-zoom; }
 .toy {
   padding: 14px;
   background: #f4ebe6;
@@ -793,6 +794,8 @@ h1 {
     padding: 6px 8px;
   }
 }
+/* Everything that presses gives a little. Controls with their own press or drag keep it. */
+:where(button:not(.desk-objects *, .put-down-surface), .primary, .project-card, .notebook-tabs a, .desk-rail a):active { translate: 0 1px; }
 @media (prefers-reduced-motion: reduce) {
   *,
   *::after,
@@ -932,13 +935,33 @@ details[data-citation-note] a {
 @keyframes open-print {
   from {
     opacity: 0;
-    transform: translateY(12px) rotate(-0.6deg) scale(0.98);
+    transform: translateY(12px) rotate(-0.6deg) scale(0.95);
   }
   to {
     opacity: 1;
     transform: none;
   }
 }
+/* Paper leaves the way it came. The dialog has already closed; paper-dismiss.js keeps its picture for a moment. */
+.open-project { --shade: #37263d74; }
+/* What the browser gives an open modal dialog, at no specificity, so each dialog keeps its own size and place. */
+:where(dialog.laid-down) {
+  position: fixed;
+  inset: 0;
+  max-width: calc(100% - 6px - 2em);
+  max-height: calc(100% - 6px - 2em);
+}
+dialog.laid-down {
+  display: block;
+  z-index: 40;
+  box-shadow: 0 0 0 200vmax var(--shade);
+  pointer-events: none;
+}
+@media screen and (prefers-reduced-motion: no-preference) {
+  .open-project[open]::backdrop { animation: dim-desk 0.21s ease-out; }
+}
+@keyframes dim-desk { from { opacity: 0; } }
+@keyframes raise-sheet { from { opacity: 0; transform: translateY(40px); } }
 .modal-top {
   justify-content: space-between;
   flex-wrap: wrap;
@@ -1446,7 +1469,7 @@ html {
     box-shadow: none;
     overscroll-behavior: contain;
   }
-  .open-project[open] { animation: none; }
+  .open-project[open] { animation-name: raise-sheet; }
   .open-project .modal-top {
     padding: max(8px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) 8px max(12px, env(safe-area-inset-left));
   }

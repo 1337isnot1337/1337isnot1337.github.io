@@ -50,6 +50,10 @@ class ResearchNotesIndexTests(unittest.TestCase):
         self.assertIn('href="https://itsdavis.com/solved-conjectures/docs/five-speed-candidates/"', rendered)
         self.assertNotIn("Excluded page", rendered)
         self.assertIn('2026-11-19', rendered)
+        self.assertRegex(rendered, r'<form class="notes-tools"[^>]* hidden>', "the filter waits for its script")
+        for key in ("candidate", "verification"):
+            self.assertIn(f'<a href="#{key}">', rendered)
+            self.assertIn(f'<section class="notes-section" id="{key}">', rendered)
         self.assertEqual(rendered.count('<script type="application/ld+json">'), 1)
         data = json.loads(re.search(r'<script type="application/ld\+json">(.*?)</script>', rendered, re.S).group(1))
         self.assertEqual(data["@graph"][0]["@type"], "CollectionPage")

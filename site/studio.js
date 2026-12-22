@@ -200,13 +200,13 @@
     // renderer and, on some software drivers, open a second context.
     for(const href of [
       '/vendor/three/three.core.min.js','/vendor/three/three.module.min.js','/desk-stage.js?v=15',
-      '/desk-lighting.js?v=2','/room-window-view.js?v=11','/desk-surfaces.js?v=8','/furniture.js?v=130','/desk-model.js?v=86',
+      '/desk-lighting.js?v=2','/room-window-view.js?v=11','/desk-surfaces.js?v=8','/furniture.js?v=131','/desk-model.js?v=86',
       '/desk-botany.js?v=1','/desk-lamp.js?v=1','/desk-scope.js?v=2','/model-plane.js?v=3','/desk-batch.js?v=2','/desk-bounds.js?v=3',
       '/desk-room.js?v=43','/room-objects.js?v=18','/room-print.js?v=2','/room-furnishings.js?v=5',
       '/room-shell.js?v=24','/room-posters.js?v=3','/shelf-clock.js?v=2',
       '/desk-finishes.js?v=2','/desk-poster-batch.js?v=4','/desk-box.js?v=4','/vendor/three/RoundedBoxGeometry.js',
       '/desk-inspect.js?v=25','/desk-arrows.js?v=1','/shelf-inspection.js?v=5','/shelf-gems.js?v=4',
-      '/desk-pointer.js?v=32','/desk-life.js?v=23','/desk-fidget-physics.js?v=1','/desk-pencils.js?v=2','/desk-prints.js?v=2','/desk-view.js?v=16','/desk-drawer.js?v=1',
+      '/desk-pointer.js?v=33','/desk-life.js?v=23','/desk-fidget-physics.js?v=1','/desk-pencils.js?v=2','/desk-prints.js?v=2','/desk-view.js?v=17','/desk-drawer.js?v=1',
       '/room-actions.js?v=5']){
       const preload=document.createElement('link');
       preload.rel='modulepreload';preload.href=href;
@@ -238,7 +238,7 @@
     }
     // The stage needs only the renderer, so its shaders start compiling before the furniture arrives.
     import("./desk-stage.js?v=15").then(module=>module.prepareDeskStage(sceneCanvas,{context,software,performanceMode}),()=>{});
-    import("./furniture.js?v=130").then(module => {
+    import("./furniture.js?v=131").then(module => {
       if (!deskIsReadyToMount()) { sceneStarted=false; return; }
       setLoadStep(3);
       try {
@@ -336,18 +336,59 @@
     return active;
   }
 
+  // A sheet rises from the object it belongs to and goes back down toward it.
+  // Only the picture lingers: the address, focus and the desk are ready at once.
+  let leaving = null;
+  function canMove() {
+    return !reducedMotion.matches && typeof reader.animate === "function";
+  }
+  function aimSheet(object) {
+    const from = object?.getBoundingClientRect(), sheet = reader.getBoundingClientRect();
+    const x = from ? from.x + from.width / 2 : innerWidth / 2, y = from ? from.y + from.height / 2 : innerHeight / 2;
+    reader.style.transformOrigin = (Math.max(0, Math.min(innerWidth, x)) - sheet.x) + "px "
+      + (Math.max(0, Math.min(innerHeight, y)) - sheet.y) + "px";
+  }
+  function clearSheet() {
+    if (!leaving) return;
+    const {panel, animation, held} = leaving;
+    leaving = null;
+    animation.cancel();
+    for (const name of held) reader.style.removeProperty(name);
+    reader.inert = false;
+    if (panel !== current) panel.hidden = true;
+    if (!current) reader.hidden = rail.hidden = true;
+  }
+  function lowerSheet(panel) {
+    const box = reader.getBoundingClientRect();
+    const held = {
+      position:"fixed", top:box.y + "px", left:box.x + "px", width:box.width + "px", height:box.height + "px",
+      margin:"0", "pointer-events":"none", "background-color":getComputedStyle(reader).backgroundColor,
+    };
+    aimSheet(opener);
+    for (const [name, value] of Object.entries(held)) reader.style.setProperty(name, value);
+    reader.inert = true;
+    const animation = reader.animate([{opacity:1, transform:"none"}, {opacity:0, transform:"translateY(16px) scale(.93)"}],
+      {duration:190, easing:"cubic-bezier(.4,0,.9,.6)", fill:"forwards"});
+    leaving = {panel, animation, held:Object.keys(held)};
+    animation.finished.then(clearSheet, () => {});
+  }
+
   let current = null;
   function reveal(target, move = false) {
     const room = target.closest("[data-room]");
     const previous = current;
+    const lastLeaf = leaves.findIndex(leaf => !leaf.hidden);
+    // Back reports the same address twice. The second report must not cut the sheet short.
+    if (room || previous) clearSheet();
+    if (!room && previous && page.dataset.view === "desk" && canMove()) lowerSheet(previous);
     const activeLeaf = room === notebook ? selectLeaf(target.closest("[data-leaf]")?.dataset.leaf) : null;
     current = room;
-    for (const panel of rooms) panel.hidden = panel !== room;
-    reader.hidden = !room;
+    for (const panel of rooms) panel.hidden = panel !== room && panel !== leaving?.panel;
+    reader.hidden = !room && !leaving;
     studio.querySelector(".put-down-surface").hidden = !room;
     overview.inert = Boolean(room);
     studio.dispatchEvent(new CustomEvent("desk-room", {detail: room?.id}));
-    rail.hidden = !room;
+    rail.hidden = reader.hidden;
     if (room) studio.dataset.open = room.id;
     else { delete studio.dataset.open; showFurniture(); }
     for (const link of rail.querySelectorAll("a")) {
@@ -368,15 +409,32 @@
         || opener || overview.querySelector("#studio-title");
       if (!focus.matches("a,button")) focus.tabIndex = -1;
       focus.focus({preventScroll:true});
-      if (turning) bookmarks.scrollIntoView({behavior:"instant",block:"start"});
+      if (turning) {
+        // Keep the page still while the bookmarks are in view. The pager at its foot returns to them.
+        const top = bookmarks.getBoundingClientRect().top;
+        if (top < 0 || top > innerHeight * .6) bookmarks.scrollIntoView({behavior:"instant",block:"start"});
+      }
       else if (room) reader.scrollIntoView({behavior:"instant",block:"start"});
       else if (returnY !== null) window.scrollTo({top:returnY,behavior:"instant"});
       else overview.scrollIntoView({behavior:"instant"});
       if (!room) { opener = null; returnY = null; }
-      if (room && !reducedMotion.matches) {
-        (turning ? activeLeaf : reader).animate([
-          {opacity:.68, transform:"translateY(15px) rotate(-.35deg)"}, {opacity:1, transform:"none"}
-        ], {duration:230, easing:"ease-out"});
+      if (room && canMove()) {
+        const glide = {duration:240, easing:"cubic-bezier(.2,.8,.3,1)"};
+        if (turning) {
+          // The first and last pages meet, as they do under the arrows.
+          let step = leaves.indexOf(activeLeaf) - lastLeaf;
+          if (Math.abs(step) > leaves.length / 2) step = -step;
+          if (step) activeLeaf.animate([
+            {opacity:.3, transform:"perspective(1600px) translateX(" + Math.sign(step) * 30 + "px) rotateY(" + Math.sign(step) * -5 + "deg)"},
+            {opacity:1, transform:"perspective(1600px)"}
+          ], glide);
+        } else if (previous && previous !== room) {
+          const step = Math.sign(rooms.indexOf(room) - rooms.indexOf(previous));
+          room.animate([{opacity:.2, transform:"translateX(" + step * 26 + "px)"}, {opacity:1, transform:"none"}], glide);
+        } else if (!previous) {
+          aimSheet(opener);
+          reader.animate([{opacity:0, transform:"translateY(14px) scale(.95)"}, {opacity:1, transform:"none"}], glide);
+        }
       }
     }
   }

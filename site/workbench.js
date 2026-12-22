@@ -6,8 +6,15 @@
   const panels=[...desk.querySelectorAll('[data-desk-panel]')];
   function choose(name){
     if(name!=='sound' && !audio.paused) audio.pause();
+    const from=tabs.findIndex(button=>button.getAttribute('aria-pressed')==='true');
+    const to=tabs.findIndex(button=>button.dataset.desk===name);
     tabs.forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.desk===name)));
     panels.forEach(panel=>panel.hidden=panel.dataset.deskPanel!==name);
+    if(from>=0 && from!==to && window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches===false){
+      panels.find(panel=>!panel.hidden)?.animate?.([
+        {opacity:.3,transform:'translateX('+Math.sign(to-from)*22+'px)'},{opacity:1,transform:'none'}
+      ],{duration:220,easing:'cubic-bezier(.2,.8,.3,1)'});
+    }
     document.dispatchEvent(new CustomEvent('desk-project-selected',{detail:{sound:'flyover',cards:'conjectures',bits:'cpu',numbers:'conjectures'}[name]}));
   }
   function remember(name){

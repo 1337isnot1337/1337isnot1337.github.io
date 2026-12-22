@@ -94,3 +94,86 @@ test('a clickable object delays edge steering briefly and then the camera turns'
   occupied.look(0, 0);
   assert.equal(occupied.step(1 / 60, true).yaw, turned);
 });
+
+// Drag steadily across the desk, then let go `held` milliseconds after the last move.
+function flick(view, held = 8, speed = -.024) {
+  let time = 1000;
+  for (let i = 0; i < 9; i++) {
+    view.drag(speed, 0, time);
+    view.step(1 / 120, false);
+    time += 8;
+  }
+  return view.release(time - 8 + held);
+}
+function settle(view, reduced = false) {
+  let pose, frames = 0;
+  do pose = view.step(1 / 60, reduced); while (pose.move && ++frames < 400);
+  return { pose, frames };
+}
+
+test('a flicked room coasts on briefly, in the same direction, and comes to rest', async () => {
+  const { deskView } = await viewModule;
+  const view = deskView(), held = deskView();
+  assert.equal(flick(view), true);
+  assert.equal(flick(held, 160), false, 'a pointer that pauses before letting go does not throw the room');
+  let last = view.step(0, false).yaw;
+  for (let i = 0; i < 10; i++) {
+    const { yaw } = view.step(1 / 60, false);
+    assert.ok(yaw >= last, 'the coast never reverses');
+    last = yaw;
+  }
+  const coasted = settle(view), stopped = settle(held);
+  assert.ok(coasted.pose.yaw > stopped.pose.yaw + .05);
+  assert.ok(coasted.pose.yaw < stopped.pose.yaw + .6, 'the coast stays short');
+  assert.ok(coasted.frames < 100, 'a resting desk still draws no frames');
+  assert.equal(view.step(1 / 60, false).move, false);
+});
+
+test('pressing the desk catches a coasting room, and reduced motion never coasts', async () => {
+  const { deskView } = await viewModule;
+  const caught = deskView(), still = deskView();
+  flick(caught);
+  caught.step(1 / 60, false);
+  caught.halt();
+  const at = settle(caught).pose.yaw;
+  assert.equal(caught.step(1 / 60, false).yaw, at);
+  flick(still);
+  const first = still.step(1 / 60, true);
+  assert.equal(first.move, false);
+  assert.equal(still.step(1 / 60, true).yaw, first.yaw);
+});
+
+test('facing the desk turns home smoothly from anywhere and yields to a new gesture', async () => {
+  const { deskView } = await viewModule;
+  assert.equal(deskView().face(), false, 'nothing to do when already facing the desk');
+  for (const x of [-1.9, .4, 2.3]) {
+    const view = deskView();
+    view.drag(x, -.3);
+    view.wheel(-300);
+    const away = settle(view).pose;
+    assert.equal(view.face(), true);
+    const first = view.step(1 / 60, false);
+    assert.ok(first.move && Math.abs(first.yaw - away.yaw) < .12, 'the turn starts gently');
+    let last = Math.abs(first.yaw);
+    for (let i = 0; i < 20; i++) {
+      const distance = Math.abs(view.step(1 / 60, false).yaw);
+      assert.ok(distance <= last + 1e-9, 'the turn goes straight home');
+      last = distance;
+    }
+    const { pose, frames } = settle(view);
+    assert.deepEqual([pose.yaw, pose.below, pose.zoom], [0, 0, 1]);
+    assert.ok(frames < 80);
+  }
+  const instant = deskView();
+  instant.drag(1.2, 0);
+  settle(instant);
+  instant.face();
+  assert.equal(instant.step(1 / 60, true).yaw, 0, 'reduced motion arrives in one step');
+  const interrupted = deskView();
+  interrupted.drag(1.2, 0);
+  settle(interrupted);
+  interrupted.face();
+  for (let i = 0; i < 6; i++) interrupted.step(1 / 60, false);
+  interrupted.drag(.02, 0, 5000);
+  assert.ok(Math.abs(settle(interrupted).pose.yaw) > .2, 'a drag takes the camera back');
+});

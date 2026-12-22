@@ -54,6 +54,11 @@ for(const hand of document.querySelectorAll('[data-turn-paper]')){
   function reset(){letGo();yaw=0;pitch=0;orient();}
   const dialog=hand.closest('dialog');
   dialog.addEventListener('beforetoggle',e=>{if(e.newState==='open')reset();});
-  dialog.addEventListener('close',()=>{if(!dialog.open)reset();});
+  dialog.addEventListener('close',()=>{
+    // Do not flip the paper back over while it is still on its way down.
+    const leaving=dialog.getAnimations?.()||[];
+    const settled=()=>{if(!dialog.open)reset();};
+    if(leaving.length)Promise.allSettled(leaving.map(motion=>motion.finished)).then(settled);else settled();
+  });
   reset();
 }

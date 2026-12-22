@@ -23,6 +23,7 @@ const shop = document.querySelector(".shop");
 let opener = null;
 let activeArticle = null;
 let returningToShelf = false;
+let turnedBy = 0;
 
 // Adapted from Swiper's Coverflow demo. Keep an ordinary scrollable shelf if
 // the enhancement is unavailable, and keep every print addressable by a link.
@@ -478,6 +479,13 @@ function updateReaderScrollPadding() {
     dialog.style.scrollPaddingTop = dialog.querySelector('.modal-top').offsetHeight + 'px';
   }
 }
+// The reader opens out of whatever was picked up and closes back toward it.
+function aimReader() {
+  const from = opener?.getBoundingClientRect();
+  const x = from ? from.x + from.width / 2 : innerWidth / 2, y = from ? from.y + from.height / 2 : innerHeight / 2;
+  dialog.style.transformOrigin = (Math.max(0, Math.min(innerWidth, x)) - dialog.offsetLeft) + "px "
+    + (Math.max(0, Math.min(innerHeight, y)) - dialog.offsetTop) + "px";
+}
 function displayFromHash() {
   returningToShelf = false;
   const article = articles.get(location.hash.slice(1));
@@ -552,7 +560,10 @@ function displayFromHash() {
     article.querySelector('.detail-heading').append(deskReturn);
   }
   dialog.setAttribute("aria-labelledby", article.id + "-title");
-  if (!dialog.open) dialog.showModal();
+  if (!dialog.open) {
+    dialog.showModal();
+    aimReader();
+  }
   updateReaderScrollPadding();
   document.body.classList.add("modal-open");
   dialog.scrollTop = 0;
@@ -561,12 +572,13 @@ function displayFromHash() {
   if (turning && !reducedMotion.matches) {
     slot.animate(
       [
-        { opacity: 0.5, transform: "translateY(4px)" },
-        { opacity: 1, transform: "translateY(0)" },
+        { opacity: 0.3, transform: "translateX(" + turnedBy * 28 + "px)" },
+        { opacity: 1, transform: "none" },
       ],
-      { duration: 175, easing: "ease-out" },
+      { duration: 220, easing: "cubic-bezier(.2,.8,.3,1)" },
     );
   }
+  turnedBy = 0;
 }
 function returnToShelf() {
   // Repeated Escape/clicks must not walk past our own history entry.
@@ -633,10 +645,17 @@ if (typeof dialog.showModal === "function") {
   dialog.addEventListener("close", () => {
     // A new hash can reopen the reader before the queued close event fires.
     if (dialog.open) return;
+    // Turning pages may have moved on to another print. Go back down toward that one.
+    aimReader();
     if (activeArticle) {
-      activeArticle.querySelector("audio")?.pause();
-      catalog.append(activeArticle);
+      const article = activeArticle;
       activeArticle = null;
+      article.querySelector("audio")?.pause();
+      const putBack = () => { if (article !== activeArticle) catalog.append(article); };
+      // Leave the words on the sheet while it goes back down.
+      const leaving = dialog.getAnimations?.() || [];
+      if (leaving.length) Promise.allSettled(leaving.map(motion => motion.finished)).then(putBack);
+      else putBack();
     }
     document.body.classList.remove("modal-open");
     const focusTarget =
@@ -655,6 +674,7 @@ if (typeof dialog.showModal === "function") {
     );
     const next = prints[(current + direction + prints.length) % prints.length];
     if (opener?.classList.contains("print")) opener = next;
+    turnedBy = direction;
     history.replaceState(history.state, "", "#" + next.dataset.project);
     displayFromHash();
   }

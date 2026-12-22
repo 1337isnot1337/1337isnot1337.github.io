@@ -1,12 +1,15 @@
 import { attachHeldArrows } from './desk-arrows.js?v=1';
 
 // Keep the browser cursor at its real hotspot. Only an orbit owns the pointer.
-export function attachDeskPointer(stage,{pick,track,hover=()=>{},brush=()=>{},touchPart=()=>{},stopLook=()=>{},orbitBy,endOrbit,part=()=>'',gesture,tapPart,zoomBy,targets=new Map([...stage.querySelectorAll('[data-object]')].map(el=>[el.dataset.object,el]))}) {
+export function attachDeskPointer(stage,{pick,track,hover=()=>{},brush=()=>{},touchPart=()=>{},stopLook=()=>{},halt=()=>{},face=()=>false,orbitBy,endOrbit,part=()=>'',gesture,tapPart,zoomBy,targets=new Map([...stage.querySelectorAll('[data-object]')].map(el=>[el.dataset.object,el]))}) {
   const canvas=stage.querySelector('canvas');
   const overview=stage.closest('.desk-overview');
   let press=null, frame=0, x=0, y=0, lastAimX=NaN, lastAimY=NaN, overControl=false, suppress=false;
-  let clickTarget, pointerInside=false, nextCameraPick=0, steer=false;
+  let clickTarget, pointerInside=false, nextCameraPick=0, steer=false, bareTap=null;
   const active=()=>stage.classList.contains('is-rendered') && !overview.inert;
+  function menuOpen(){
+    try{return Boolean(document.querySelector(':popover-open'));}catch{return false;}
+  }
   function setAim(target){
     const aim=target?'object':'desk';
     if(stage.dataset.aim!==aim)stage.dataset.aim=aim;
@@ -62,7 +65,7 @@ export function attachDeskPointer(stage,{pick,track,hover=()=>{},brush=()=>{},to
   }
   stage.addEventListener('pointerdown',e=>{
     if(!active()||!e.isPrimary||e.button!==0||e.target.closest('.loose-file-slip'))return;
-    cancelAnimationFrame(frame);frame=0;lastAimX=lastAimY=NaN;stopLook();hover('');
+    cancelAnimationFrame(frame);frame=0;lastAimX=lastAimY=NaN;stopLook();halt();hover('');
     suppress=false;clickTarget=undefined;
     const bounds=canvas.getBoundingClientRect();
     const target=targetAt(e.clientX,e.clientY,bounds);
@@ -91,8 +94,9 @@ export function attachDeskPointer(stage,{pick,track,hover=()=>{},brush=()=>{},to
     }
     aim(e);
   });
-  // Browsers without touch-action:pinch-zoom still need a guard against single-finger page scroll.
-  if(!globalThis.CSS?.supports?.('touch-action','pinch-zoom'))stage.addEventListener('touchmove',e=>{
+  // Claim a finger that is moving the room. Otherwise Chromium runs a hidden fling after a flick and drops the next tap.
+  // Browsers without touch-action:pinch-zoom would also scroll the page.
+  stage.addEventListener('touchmove',e=>{
     if(press?.mode && e.touches.length===1 && e.cancelable)e.preventDefault();
   },{passive:false});
   stage.addEventListener('wheel',e=>{
@@ -104,6 +108,13 @@ export function attachDeskPointer(stage,{pick,track,hover=()=>{},brush=()=>{},to
   const stopArrows=attachHeldArrows(document,()=>active() && !press &&
     document.documentElement.dataset.view==='desk' && !document.querySelector('dialog[open]'),
   (x,y,time)=>{stopLook();orbitBy(x*1.25,y*.87,time);});
+  // Escape puts things back everywhere else. With nothing in the hand it turns the room back to the desk.
+  document.addEventListener('keydown',e=>{
+    if((e.key!=='Escape' && e.key!=='Home') || e.defaultPrevented || e.repeat || !active() || press ||
+        e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || document.documentElement.dataset.view!=='desk' ||
+        document.querySelector('dialog[open]') || menuOpen() || e.target.closest?.('input, select, textarea, [contenteditable]'))return;
+    if(face())e.preventDefault();
+  });
   stage.addEventListener('pointerup',e=>{
     if(press?.id!==e.pointerId)return;
     clickTarget=press.target;
@@ -125,6 +136,10 @@ export function attachDeskPointer(stage,{pick,track,hover=()=>{},brush=()=>{},to
     // Firefox activates <a> links on Enter with detail===1 and an empty pointerType.
     if(!active() || !e.detail || e.pointerType==='' || e.button!==0 || e.target.closest('.loose-file-slip'))return;
     const target=suppress ? null : clickTarget===undefined ? targetAt(e.clientX,e.clientY) : clickTarget;
+    // Two quick taps on the bare room turn it back as well, for hands without an Escape key.
+    const bare=!suppress && !target && !part(), last=bareTap;
+    bareTap=bare ? {time:e.timeStamp,x:e.clientX,y:e.clientY} : null;
+    if(bare && last && e.timeStamp-last.time<380 && Math.hypot(e.clientX-last.x,e.clientY-last.y)<28){bareTap=null;face();}
     suppress=false;clickTarget=undefined;
     if(target===e.target.closest('[data-object]') && target)return;
     e.preventDefault();e.stopImmediatePropagation();

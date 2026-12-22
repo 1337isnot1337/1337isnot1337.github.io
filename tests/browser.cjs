@@ -38,6 +38,28 @@ async function switchView(page) {
 async function enterDeskRoom(page) {
  await page.locator('.desktop-picture.is-rendered, .graphics-warning:visible').first().waitFor();
 }
+// Paper grows a little as it is picked up. Measure it once it is at rest.
+async function settle(page, selector) {
+ await page.locator(selector).evaluate(element => Promise.allSettled(element.getAnimations().map(motion => motion.finished)));
+}
+// Closing a dialog drops the browser's modal layout. Its picture must stay where the open sheet was.
+async function assertLowersInPlace(page, selector) {
+ await settle(page, selector);
+ const {open,closed,shade,paper} = await page.locator(selector).evaluate(async dialog => {
+  const box = () => {const r=dialog.getBoundingClientRect();return [r.x,r.y,r.width,r.height].map(Math.round);};
+  const open = box();
+  dialog.close();
+  await Promise.resolve();
+  const lowering = dialog.getAnimations().at(-1);
+  lowering.pause();lowering.currentTime=0;
+  const closed = box(), style = getComputedStyle(dialog), shade = style.boxShadow, paper = style.backgroundColor;
+  lowering.finish();
+  return {open,closed,shade,paper};
+ });
+ assert.deepEqual(closed,open,`${selector} goes down from where it was`);
+ assert.notEqual(shade,'none',`${selector} keeps the room dimmed as it goes down`);
+ assert.notEqual(paper,'rgba(0, 0, 0, 0)',`${selector} leaves no bright gap in the dimming`);
+}
 (async () => {
  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
  const base = `http://127.0.0.1:${server.address().port}`;
@@ -484,6 +506,7 @@ async function enterDeskRoom(page) {
    await keepsake.waitFor();
    await keepsake.press('Enter');
    await page.locator('.drawer-post[open]').waitFor();
+   await settle(page,'.drawer-post[open]');
    const postal=await page.locator('.post-hand').boundingBox();
    const px=postal.x+postal.width*.12,py=postal.y+postal.height*.50;
    await page.mouse.move(px,py);await page.mouse.down();
@@ -925,6 +948,7 @@ async function enterDeskRoom(page) {
     const hand=pickup.locator('.photo-hand'),print=pickup.locator('.photo-print'),back=pickup.locator('.photo-back');
     await pickup.locator('.photo-front img').evaluate(img=>img.decode());
     assert.equal(await back.getAttribute('aria-hidden'),'true');
+    await settle(shelfMouse,'.pickup[open]');
     const box=await print.boundingBox(),x=box.x+box.width*.10,y=box.y+box.height*.52;
     await shelfMouse.mouse.move(x,y);await shelfMouse.mouse.down();
     await shelfMouse.mouse.move(x+box.width*.17,y-6,{steps:3});
@@ -997,6 +1021,7 @@ async function enterDeskRoom(page) {
   assert.equal(await shelfMouse.evaluate(()=>document.activeElement.dataset.object),'robot-photo');
   await shelfMouse.locator('[data-object="rose-pencil"]').click();
   assert.equal(await pickup.locator('[data-lead="rose"]').getAttribute('aria-pressed'),'true');
+  await settle(shelfMouse,'.pickup[open]');
   const pad=await pickup.locator('.sketch-paper').boundingBox();
   await shelfMouse.mouse.move(pad.x+35,pad.y+35);await shelfMouse.mouse.down();
   await shelfMouse.mouse.move(pad.x+85,pad.y+70,{steps:4});await shelfMouse.mouse.up();
@@ -1127,6 +1152,7 @@ async function enterDeskRoom(page) {
    assert.equal(await printable.locator('.open-project').evaluate(el=>el.matches(':modal')),true,'reader returns to modal after printing');
    assert.equal(await printable.locator('dialog .outbound').evaluate(el=>el===document.activeElement),true,'printing preserves reader focus');
    if(printWidth===390) {
+    await settle(printable,'.open-project[open]');
     const restored=await printable.locator('.open-project').boundingBox();
     assert.ok(Math.abs(restored.width-390)<1 && restored.y>=32 && Math.abs(restored.y+restored.height-800)<1,'phone reader restores the visible desk margin after printing');
    }
@@ -1158,14 +1184,39 @@ async function enterDeskRoom(page) {
     await touch.locator(`[data-desk-panel="${deskPanel}"] .desk-project`).tap();
   }
   await touch.locator('dialog[open]').waitFor();
+  await settle(touch,'.open-project[open]');
+  async function swipeLeft(level){
+    await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:310,y:level,id:1}]});
+    for(let step=1;step<=6;step++)await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:310-step*35,y:level,id:1}]});
+    await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+  }
+  const firstProject=await touch.locator('.open-project').getAttribute('aria-labelledby');
+  const words=await touch.locator('#detail-slot .detail-heading').boundingBox();
+  const level=Math.round(words.y+words.height/2);
+  await swipeLeft(level);
+  await touch.waitForFunction(id=>document.querySelector('.open-project').getAttribute('aria-labelledby')!==id,firstProject);
+  assert.equal(await touch.locator('dialog[open]').count(),1,'a swipe turns the page and keeps the reader open');
+  // The next tap counts at once: a turned page must not leave a fling running that swallows it.
   assert.deepEqual(touchErrors,[]);
   await touch.locator('#close-dialog').tap();
   await touch.waitForFunction(()=>!document.body.classList.contains('modal-open'));
+  await touch.goto(base+'/boring/#conway');
+  await touch.locator('.open-project[open]').waitFor();
+  await assertLowersInPlace(touch,'.open-project');
+  await touch.goto(base+'/boring/#about');
+  const story=touch.locator('#physics-story-title');
+  await story.scrollIntoViewIfNeeded();
+  const line=await story.boundingBox();
+  await swipeLeft(Math.round(line.y+line.height/2));
+  await touch.locator('#about-robotics').waitFor();
+  assert.ok(touch.url().endsWith('#about-robotics'),'a swipe turns the notebook page');
+  assert.equal(await story.isVisible(),false);
   await touch.goto(base);
   await enterDeskRoom(touch);
   const pen=await touch.locator('[data-object="pencil"]').boundingBox();
   await touch.touchscreen.tap(pen.x+pen.width/2,pen.y+pen.height/2);
   if(await touch.locator('.object-view').isVisible())await touch.locator('.use-object').tap();
+  await settle(touch,'.pickup[open]');
   const sheet=await touch.locator('.pickup[open] .sketch-paper').boundingBox();
   const strokeStart={x:sheet.x+35,y:sheet.y+36,id:1};
   await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[strokeStart]});
@@ -1176,16 +1227,29 @@ async function enterDeskRoom(page) {
   await touch.locator('.pickup').waitFor({state:'hidden'});
   await touch.locator('[data-object="robot-photo"]').focus();
   await touch.keyboard.press('Enter');
+  await settle(touch,'.pickup[open]');
   const photo=await touch.locator('.photo-print').boundingBox();
   const finger={x:photo.x+photo.width*.12,y:photo.y+photo.height*.5,id:1};
   await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[finger]});
   await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{...finger,x:finger.x+photo.width*.7}]});
   await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
   assert.equal(await touch.locator('.photo-back').getAttribute('aria-hidden'),'false','touch turns the print');
-  await touch.locator('.put-down').tap();
+  await assertLowersInPlace(touch,'.pickup');
   await touch.locator('.pickup').waitFor({state:'hidden'});
   await touch.close();
   console.log('touch-enabled mobile: swipe, momentum and deliberate tap passed');
+  const notes=await browser.newPage({viewport:{width:390,height:844},reducedMotion:'reduce'});
+  await notes.goto(base+'/research-notes/');
+  // The checked-in page is a short stand-in. The published one is generated and has the filter.
+  if(await notes.locator('.notes-tools').count()){
+    const all=await notes.locator('.notes-list li:visible').count();
+    await notes.locator('.notes-tools [type=search]').fill('lean');
+    const some=await notes.locator('.notes-list li:visible').count();
+    assert.ok(some>0 && some<all,'the notes filter narrows the list');
+    assert.ok(await notes.evaluate(()=>document.documentElement.scrollWidth <= innerWidth),'research notes overflow');
+    await notes.screenshot({path:'test-results/research-notes-filter.png'});
+  }
+  await notes.close();
   } else console.log(`${engineName}: native touch-drag injection and PDF export not exercised`);
 
   // WCAG text-spacing overrides: content may grow vertically, never disappear.

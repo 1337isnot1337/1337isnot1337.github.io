@@ -7,6 +7,13 @@ const esbuild = require('esbuild');
 
 const site = path.resolve(__dirname, '../site');
 const read = name => fs.readFileSync(path.join(site, name), 'utf8');
+// Resting the pointer on a link to another short page of this site fetches it early. The result
+// collection is far larger, so it waits for a click.
+const prefetch = '<script type="speculationrules">' + JSON.stringify({ prefetch: [{ eagerness: 'moderate', where: { and: [
+  { href_matches: ['/', '/*/'] },
+  { not: { href_matches: '/solved-conjectures/*' } },
+  { not: { selector_matches: '[href^="#"], [target=_blank], [download]' } },
+] } }] }) + '</script>';
 const version = text => createHash('sha256').update(text).digest('hex').slice(0, 12);
 
 // The desk asks for the year-round details together after the first frame.
@@ -134,7 +141,7 @@ async function buildAssets(output) {
 
   // Preserve independent error handling for the shelf, reader, workbench and graph.
   // Keep the remaining paper scripts in their original order.
-  const paperScripts = ['internship-card.js', 'paper-dismiss.js', 'desk-paper-extras.js', 'project-paper.js'];
+  const paperScripts = ['internship-card.js', 'paper-dismiss.js', 'paper-swipe.js', 'desk-paper-extras.js', 'project-paper.js'];
   const paper = [];
   html = html.replace(/<script defer src="\/([\w-]+\.js)\?[^"]+"><\/script>/g, (tag, name) => {
     if (controls.includes(name)) return '';
@@ -153,6 +160,7 @@ async function buildAssets(output) {
     fs.writeFileSync(path.join(packed, name), code);
     html = html.replace(src, '/packed/' + name + '?v=' + version(code));
   }
+  html = html.replace('</head>', prefetch + '\n</head>');
   fs.writeFileSync(path.join(output, 'index.html'), html);
 
   // The profile, directory and project articles use the same two stylesheets.
@@ -169,7 +177,7 @@ async function buildAssets(output) {
       font + '\n  ' + reading);
     if (packedPage === page) continue;
     fs.mkdirSync(path.dirname(path.join(output, file)), { recursive: true });
-    fs.writeFileSync(path.join(output, file), packedPage);
+    fs.writeFileSync(path.join(output, file), packedPage.replace('</head>', prefetch + '\n</head>'));
   }
 }
 
