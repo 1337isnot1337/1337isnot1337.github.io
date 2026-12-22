@@ -66,3 +66,23 @@ export function includeBounds(box,local,matrix){
     box.max.setComponent(i,Math.max(box.max.getComponent(i),hi));
   }
 }
+
+// Things that can stand in front of a click. The room-aligned box round a part set at an angle is far
+// larger than the part, so a turned part keeps its own box as well.
+export function occluder(local,matrix){
+  const box=local.clone().applyMatrix4(matrix),e=matrix.elements;
+  const square=[0,4,8].every(i=>{
+    const x=Math.abs(e[i]),y=Math.abs(e[i+1]),z=Math.abs(e[i+2]);
+    return x+y+z-Math.max(x,y,z)<.001*(x+y+z);
+  });
+  if(!square)box.turned={local:local.clone(),matrix:matrix.clone(),inverse:matrix.clone().invert()};
+  return box;
+}
+const turnedRay=new T.Ray(),meeting=new T.Vector3();
+export function blocks(box,ray,distance){
+  if(!ray.intersectBox(box,meeting) || ray.origin.distanceTo(meeting)>=distance)return false;
+  if(!box.turned)return true;
+  const {local,matrix,inverse}=box.turned;
+  if(!turnedRay.copy(ray).applyMatrix4(inverse).intersectBox(local,meeting))return false;
+  return ray.origin.distanceTo(meeting.applyMatrix4(matrix))<distance;
+}

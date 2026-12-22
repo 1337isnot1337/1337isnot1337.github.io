@@ -1,8 +1,8 @@
 import * as T from './vendor/three/three.module.min.js';
-import { furnish } from './desk-model.js?v=86';
+import { furnish } from './desk-model.js?v=87';
 import { claimDeskStage, compactDesk, deskPixelRatio, driverIdle, pixelGridQuery, restingWork, seatAtDesk, setDeskLens } from './desk-stage.js?v=15';
 import { deskOrigin } from './desk-surfaces.js?v=8';
-import { includeBounds } from './desk-bounds.js?v=3';
+import { blocks, includeBounds } from './desk-bounds.js?v=4';
 import { posterPickLayer } from './desk-poster-batch.js?v=4';
 import { inspectDeskObjects, inspectionMeshes } from './desk-inspect.js?v=25';
 
@@ -1136,14 +1136,10 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
         if(distance<nearest){nearest=distance;prop=id;}
       }
       if(!Number.isFinite(nearest))return '';
-      for(const box of model.occluders){
-        if(ray.ray.intersectBox(box,intersection) && ray.ray.origin.distanceTo(intersection)<nearest-.012)return '';
-      }
+      for(const box of model.occluders)if(blocks(box,ray.ray,nearest-.012))return '';
       if(model.deskOccluders.length){
         deskRay.copy(ray.ray).applyMatrix4(deskInverse.copy(model.desk.matrixWorld).invert());
-        for(const box of model.deskOccluders){
-          if(deskRay.intersectBox(box,intersection) && deskRay.origin.distanceTo(intersection)*model.deskScale<nearest-.012)return '';
-        }
+        for(const box of model.deskOccluders)if(blocks(box,deskRay,(nearest-.012)/model.deskScale))return '';
       }
       if(prop)return prop;
       let owner=first.object;
