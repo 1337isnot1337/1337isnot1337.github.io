@@ -195,6 +195,8 @@ The left and right arrow keys turn a project page or a notebook page, and so doe
 
 A finger that has started such a drag, on the paper, the room or an experiment, is claimed by the page with a cancelled `touchmove`. `touch-action` alone leaves Chromium running a hidden fling that swallows the next tap for up to a second. Small links and buttons take taps over a wider area than they show.
 
+A visitor who comes straight to a sheet, such as `#about`, will probably put it back. Once the page is quiet the desk's code is fetched behind the sheet, about 260 KB, if a trial context shows graphics hardware and the connection is not saving data. On a simulated slow 4G link the desk then appears in 2.6 seconds instead of 3.7.
+
 Resting the pointer on a link to another short page fetches it early. The result collection waits for a click because of its size.
 
 ## Phone reading sheets
