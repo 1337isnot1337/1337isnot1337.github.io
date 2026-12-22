@@ -295,6 +295,19 @@ test('pulling the reader down by its top bar puts it back; a short pull or a scr
   assert.equal(small.motions.filter(motion => motion.element === sheet).at(-1).frames[0].transform, 'translateY(160px)');
 });
 
+test('a dialog on its way down has let go of the keyboard', async t => {
+  const { window, doc, shown } = await reader(t);
+  const dialog = doc.querySelector('.open-project'), next = doc.querySelector('#next-detail');
+  next.focus();
+  assert.equal(doc.activeElement, next);
+  dialog.close();
+  await settle();
+  assert.equal(dialog.classList.contains('laid-down'), true);
+  assert.equal(dialog.contains(doc.activeElement), false);
+  await wait(window);
+  assert.equal(shown(), 'conway');
+});
+
 test('a finger still on paper that has been put away does nothing', async t => {
   const book = desk(t, { scripts: ['studio.js', 'paper-swipe.js'] });
   book.doc.querySelector('[data-object="book"]').click();
