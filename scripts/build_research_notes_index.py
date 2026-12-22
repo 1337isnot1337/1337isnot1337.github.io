@@ -127,7 +127,7 @@ def render(entries: list[dict]) -> str:
   <meta name="twitter:image" content="{SITE}/assets/share/research-notes-v1.jpg">
   <meta name="twitter:image:alt" content="Research notes. The orbit diagram on the green book on my shelf.">
   <link rel="icon" href="/assets/prints/favicon.png">
-  <link rel="stylesheet" href="/shelf.css?v=37">
+  <link rel="stylesheet" href="/shelf.css?v=39">
   <link rel="stylesheet" href="/projects/project-pages.css?v=6">
   <link rel="stylesheet" href="/research-notes/notes.css?v=5">
   <link rel="stylesheet" href="/desk-extras.css?v=13">

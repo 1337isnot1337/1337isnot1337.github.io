@@ -26,6 +26,38 @@
       if (sideways || getComputedStyle(event.target).touchAction === 'none') event.preventDefault();
     }, {passive:false});
   }
+  // On a phone the project reader comes up from the bottom edge. Pulling its top bar down puts it back,
+  // unless the page is scrolled, when the same move scrolls it.
+  const phone = matchMedia('(max-width: 680px)');
+  const bar = document.querySelector('.modal-top'), sheet = document.querySelector('.open-project');
+  let pull = null;
+  bar.addEventListener('pointerdown', event => {
+    pull = event.pointerType !== 'mouse' && event.isPrimary && phone.matches && !zoomed() && sheet.scrollTop <= 0
+      ? {id:event.pointerId, x:event.clientX, y:event.clientY, dy:0, time:event.timeStamp} : null;
+  });
+  bar.addEventListener('pointermove', event => {
+    if (pull?.id !== event.pointerId) return;
+    const dy = event.clientY - pull.y;
+    if (!pull.dy && Math.hypot(event.clientX - pull.x, dy) < 8) return;
+    if (!pull.dy && dy < Math.abs(event.clientX - pull.x)) { pull = null; return; }
+    pull.dy = Math.max(1, dy);
+    if (!reducedMotion.matches) sheet.style.transform = 'translateY(' + pull.dy + 'px)';
+  });
+  bar.addEventListener('touchmove', event => { if (pull?.dy && event.cancelable) event.preventDefault(); }, {passive:false});
+  function letGo(event) {
+    if (pull?.id !== event.pointerId) return;
+    const {dy, time} = pull;
+    pull = null;
+    if (!dy) return;
+    if (event.type === 'pointerup' && (dy > 110 || (dy > 40 && event.timeStamp - time < 260))) {
+      document.querySelector('#close-dialog').click();
+      return;
+    }
+    const from = sheet.style.transform;
+    sheet.style.transform = '';
+    if (from) sheet.animate([{transform:from}, {transform:'none'}], {duration:180, easing:'cubic-bezier(.2,.8,.3,1)'});
+  }
+  for (const type of ['pointerup', 'pointercancel']) window.addEventListener(type, letGo);
   for (const [selector, previous, next] of [
     ['#detail-slot', '#previous-detail', '#next-detail'],
     ['.notebook-spread', '#leaf-prev', '#leaf-next']

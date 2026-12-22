@@ -13,10 +13,13 @@
     let motion = null;
     new MutationObserver(() => {
       motion?.cancel();
+      // A sheet pulled down by hand goes on from where the hand left it.
+      const pulled = dialog.style.transform;
+      dialog.style.transform = '';
       if (dialog.open || reducedMotion.matches || typeof dialog.animate !== 'function') return;
       dialog.classList.add('laid-down');
-      const leaving = motion = dialog.animate([{opacity:1, transform:'none'},
-        {opacity:0, transform:phone.matches ? 'translateY(48px)' : 'translateY(14px) scale(.94)'}],
+      const leaving = motion = dialog.animate([{opacity:1, transform:pulled || 'none'},
+        {opacity:0, transform:pulled ? pulled + ' translateY(90px)' : phone.matches ? 'translateY(48px)' : 'translateY(14px) scale(.94)'}],
       {duration:170, easing:'cubic-bezier(.4,0,.9,.6)'});
       const settle = () => { if (motion === leaving || dialog.open) dialog.classList.remove('laid-down'); };
       leaving.finished.then(settle, settle);
