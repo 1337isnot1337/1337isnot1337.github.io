@@ -94,8 +94,9 @@ export function attachDeskPointer(stage,{pick,track,hover=()=>{},brush=()=>{},to
     }
     aim(e);
   });
-  // Browsers without touch-action:pinch-zoom still need a guard against single-finger page scroll.
-  if(!globalThis.CSS?.supports?.('touch-action','pinch-zoom'))stage.addEventListener('touchmove',e=>{
+  // Claim a finger that is moving the room. Otherwise Chromium runs a hidden fling after a flick and drops the next tap.
+  // Browsers without touch-action:pinch-zoom would also scroll the page.
+  stage.addEventListener('touchmove',e=>{
     if(press?.mode && e.touches.length===1 && e.cancelable)e.preventDefault();
   },{passive:false});
   stage.addEventListener('wheel',e=>{

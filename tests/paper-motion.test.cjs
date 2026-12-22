@@ -224,6 +224,26 @@ test('a closing reader keeps its words until it is down, even when another proje
   assert.ok(catalogue.querySelector('#cpu'), 'the first project went back to the catalogue');
 });
 
+test('a page turn claims the finger, and a scroll does not', async t => {
+  const { window, slot } = await reader(t);
+  const point = (type, x, y) => {
+    const event = new window.MouseEvent(type, { bubbles: true, clientX: x, clientY: y });
+    Object.defineProperties(event, { pointerId: { value: 7 }, isPrimary: { value: true }, pointerType: { value: 'touch' } });
+    slot.dispatchEvent(event);
+  };
+  const claimed = () => !slot.dispatchEvent(new window.Event('touchmove', { bubbles: true, cancelable: true }));
+  point('pointerdown', 200, 200);
+  assert.equal(claimed(), false, 'before it is clear which way the finger goes');
+  point('pointermove', 202, 240);
+  assert.equal(claimed(), false, 'a scroll');
+  point('pointerup', 202, 240);
+  point('pointerdown', 200, 200);
+  point('pointermove', 170, 202);
+  assert.equal(claimed(), true, 'a page turn');
+  point('pointerup', 170, 202);
+  assert.equal(claimed(), false, 'after letting go');
+});
+
 test('a sideways swipe turns the project page; scrolling, short drags and controls do not', async t => {
   const { window, slot, shown } = await reader(t);
   const move = hand(window, slot), swipe = (...step) => { move(...step); return shown(); };

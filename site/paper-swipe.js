@@ -37,6 +37,10 @@
       swipe.dx = dx || 1;
       if (!reducedMotion.matches) surface.style.transform = 'translateX(' + dx * .3 + 'px)';
     });
+    // Claim the finger once it is turning the page. Otherwise Chromium runs a hidden fling after it and drops the next tap.
+    surface.addEventListener('touchmove', event => {
+      if (swipe?.dx && event.cancelable) event.preventDefault();
+    }, {passive:false});
     function end(event) {
       if (swipe?.id !== event.pointerId) return;
       const {dx, time} = swipe;
