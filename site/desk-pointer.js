@@ -160,5 +160,5 @@ export function attachDeskPointer(stage,{pick,track,hover=()=>{},brush=()=>{},to
     }
   });
   document.addEventListener('portfolio-view',()=>{stopArrows();leave();});
-  return {leave,refreshHover,orbiting:()=>press?.mode==='orbit'};
+  return {leave,refreshHover,orbiting:()=>press?.mode==='orbit',pressing:()=>press!==null};
 }

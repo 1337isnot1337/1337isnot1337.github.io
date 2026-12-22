@@ -6,10 +6,10 @@ import { blocks, includeBounds } from './desk-bounds.js?v=4';
 import { posterPickLayer } from './desk-poster-batch.js?v=4';
 import { inspectDeskObjects, inspectionMeshes } from './desk-inspect.js?v=25';
 
-import { attachDeskPointer } from './desk-pointer.js?v=33';
+import { attachDeskPointer } from './desk-pointer.js?v=34';
 
 import { deskLife } from './desk-life.js?v=23';
-import { deskView } from './desk-view.js?v=17';
+import { deskView } from './desk-view.js?v=18';
 import { drawerTravel } from './desk-drawer.js?v=1';
 import { setClock } from './shelf-clock.js?v=2';
 import { bindRoomActions } from './room-actions.js?v=5';
@@ -662,12 +662,14 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
       redraw();
     }
   });
-  function projectTargets() {
+  function projectTargets(travelling) {
     const lens=viewHeight*camera.zoom/(2*Math.tan(T.MathUtils.degToRad(camera.fov/2)));
     const moved=!projectedCamera.equals(camera.matrixWorld) || !projectedLens.equals(camera.projectionMatrix);
     projectedCamera.copy(camera.matrixWorld);projectedLens.copy(camera.projectionMatrix);
     const focused=document.activeElement,eye=camera.matrixWorldInverse.elements;
-    const dragging=orbiting();
+    // Moving every control on every frame costs more than the rest of the page's own work. While the
+    // room moves by itself nobody is on one. A press may open its object, so it finds them in place.
+    const turning=orbiting()||(travelling&&!pressing());
     for(const [id,{root,point:local,w,h}] of model.targets) {
       const el=links.get(id);
       if((root.userData.roomPoster&&!root.visible)||(el===posterSwitch&&drawerAmount<.54)||(id==='shim'&&lastBelow<.25&&drawerAmount<.54)){
@@ -677,7 +679,7 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
       }
       let state=targetStyles.get(id);
       const changed=!state || !state.matrix.equals(root.matrixWorld);
-      const flush=state?.pending && !dragging && !state.outside;
+      const flush=state?.pending && !turning && !state.outside;
       if(!changed && !moved && !flush)continue;
       if(!state){
         state={matrix:new T.Matrix4(),world:new T.Vector3(),hideOutside:root.userData.roomPoster||root.userData.roomProp||el===posterSwitch||el.hasAttribute('data-room-fixture')};
@@ -714,9 +716,9 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
       const rect=state.rect??=[];
       if(!state.pending && x===rect[0] && y===rect[1] && width===rect[2] && height===rect[3])continue;
       rect[0]=x;rect[1]=y;rect[2]=width;rect[3]=height;
-      // The stage owns the pointer during a drag. Keep focus and visibility
-      // current, then align the other controls on the first frame after release.
-      state.pending=dragging && focused!==el;
+      // Keep focus and visibility current, then align the other controls
+      // on the first frame after the room comes to rest.
+      state.pending=turning && focused!==el;
       if(!state.pending)placeTarget(el,rect,focused===el);
     }
   }
@@ -817,7 +819,8 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
 
     const elapsed=Math.max(.001,(time-lastTime)/1000);lastTime=time;
     const waking=!animating;animating=false;
-    const dt=waking?.016:Math.min(.06,Math.max(.016,elapsed));
+    // Screens refresh up to 240 times a second. A higher floor would run every spring too fast on them.
+    const dt=waking?.016:Math.min(.06,Math.max(.004,elapsed));
     const nightGoal=Number(lampOn);
     if(nightTravel!==nightGoal){
       const step=Math.min(.055,elapsed)/(motion.matches?.38:1.65);
@@ -945,8 +948,8 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
     }
     seatAtDesk(camera.position,aim,narrow,drawerAmount);
     const gazeEase=(motion.matches||flatPan())?1:1-Math.exp(-dt*18);
-    gazeX=Math.abs(gazeX-targetX)<.009?targetX:T.MathUtils.lerp(gazeX,targetX,gazeEase);
-    gazeY=Math.abs(gazeY-targetY)<.009?targetY:T.MathUtils.lerp(gazeY,targetY,gazeEase);
+    gazeX=Math.abs(gazeX-targetX)<.0015?targetX:T.MathUtils.lerp(gazeX,targetX,gazeEase);
+    gazeY=Math.abs(gazeY-targetY)<.0015?targetY:T.MathUtils.lerp(gazeY,targetY,gazeEase);
     camera.position.x+=gazeX*.30;camera.position.y-=gazeY*.17;
     aim.x+=gazeX*.125;aim.y-=gazeY*.065;
     const under=Math.max(0,posture.below),up=Math.max(0,-posture.below);
@@ -980,7 +983,7 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
     clearTimeout(centerTimer);centerTimer=0;
     if(centeredObject){
       const focus=centeredObject.root.localToWorld(point.copy(centeredObject.point));
-      const strength=motion.matches?1:Math.max(0,Math.min(1,(centerUntil-time)/740));
+      const strength=motion.matches?1:T.MathUtils.smoothstep(centerUntil-time,0,740);
       aim.lerp(focus,strength);
       if(motion.matches && !document.hidden)
         centerTimer=setTimeout(()=>{centerTimer=0;redraw();},Math.ceil(centerUntil-time)+16);
@@ -1015,7 +1018,9 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
       : cameraTravel;
     trackMotion(time,moving);
     model.renderVisible(viewFrustum,engine.shadowMap,renderRoom);
-    projectTargets();
+    const gazeMoving=gazeX!==targetX||gazeY!==targetY;
+    const cameraMoving=posture.move||gazeMoving;
+    projectTargets(cameraMoving);
     paperFrame=false;
     let clockInView=false;
     if(!performanceMode && !(software && (opened || paperOpen))){
@@ -1037,8 +1042,6 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
       lamp.hidden=false;links.get('plant').hidden=false;
       setTimeout(wakeCharms,900);
     }
-    const gazeMoving=gazeX!==targetX||gazeY!==targetY;
-    const cameraMoving=posture.move||gazeMoving;
     if(cameraMoving)refreshHover(time);
     else if(wasCameraMoving)refreshHover(time,true);
     wasCameraMoving=cameraMoving;
@@ -1063,7 +1066,7 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
   const extraMeshes=[];
   const shown=mesh=>{for(let n=mesh;n;n=n.parent)if(!n.visible)return false;return true;};
   const candidates=[],hits=[];
-  const {leave:leaveDesk,refreshHover,orbiting}=attachDeskPointer(stage,{
+  const {leave:leaveDesk,refreshHover,orbiting,pressing}=attachDeskPointer(stage,{
     targets:links,
     hover(id){
       if(performanceMode)return;
