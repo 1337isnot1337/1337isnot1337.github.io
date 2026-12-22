@@ -1308,7 +1308,7 @@ async function enterDeskRoom(page) {
   reading.on('pageerror',error=>readingErrors.push(error.message));
   await reading.goto(base + '/#flyover');
   await reading.locator('html.script-unavailable').waitFor();
-  assert.match(await reading.locator('.shelf-heading p').textContent(),/could not load.*read the project notes/);
+  assert.equal(await reading.locator('.shelf-heading p').textContent(),'The shelf didn’t load. The project notes are still here.');
   assert.equal(await reading.locator('.project-details .detail:visible').count(),6);
   assert.equal(await reading.locator('.shelf-controls').isVisible(),false);
   assert.equal(await reading.locator('#factor-form').isVisible(),false);
