@@ -163,7 +163,7 @@ test('direct domino nudge ripples through companions without overlap and settles
   for (const b of row.books) assert.ok(Math.abs(b.a - b.restA) < 1e-4);
 });
 
-test('right bay companions (Field notes & Mechanics) clear Epoch and return cleanly', async () => {
+test('right bay companions (Field notes & Mechanics) stay in their bay and return cleanly', async () => {
   const {
     placeBook, bookRect, boxesClearance, createShelfRow, stepShelfRow,
   } = await import('../site/charm-shelf-books.js');
@@ -179,7 +179,7 @@ test('right bay companions (Field notes & Mechanics) clear Epoch and return clea
     const gap = boxesClearance(bookRect(row.books[0], 1), bookRect(row.books[1], 1));
     assert.ok(gap >= -1e-4, `right bay overlap ${gap}`);
     const maxX = Math.max(...bookCorners(row.books[1], 1, placeBook).map(p => p[0]));
-    assert.ok(maxX < 2.90, `Mechanics stayed clear of Epoch (${maxX})`);
+    assert.ok(maxX < 2.90, `Mechanics stayed in its bay (${maxX})`);
   }
   assert.ok(Math.abs(row.books[0].a - Math.PI / 2) < .01);
   assert.ok(row.books[1].a > .75, `Mechanics leaned onto Field notes (${row.books[1].a})`);

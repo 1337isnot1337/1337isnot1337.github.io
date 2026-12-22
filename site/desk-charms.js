@@ -32,7 +32,7 @@ const details=[
   ()=>import('./charm-sky-pass.js?v=4'),
   ()=>import('./charm-drawer-marbles.js?v=1'),
   ()=>import('./charm-prism.js?v=5'),
-  ()=>import('./charm-moth.js?v=1'),
+  ()=>import('./charm-moth.js?v=2'),
   ()=>import('./charm-hutch-dew.js?v=1'),
   ()=>import('./charm-striking-clocks.js?v=1'),
   ()=>import('./charm-rover-2022.js?v=3'),

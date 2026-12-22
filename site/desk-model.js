@@ -478,13 +478,7 @@ export async function furnish(narrow, repaint, {
     shelvedBook(world,2.37,1.52,1.03,.26,bookColors[1],'Field notes',0,'shelf-right-0');
     if(!thinShelves)shelvedBook(world,2.68,1.52,.96,.25,bookColors[3],'Mechanics',.045,'shelf-right-1');
   }
-  // The club booklet and team photograph share the far end of the shelf.
-  const zine=tag(group(world,narrow?1.54:3.15,1.52,-1.49),'epoch',[0,.25,.05],.51,.53);
-  zine.rotation.set(-.13,-.12,-.035);
-  box(zine,.50,.53,.048,paper,0,.268,0,.008);
-  box(zine,.512,.54,.012,cloth(0x738082),0,.27,.029,.006);
-  letter(zine,'Epoch',.445,.14,0,.30,.039,{ink:'#f2e4ce',bold:true});
-  // The yellow slip hangs from its glued top edge above the club booklet.
+  // The yellow slip hangs from its glued top edge beside the team photograph.
   const slipW=narrow?.79:1.02,slipH=slipW*274/336;
   const journalSlip=tag(group(world,narrow?1.80:3.35,2.92,-2.117),'journal',[0,-slipH/2,.02],slipW,slipH);
   journalSlip.rotation.z=.065;
@@ -1318,7 +1312,7 @@ export async function furnish(narrow, repaint, {
   // Small displayed pieces come forward at their existing mounting points.
   const displayPoses=new Map();
   const lifts={
-    'robot-photo':[0,.061,-.083],epoch:[.015,.055,-.076],
+    'robot-photo':[0,.061,-.083],
     cup:[.028,0,-.095],pinboard:[0,.024,0],
   };
   for(const [id,{root}] of targets){

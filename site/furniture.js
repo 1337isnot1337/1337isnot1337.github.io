@@ -1,5 +1,5 @@
 import * as T from './vendor/three/three.module.min.js';
-import { furnish } from './desk-model.js?v=87';
+import { furnish } from './desk-model.js?v=88';
 import { claimDeskStage, compactDesk, deskPixelRatio, driverIdle, pixelGridQuery, restingWork, seatAtDesk, setDeskLens } from './desk-stage.js?v=15';
 import { deskOrigin } from './desk-surfaces.js?v=8';
 import { blocks, includeBounds } from './desk-bounds.js?v=4';
@@ -274,7 +274,7 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
     if(charms){charms.wake();return;}
     if(charmsAsked)return;
     charmsAsked=true;
-    import('./desk-charms.js?v=12').then(module=>{
+    import('./desk-charms.js?v=13').then(module=>{
       charms=module.deskCharms({
         scene,camera,stage,redraw,
         afterTurn:later.afterTurn,
@@ -761,7 +761,7 @@ export function mountFurniture(stage,showGraphicsFallback,reportProgress,{contex
   const previews=new Map();
   const hoverable=new Set([
     'plane','file','proof','archive','scope','book','journal','letters','tape','drawer','lamp','plant',
-    'pencil','rose-pencil','cup','blotter','pinboard','robot-photo','epoch','prop-clay-cat',
+    'pencil','rose-pencil','cup','blotter','pinboard','robot-photo','prop-clay-cat',
   ]);
   const peek=id=>previews.get(id)||0;
   async function prepareOpeningFrame(version,room=model){

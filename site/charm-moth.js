@@ -404,7 +404,7 @@ export default function mothCharm(desk){
 
   function computeHutchPose(outPos,outQuat){
     const base=model.lamp.position.x;
-    // Open wood lip of the upper hutch shelf between Epoch and the REEFSCAPE frame.
+    // Open wood lip of the upper hutch shelf beside the REEFSCAPE frame.
     outPos.set(base-(narrow?.42:.46),1.555,-1.242);
     upVec.set(0,1,0);
     fwdVec.set(.38,0,.92).normalize();
