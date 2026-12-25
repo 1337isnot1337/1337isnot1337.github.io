@@ -72,6 +72,7 @@ jobs:
       catalogue_commit: ${{ steps.catalogue.outputs.commit }}
       catalogue_mode: ${{ steps.catalogue.outputs.mode }}
       pages_artifact: ${{ steps.pages-artifact.outputs.name }}
+      portfolio: ${{ steps.portfolio.outputs.digest }}
     # Package mirrors can be slow; browser checks remain mandatory.
     timeout-minutes: 30
     steps:
@@ -84,7 +85,8 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci --ignore-scripts
-      - run: npm test
+      # The first browser part runs the rest of npm test.
+      - run: npm run build:projects
       - name: Check out the current conjecture collection
         uses: actions/checkout@v7
         with:
@@ -159,7 +161,7 @@ jobs:
           node scripts/build_assets.cjs "$RUNNER_TEMP/portfolio"
           cp -R "$RUNNER_TEMP/portfolio/." site/
       - name: Install Chromium
-        run: npx playwright install chromium
+        run: npx playwright install --only-shell chromium
       - name: Check browser system dependencies
         run: |
           # Hosted Ubuntu already supplies most libraries. Only use the package
@@ -167,7 +169,17 @@ jobs:
           if ! node -e 'require("playwright").chromium.launch().then(browser => browser.close()).catch(error => { console.error(error); process.exit(1); })'; then
             npx playwright install-deps chromium
           fi
-      - run: npm run test:browser
+      # The browser job checks the rest of the site beside this one.
+      - name: Check the catalogue pages in a browser
+        run: npm run test:browser
+        env:
+          BROWSER_CHECKS: catalogue
+          BROWSER_JOBS: 3
+      - name: Record the portfolio that is about to be published
+        id: portfolio
+        run: |
+          digest=$(bash scripts/portfolio_digest.sh)
+          echo "digest=$digest" >> "$GITHUB_OUTPUT"
       - name: Build the plain-text index and Markdown companions
         run: node scripts/build_discovery.cjs
       - name: Add Cloudflare Web Analytics to the published HTML
@@ -191,10 +203,76 @@ jobs:
           name: ${{ steps.pages-artifact.outputs.name }}
           path: site
 
+  # Every check that does not need the research catalogue. The parts are balanced by
+  # the recorded times in tests/browser.cjs, and each check runs in exactly one of them.
+  browser:
+    needs: refresh
+    if: >-
+      !cancelled() &&
+      ((github.event_name != 'schedule' && needs.refresh.result == 'skipped') ||
+       (needs.refresh.result == 'success' && needs.refresh.outputs.needed == 'true'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3]
+    outputs:
+      portfolio-1: ${{ steps.portfolio.outputs.digest-1 }}
+      portfolio-2: ${{ steps.portfolio.outputs.digest-2 }}
+      portfolio-3: ${{ steps.portfolio.outputs.digest-3 }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - name: Install Chromium and Mesa
+        run: |
+          # Mesa's software driver draws the full desk about three times faster than
+          # Chromium's own. Without it the same check runs on Chromium's own.
+          sudo apt-get install -y --no-install-recommends libegl1 libegl-mesa0 > "$RUNNER_TEMP/mesa.log" 2>&1 &
+          npx playwright install --only-shell chromium
+          wait $! || { cat "$RUNNER_TEMP/mesa.log"; echo "::warning::Mesa is missing, so the full desk check will be slow."; }
+      - run: npm run build:projects
+      - run: npm test
+        if: matrix.part == 1
+      - name: Pack the portfolio before the browser checks
+        run: |
+          node scripts/build_assets.cjs "$RUNNER_TEMP/portfolio"
+          cp -R "$RUNNER_TEMP/portfolio/." site/
+      - name: Check browser system dependencies
+        run: |
+          if ! node -e 'require("playwright").chromium.launch().then(browser => browser.close()).catch(error => { console.error(error); process.exit(1); })'; then
+            npx playwright install-deps chromium
+          fi
+      - run: npm run test:browser
+        env:
+          BROWSER_CHECKS: portfolio
+          BROWSER_PART: ${{ matrix.part }}/3
+          BROWSER_JOBS: 2
+          BROWSER_MESA: 1
+      - name: Record the portfolio these checks used
+        id: portfolio
+        run: |
+          digest=$(bash scripts/portfolio_digest.sh)
+          echo "digest-${{ matrix.part }}=$digest" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: browser-checks-${{ matrix.part }}
+          path: test-results/
+          retention-days: 7
+
   # An intentional skip of refresh must not skip the rest of the chain.
   publish:
-    needs: build
-    if: ${{ !cancelled() && needs.build.result == 'success' && github.event_name != 'pull_request' }}
+    needs: [build, browser]
+    if: >-
+      !cancelled() && needs.build.result == 'success' && needs.browser.result == 'success' &&
+      github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 28
     permissions:
@@ -205,6 +283,13 @@ jobs:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
+      - name: Publish only the portfolio that passed the browser checks
+        env:
+          BUILT: ${{ needs.build.outputs.portfolio }}
+          CHECKED: ${{ toJSON(needs.browser.outputs) }}
+        run: |
+          jq -e --arg built "$BUILT" \
+            '($built | test("^[0-9a-f]{64}$")) and length == 3 and all(.[]; . == $built)' <<< "$CHECKED"
       - uses: actions/configure-pages@v6
       - uses: actions/deploy-pages@v5
         id: deploy
