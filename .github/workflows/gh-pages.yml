@@ -111,7 +111,21 @@ jobs:
           echo "$PANDOC_SHA256  pandoc.tar.gz" | sha256sum -c -
           tar -xzf pandoc.tar.gz pandoc-3.1.3/bin/pandoc
           echo "$RUNNER_TEMP/pandoc-3.1.3/bin" >> "$GITHUB_PATH"
+      # Pandoc's output, each piece named by a digest of its exact input. A release
+      # converts only what changed. A missing or older cache only makes it slower.
+      - name: Find the collection revision
+        id: collection
+        run: echo "commit=$(git -C _sources/solved-conjectures rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+      - name: Restore converted research pages
+        id: conversions
+        uses: actions/cache/restore@v6
+        with:
+          path: _sources/conversions
+          key: conversions-${{ steps.collection.outputs.commit }}
+          restore-keys: conversions-
       - name: Build and check the research catalogue
+        env:
+          CATALOGUE_CONVERSIONS: ${{ github.workspace }}/_sources/conversions
         run: |
           PYTHONDONTWRITEBYTECODE=1 python3 tests/catalogue_watchdog_test.py
           PYTHONDONTWRITEBYTECODE=1 python3 tests/catalogue_release_test.py
@@ -120,6 +134,12 @@ jobs:
             --snapshot-from-history \
             --output "$GITHUB_WORKSPACE/site/solved-conjectures" \
             --base-url https://itsdavis.com/solved-conjectures/
+      - name: Keep converted research pages for the next release
+        if: github.ref == 'refs/heads/main' && steps.conversions.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: _sources/conversions
+          key: conversions-${{ steps.collection.outputs.commit }}
       - name: Record exact deployment provenance
         id: catalogue
         env:

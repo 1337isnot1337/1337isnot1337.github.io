@@ -8,10 +8,12 @@ from pathlib import Path
 import subprocess
 import sys
 import tempfile
+from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+import build_catalogue
 import release_catalogue as release
 
 checkout_identity = release.identity
@@ -174,6 +176,58 @@ class CatalogueRelease(unittest.TestCase):
         data = release.word_index([('math', text)], simple=True)
         self.assertEqual(set(data['words'][0].split()), {'graph', 'x2', 'ab', '3-sat', '#17', "d'arcy"})
         self.assertEqual(data['rows'][0], {'slug': 'math', 'gaps': [0], 'search': 'Erdős ²'})
+
+    def test_page_checks_still_run_in_the_collection_and_can_fail(self):
+        scripts = self.current / 'scripts'
+        scripts.mkdir()
+        (scripts / 'check_site.py').write_text(
+            'import sys\nfrom pathlib import Path\n'
+            'class Page:\n'
+            '    def __init__(self, path): self.text = path.read_text()\n'
+            'def main():\n'
+            '    root = Path(sys.argv[1])\n'
+            '    if any("bad" in Page(root / name).text for name in ("index.html", "a/index.html")): raise SystemExit(1)\n')
+        self.output.mkdir(); (self.output / 'a').mkdir()
+        (self.output / 'index.html').write_text('good')
+        page = self.output / 'a/index.html'
+        def check():
+            return subprocess.run([sys.executable, release.HERE / 'check_catalogue.py', self.current, self.output],
+                                  capture_output=True).returncode
+        page.write_text('good'); self.assertEqual(check(), 0)
+        page.write_text('bad'); self.assertEqual(check(), 1)
+        page.write_bytes(b'\xff'); self.assertEqual(check(), 1)
+        page.unlink(); self.assertEqual(check(), 1)
+
+    def test_kept_conversions_need_the_same_input_and_the_same_pandoc(self):
+        folder = Path(self.temp.name) / 'conversions'
+        (self.current / 'site').mkdir()
+        worker = self.current / 'site/pandoc-worker.lua'
+        worker.write_text('first')
+        calls = []
+        @contextlib.contextmanager
+        def pandoc_pool(count):
+            def convert(mode, data):
+                calls.append((mode, data))
+                if data == b'broken': raise RuntimeError('Pandoc failed')
+                return mode + ' ' + data.decode() + '\r\n'
+            yield convert
+        def build(*requests, version=b'pandoc 3.1.3'):
+            calls.clear()
+            module = SimpleNamespace(ROOT=self.current, READER='markdown', pandoc_pool=pandoc_pool)
+            with patch.object(build_catalogue.subprocess, 'check_output', return_value=version):
+                build_catalogue.keep_conversions(module, folder)
+            with module.pandoc_pool(1) as convert:
+                return [convert(*request) for request in requests], list(calls)
+        page, other = ('read', b'page'), ('render', b'page')
+        self.assertEqual(build(page, other), (['read page\r\n', 'render page\r\n'], [page, other]))
+        self.assertEqual(build(page, other), (['read page\r\n', 'render page\r\n'], []))
+        self.assertEqual(build(page)[1], [])
+        self.assertEqual(build(page, other)[1], [other], 'unused output is dropped')
+        self.assertEqual(build(page, version=b'pandoc 3.2')[1], [page])
+        worker.write_text('second')
+        self.assertEqual(build(page)[1], [page])
+        for _ in range(2):
+            with self.assertRaisesRegex(RuntimeError, 'Pandoc failed'): build(('read', b'broken'))
 
     def test_unknown_reader_shell_does_not_replace_existing_release(self):
         self.run_release()
