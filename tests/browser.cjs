@@ -10,6 +10,12 @@ const root = path.resolve('site');
 const types = { '.svg':'image/svg+xml', '.png':'image/png', '.jpg':'image/jpeg', '.json':'application/json', '.pdf':'application/pdf', '.html':'text/html', '.js':'text/javascript', '.css':'text/css', '.wasm':'application/wasm', '.webp':'image/webp', '.woff2':'font/woff2', '.mp3':'audio/mpeg' };
 const server = http.createServer((req,res) => {
   const pathname = decodeURIComponent(new URL(req.url, 'http://localhost').pathname);
+  // On the live domain this project comes from its own repository. Chromium fetches the link early when
+  // the pointer rests on it, and reports net::ERR_FAILED if a 404's headers arrive before its body.
+  if (pathname === '/DOPPLERGEIST/' && req.headers['sec-purpose']?.startsWith('prefetch')) {
+    res.writeHead(200,{'Content-Type':'text/html'}).end();
+    return;
+  }
   let file = path.resolve(root, '.' + pathname);
   if (!file.startsWith(root + path.sep) && file !== root) { res.writeHead(403).end(); return; }
   if (fs.existsSync(file) && fs.statSync(file).isDirectory()) file = path.join(file,'index.html');
@@ -66,16 +72,15 @@ async function assertLowersInPlace(page, selector) {
  const partial=await fetch(base + '/assets/livermore.mp3',{headers:{Range:'bytes=0-9'}});
  assert.equal(partial.status,206);
  assert.equal((await partial.arrayBuffer()).byteLength,10);
- const browser = await engines[engineName].launch(process.env.BROWSER_EXECUTABLE ? {executablePath:process.env.BROWSER_EXECUTABLE} : {});
  fs.mkdirSync('test-results', {recursive:true});
- try {
-  for (const [name,width,height] of [['desktop',1440,1000],['tablet',900,1000],['mobile',390,844],['small-mobile',320,740]]) {
+ // Each check opens its own pages, so checks can run in any order and beside each other.
+ // The seconds are what a check took on a hosted runner. They only balance the parts.
+ const sections = [];
+ const section = (name, seconds, run, {catalogue=false, ...launch} = {}) => sections.push({name, seconds, run, catalogue, launch});
+  const viewports = [['desktop',1440,1000,33],['tablet',900,1000,18],['mobile',390,844,15],['small-mobile',320,740,15]];
+  async function watchedPage(browser,name,width,height) {
    const page = await browser.newPage({viewport:{width,height}, reducedMotion:name === 'desktop' ? 'no-preference' : 'reduce'});
    const errors=[];
-   const mediaRequests=[];
-   const mapRequests=[];
-   page.on('request',request=>{if(request.url().includes('/assets/livermore-automatic-mp3'))mapRequests.push(request.url());});
-   page.on('request',request=>{if (/\/assets\/livermore\.(mp3|webp)(?:[?#]|$)/.test(request.url())) mediaRequests.push(request.url());});
    page.on('pageerror', e=>errors.push(e.message));
    page.on('response', response => {
     if (response.url().startsWith(base) && response.status() >= 400 &&
@@ -87,6 +92,15 @@ async function assertLowersInPlace(page, selector) {
     if (request.url().startsWith(base) && !['net::ERR_ABORTED','NS_BINDING_ABORTED'].includes(request.failure()?.errorText))
       errors.push(`Failed resource ${request.url()}: ${request.failure()?.errorText}`);
    });
+   return {page,errors};
+  }
+  // The desk's own controls take as long as the rest of the desktop page, so they get a page to themselves.
+  for (const [name,width,height,seconds,room] of [...viewports,['desktop',1440,1000,24,true]]) section(room ? 'desktop room' : name, seconds, async browser => {
+   const {page,errors} = await watchedPage(browser,name,width,height);
+   const mediaRequests=[];
+   const mapRequests=[];
+   page.on('request',request=>{if(request.url().includes('/assets/livermore-automatic-mp3'))mapRequests.push(request.url());});
+   page.on('request',request=>{if (/\/assets\/livermore\.(mp3|webp)(?:[?#]|$)/.test(request.url())) mediaRequests.push(request.url());});
    let postLookups=0;
    await page.route('https://api.ipapi.is/',route=>{
      postLookups++;
@@ -119,7 +133,7 @@ async function assertLowersInPlace(page, selector) {
    assert.equal(await page.locator('.profile-byline').isVisible(),false);
    await page.keyboard.press('Escape');
    await menu.waitFor({state:'hidden'});
-   if(name==='desktop'){
+   if(room){
     if(!await page.locator('.is-rendered').count()){
      const webgl = await page.evaluate(()=>{
       const gl=document.createElement('canvas').getContext('webgl2');
@@ -222,6 +236,9 @@ async function assertLowersInPlace(page, selector) {
      assert.ok(await stage.evaluate(el=>el.classList.contains('inspecting')),'a late close cannot put down the newly held object');
      await page.keyboard.press('Escape');
     }
+    assert.deepEqual(errors,[],'desktop room: uncaught browser errors');
+    await page.close();
+    return;
    }
    await switchView(page);
    await page.locator('.swiper-initialized').waitFor();
@@ -659,6 +676,12 @@ async function assertLowersInPlace(page, selector) {
    await page.getByRole('button',{name:'Submit',exact:true}).click();
    await page.getByRole('heading',{name:'S2 room list'}).waitFor();
    assert.equal(await page.getByRole('alert').count(),0);
+   assert.deepEqual(errors,[],`${name}: uncaught browser errors`);
+   await page.close();
+   console.log(`${name}: layout and interactions passed`);
+  });
+  for (const [name,width,height] of viewports) section(`catalogue ${name}`, 4, async browser => {
+   const {page,errors} = await watchedPage(browser,name,width,height);
    if (fs.existsSync(path.join(root,'solved-conjectures/index.html'))) {
     const collection = await page.goto(base + '/solved-conjectures/');
     assert.equal(collection.status(),200);
@@ -709,9 +732,9 @@ async function assertLowersInPlace(page, selector) {
    }
    assert.deepEqual(errors,[],`${name}: uncaught browser errors`);
    await page.close();
-   console.log(`${name}: layout and interactions passed`);
-  }
+  }, {catalogue:true});
   // Hold both stages of a cold start so an early fallback cannot flash between paints.
+  section('cold start', 3, async browser => {
   const cold=await browser.newPage({hasTouch:true,viewport:{width:1280,height:960}});
   let releaseStudio,releaseRenderer;
   const gate=new Promise(resolve=>releaseStudio=resolve);
@@ -771,6 +794,8 @@ async function assertLowersInPlace(page, selector) {
     assert.equal(await cold.evaluate(()=>document.activeElement.dataset.object),next);
   }
   await cold.close();
+  });
+  section('data saver', 2, async browser => {
   const saver=await browser.newPage({hasTouch:true,viewport:{width:390,height:844}});
   await saver.addInitScript(()=>Object.defineProperty(navigator,'connection',{value:{saveData:true,effectiveType:'4g'}}));
   const sceneRequests=[];
@@ -794,6 +819,8 @@ async function assertLowersInPlace(page, selector) {
   }
   assert.equal(await saver.locator('.desk-start-3d').isVisible(),false);
   await saver.close();
+  });
+  section('no WebGL', 1, async browser => {
   const withoutWebgl=await browser.newPage({viewport:{width:1280,height:900}});
   const rendererRequests=[];
   withoutWebgl.on('request',req=>{if(/\/(?:furniture\.js|desk-stage\.js|vendor\/three\/|assets\/furniture\/workshop-light)/.test(req.url()))rendererRequests.push(req.url());});
@@ -810,10 +837,14 @@ async function assertLowersInPlace(page, selector) {
   await withoutWebgl.locator('.desk-objects a:visible').first().waitFor();
   assert.deepEqual(rendererRequests,[],'a browser without WebGL shows the illustrated shelf without downloading the renderer');
   await withoutWebgl.close();
+  });
   // A software renderer gets the desk's simpler materials. Mask its name once so the full
   // materials, the programs they share and the list compiled ahead of the furniture run too.
   // The full desk antialiases at full resolution and eases between pointer events, which a software
   // renderer draws at about a frame a second: a smaller window and a short drag keep this pass quick.
+  // With BROWSER_MESA, Chromium draws it through Mesa's software driver, which is about three times
+  // faster than its own. Without that driver Chromium falls back to its own.
+  section('full desk materials', 20, async browser => {
   const accelerated=await browser.newPage({viewport:{width:960,height:680}});
   const acceleratedErrors=[];
   const finePosters='/assets/furniture/room-atlas-professional-fine.webp';
@@ -867,6 +898,11 @@ async function assertLowersInPlace(page, selector) {
   }
   assert.deepEqual(acceleratedErrors,[]);
   await accelerated.close();
+  }, process.env.BROWSER_MESA && engineName === 'chromium' ? {
+   args:['--use-gl=angle','--use-angle=gl-egl','--ignore-gpu-blocklist','--disable-gpu-compositing'],
+   env:{...process.env,EGL_PLATFORM:'surfaceless',LIBGL_ALWAYS_SOFTWARE:'1'},
+  } : {});
+  section('late photos', 2, async browser => {
   const photos=await browser.newPage();
   let releasePhoto;
   const pending=new Promise(resolve=>releasePhoto=resolve);
@@ -899,6 +935,8 @@ async function assertLowersInPlace(page, selector) {
   await reverse.locator('.thread-diagram').waitFor();
   assert.equal(await reverse.locator('.thread-diagram polygon').count(),7);
   await photos.close();
+  });
+  section('mouse on the shelf', 14, async browser => {
   const shelfMouse=await browser.newPage({viewport:{width:1280,height:850}});
   await shelfMouse.addInitScript(()=>{
     const getContext=HTMLCanvasElement.prototype.getContext;
@@ -1050,6 +1088,7 @@ async function assertLowersInPlace(page, selector) {
     ['Projects','Experiments','DOPPLERGEIST','Solved conjectures','Letters'],
     'saved visits use the project titles on the postcard');
   await shelfMouse.close();
+  });
 
   // Playwright exposes real touch-drag injection through Chromium's CDP only.
   // Every project reader exposes its live site before any scrolling.
@@ -1057,7 +1096,7 @@ async function assertLowersInPlace(page, selector) {
    conjectures:'/solved-conjectures/',flyover:'/DOPPLERGEIST/',cpu:'/projects/hack-cpu/',
    factoring:'/projects/integer-factoring/',conway:'/projects/conway-99/',schedule:'/imsa-map/'
   };
-  for(const width of [320, 1280]) {
+  for(const width of [320, 1280]) section(`project sites ${width}`, 1, async browser => {
    const reader=await browser.newPage({viewport:{width,height:650},reducedMotion:'reduce'});
    await reader.goto(base+'/#conjectures');
    for(let step=0;step<6;step++) {
@@ -1073,7 +1112,8 @@ async function assertLowersInPlace(page, selector) {
     await reader.locator('#next-detail').click();
    }
    await reader.close();
-  }
+  });
+  section('desk links', 1, async browser => {
   const linkedDesk=await browser.newPage({viewport:{width:390,height:844},reducedMotion:'reduce'});
   for(const [id,name] of [['desk-sound','sound'],['desk-war','cards'],['desk-bits','bits'],['desk-numbers','numbers']]){
    await linkedDesk.goto(base+'/#'+id);
@@ -1102,8 +1142,10 @@ async function assertLowersInPlace(page, selector) {
   await linkedDesk.screenshot({path:'test-results/direct-desk-link.png'});
   await linkedDesk.close();
   console.log('desk links: direct loads, reloads, history and reader return passed');
+  });
 
   if (engineName === 'chromium') {
+  section('sound recovery', 1, async browser => {
   const soundRecovery = await browser.newPage();
   await soundRecovery.route('**/assets/livermore.mp3',route=>route.abort());
   await soundRecovery.goto(base+'/#desk');
@@ -1118,6 +1160,8 @@ async function assertLowersInPlace(page, selector) {
   await soundRecovery.locator('dialog[open]').waitFor();
   assert.equal(await soundRecovery.locator('#desk-audio').evaluate(a=>a.paused),true,'opening recording notes stops the inline player');
   await soundRecovery.close();
+  });
+  section('sound history', 1, async browser => {
   const historySound = await browser.newPage();
   await historySound.goto(base+'/#desk');
   await historySound.locator('[data-desk-panel="sound"] .desk-project').click();
@@ -1130,7 +1174,9 @@ async function assertLowersInPlace(page, selector) {
   await historySound.locator('dialog[open]').waitFor();
   assert.equal(await historySound.locator('#desk-audio').evaluate(a=>a.paused),true,'history opening a reader pauses inline audio');
   await historySound.close();
+  });
   // Printing an open reader must not superimpose it on the underlying shelf.
+  section('printed readers', 4, async browser => {
   const printable = await browser.newPage({viewport:{width:900,height:800}});
   for (const [project,printWidth] of [...['conway','conjectures','flyover','factoring','cpu','schedule'].map(id=>[id,900]),['cpu',390]]) {
    await printable.setViewportSize({width:printWidth,height:800});
@@ -1158,6 +1204,8 @@ async function assertLowersInPlace(page, selector) {
    }
   }
   await printable.close();
+  });
+  section('touch', 9, async browser => {
   const touch = await browser.newPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true,deviceScaleFactor:2,reducedMotion:'no-preference'});
   const touchErrors=[];
   touch.on('pageerror',error=>touchErrors.push(error.message));
@@ -1264,6 +1312,8 @@ async function assertLowersInPlace(page, selector) {
   await touch.locator('.pickup').waitFor({state:'hidden'});
   await touch.close();
   console.log('touch-enabled mobile: swipe, momentum and deliberate tap passed');
+  });
+  section('research notes', 1, async browser => {
   const notes=await browser.newPage({viewport:{width:390,height:844},reducedMotion:'reduce'});
   await notes.goto(base+'/research-notes/');
   // The checked-in page is a short stand-in. The published one is generated and has the filter.
@@ -1276,9 +1326,11 @@ async function assertLowersInPlace(page, selector) {
     await notes.screenshot({path:'test-results/research-notes-filter.png'});
   }
   await notes.close();
+  }, {catalogue:true});
   } else console.log(`${engineName}: native touch-drag injection and PDF export not exercised`);
 
   // WCAG text-spacing overrides: content may grow vertically, never disappear.
+  section('text spacing', 2, async browser => {
   const spaced = await browser.newPage({viewport:{width:390,height:844},reducedMotion:'reduce'});
   await spaced.goto(base);
   await spaced.addStyleTag({content:`
@@ -1303,7 +1355,9 @@ async function assertLowersInPlace(page, selector) {
   await spaced.screenshot({path:'test-results/text-spacing-reader.png',fullPage:true});
   await spaced.close();
   console.log('increased text spacing: all project readers reflow without horizontal overflow');
+  });
 
+  section('no JavaScript', 2, async browser => {
   const plain = await browser.newPage({viewport:{width:390,height:844},javaScriptEnabled:false});
   await plain.goto(base);
   assert.ok(await plain.locator('noscript .graphics-warning').isVisible());
@@ -1352,7 +1406,9 @@ async function assertLowersInPlace(page, selector) {
   assert.equal(await plain.locator('.mode-switch').getAttribute('href'), '/');
   await plain.close();
   console.log('no JavaScript: catalogue and project reading passed');
+  });
 
+  section('no graph script', 1, async browser => {
   const graphFallback=await browser.newPage({viewport:{width:320,height:740},reducedMotion:'reduce'});
   await graphFallback.route('**/rook-graph.js*',route=>route.abort());
   await graphFallback.goto(base+'/#conway');
@@ -1362,6 +1418,8 @@ async function assertLowersInPlace(page, selector) {
   await graphFallback.locator('#rook-board button').first().click();
   assert.equal(await graphFallback.locator('#rook-board .neighbor').count(),4);
   await graphFallback.close();
+  });
+  section('no carousel', 1, async browser => {
   const fallback = await browser.newPage({viewport:{width:390,height:844},reducedMotion:'reduce'});
   await fallback.route('**/swiper-bundle.min.js',route=>route.abort());
   const fallbackErrors=[];
@@ -1379,7 +1437,9 @@ async function assertLowersInPlace(page, selector) {
   await fallback.screenshot({path:'test-results/no-carousel-library.png',fullPage:true});
   await fallback.close();
   console.log('missing carousel library: native shelf and experiments passed');
+  });
 
+  section('no workbench', 1, async browser => {
   const noDesk=await browser.newPage({viewport:{width:390,height:844},reducedMotion:'reduce'});
   await noDesk.route('**/workbench.js*',route=>route.abort());
   await noDesk.goto(base+'/#desk');
@@ -1391,7 +1451,9 @@ async function assertLowersInPlace(page, selector) {
   await noDesk.locator('dialog[open] #flyover').waitFor();
   await noDesk.close();
   console.log('missing workbench enhancement: original shelf reader remains available');
+  });
 
+  section('no shelf script', 1, async browser => {
   const reading = await browser.newPage({viewport:{width:390,height:844},reducedMotion:'reduce'});
   await reading.route('**/shelf.js*',route=>route.abort());
   const readingErrors=[];
@@ -1417,5 +1479,42 @@ async function assertLowersInPlace(page, selector) {
   assert.deepEqual(readingErrors,[]);
   await reading.close();
   console.log('missing main enhancement: native reading, links and media passed');
- } finally {await browser.close();server.close();}
+  });
+ // BROWSER_CHECKS=portfolio leaves out the checks that need the research catalogue; =catalogue runs only those.
+ // BROWSER_PART=2/3 runs the second of three parts. Every check falls in exactly one part.
+ // BROWSER_JOBS=2 runs two checks at a time, each in a browser of its own.
+ const {BROWSER_CHECKS:group, BROWSER_PART:share='1/1', BROWSER_JOBS:jobs='1'} = process.env;
+ assert.ok([undefined,'portfolio','catalogue'].includes(group),'BROWSER_CHECKS must be portfolio or catalogue');
+ if (group === 'catalogue') assert.ok(fs.existsSync(path.join(root,'solved-conjectures/index.html')),'the catalogue has been built');
+ const [part,parts] = share.split('/').map(Number);
+ assert.ok(part >= 1 && part <= parts,'BROWSER_PART must look like 2/3');
+ const loads = Array(parts).fill(0);
+ const queue = sections.filter(({catalogue}) => !group || catalogue === (group === 'catalogue'))
+  .sort((a,b) => b.seconds-a.seconds)
+  .filter(({seconds}) => {
+   const lightest = loads.indexOf(Math.min(...loads));
+   loads[lightest] += seconds;
+   return lightest === part-1;
+  });
+ assert.ok(queue.length,'this part has something to check');
+ console.log(`${queue.length} of ${sections.length} checks: ${queue.map(({name}) => name).join(', ')}`);
+ let passed = 0;
+ const total = queue.length;
+ async function work() {
+  for (let next; next = queue.shift();) {
+   const started = performance.now();
+   try {
+    const browser = await engines[engineName].launch({...(process.env.BROWSER_EXECUTABLE && {executablePath:process.env.BROWSER_EXECUTABLE}), ...next.launch});
+    try {await next.run(browser);} finally {await browser.close();}
+    passed++;
+    console.log(`${next.name}: passed in ${((performance.now()-started)/1000).toFixed(1)}s`);
+   } catch (error) {
+    process.exitCode = 1;
+    console.error(`${next.name}: failed after ${((performance.now()-started)/1000).toFixed(1)}s\n`, error);
+   }
+  }
+ }
+ await Promise.all(Array.from({length:Number(jobs)}, work));
+ assert.equal(passed,total,`${total-passed} of ${total} checks failed`);
+ server.close();
 })().catch(e=>{console.error(e);server.close();process.exitCode=1;});
