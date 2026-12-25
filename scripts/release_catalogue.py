@@ -4,6 +4,7 @@
 Current and fallback builds never share output. A failed current build cannot
 supply any files to the release. Research checkouts are read-only inputs.
 """
+from concurrent.futures import ProcessPoolExecutor
 from contextlib import ExitStack
 from datetime import datetime, timezone
 from html import escape, unescape
@@ -70,7 +71,7 @@ def run_builder(source, output, base_url):
 
 
 def check_output(source, output):
-    subprocess.run([sys.executable, str(source / "scripts/check_site.py"), str(output)],
+    subprocess.run([sys.executable, str(HERE / "check_catalogue.py"), str(source), str(output)],
                    check=True, env=dict(os.environ, PYTHONDONTWRITEBYTECODE="1"))
 
 
@@ -336,8 +337,10 @@ def defer_full_text(output):
         (output / "assets" / file).write_bytes(body)
         return "assets/" + file
 
-    words = save_index("words", word_index(entries))
-    terms = save_index("terms", word_index(entries, simple=True))
+    with ProcessPoolExecutor(1) as other:
+        simple = other.submit(word_index, entries, simple=True)
+        words = save_index("words", word_index(entries))
+        terms = save_index("terms", simple.result())
 
     # Extend the generated filter on the catalogue home only. Other pages
     # retain the original script, including their table of contents.

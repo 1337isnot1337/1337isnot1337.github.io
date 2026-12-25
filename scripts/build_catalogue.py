@@ -7,10 +7,16 @@ report checks remain entirely with the upstream builder.
 from __future__ import annotations
 
 import argparse
+from contextlib import contextmanager
+import hashlib
 import importlib.util
+import inspect
+import os
 from pathlib import Path
 import re
+import subprocess
 import sys
+import threading
 
 MARKER = re.compile(r"(?im)^(?:\*\*Lean status:\*\*|Lean status:)[ \t]*(.*)$")
 # This is format compatibility, not a classifier for arbitrary research prose.
@@ -91,6 +97,50 @@ def install_adapter(module):
     module.Builder.head = collection_head
 
 
+def keep_conversions(module, folder):
+    """Reuse Pandoc's output for input it has already converted.
+
+    The output depends on the Pandoc release, on how the collection starts and
+    calls it, and on the input. The file name is a digest of all of these. An
+    error stops the build before anything is kept.
+    """
+    setup = hashlib.sha256()
+    try:
+        pandoc_pool = module.pandoc_pool
+        for part in (subprocess.check_output(["pandoc", "--version"]), module.READER.encode(),
+                     inspect.getsource(pandoc_pool).encode(), (module.ROOT / "site/pandoc-worker.lua").read_bytes()):
+            setup.update(hashlib.sha256(part).digest())
+    except (AttributeError, OSError) as error:
+        print("This collection's Pandoc output cannot be reused:", error)
+        return
+    folder.mkdir(parents=True, exist_ok=True)
+    used = set()
+
+    @contextmanager
+    def pool(count):
+        with pandoc_pool(count) as convert:
+            def reuse(mode, data):
+                digest = setup.copy()
+                digest.update(f"{mode} {len(data)}\n".encode() + data)
+                kept = folder / digest.hexdigest()
+                used.add(kept.name)
+                if kept.exists():
+                    return kept.read_bytes().decode()
+                output = convert(mode, data)
+                partial = folder / f"{kept.name}.{threading.get_ident()}"
+                partial.write_bytes(output.encode())
+                partial.replace(kept)
+                return output
+
+            yield convert and reuse
+        # Drop what this build did not need, so the folder follows the collection.
+        for kept in folder.iterdir():
+            if kept.name not in used:
+                kept.unlink()
+
+    module.pandoc_pool = pool
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, add_help=False)
     parser.add_argument("--source", type=Path, required=True)
@@ -100,6 +150,8 @@ def main():
         raise ValueError("Catalogue output must be outside the read-only research checkout")
     module = load_builder(args.source)
     install_adapter(module)
+    if os.environ.get("CATALOGUE_CONVERSIONS"):
+        keep_conversions(module, Path(os.environ["CATALOGUE_CONVERSIONS"]))
     # The upstream CLI keeps ownership of output, URL and worker validation.
     sys.argv = [str(args.source / "scripts" / "build_site.py"), "--output", str(args.output), *remaining]
     module.main()
